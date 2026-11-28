@@ -6,6 +6,7 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+- The jobs in `gate.yml`, `gate-lint.yml` and `review.yml`, which mostly wait, run on `${{ vars.LIGHT_RUNNER || 'ubuntu-latest' }}`: a git host with a light runner pool sets the Actions variable `LIGHT_RUNNER` to its label, and a host without one is unchanged (#160).
 - Every shared script with a shebang is executable, and a test holds it. `verify-release-pr.py`, `verify-release-qualification.py` and `bottle-block.py` were mode 644, so a repo that vendored them failed ruff's EXE001 in Lint (#158).
 - `Copies match` is a required check, and a change to a copied file ships with its rollout to every repo (#155).
 - The AI review clips the PR description to 20,000 characters, keeping its start and end, as it already does each reply. A Renovate group PR with a megabyte of release notes overran the model's context and failed the review with HTTP 400 before it began. Issue references are still read from the whole description; the linked issues together are capped at 40,000, however many it names; and a refused model request now names its HTTP code and the server's message in the check (#153).

@@ -6,7 +6,7 @@ on:
 jobs:
   lint:
     name: Lint
-    runs-on: ubuntu-latest
+    runs-on: ${{ vars.LIGHT_RUNNER || 'ubuntu-latest' }}
     timeout-minutes: 10
     steps:
       - name: Refuse a fork's code
@@ -89,7 +89,7 @@ jobs:
           /tmp/lint/bin/yamllint -s -d '{extends: relaxed, rules: {line-length: disable}}' .forgejo
   secrets:
     name: Secrets
-    runs-on: ubuntu-latest
+    runs-on: ${{ vars.LIGHT_RUNNER || 'ubuntu-latest' }}
     timeout-minutes: 10
     steps:
       - name: Refuse a fork's code

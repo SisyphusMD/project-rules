@@ -101,3 +101,16 @@ def test_the_fork_guard_applies_checkouts_rule(head: str, refused: bool) -> None
     result = subprocess.run(["bash", "-e", "-c", step["run"]], capture_output=True, text=True,
                             env={**os.environ, "BASE_ID": "7", "HEAD_ID": head}, check=False)
     assert (result.returncode != 0) is refused, result.stderr
+
+
+LIGHT = "${{ vars.LIGHT_RUNNER || 'ubuntu-latest' }}"
+
+
+@pytest.mark.parametrize("name", ["gate.yml", "gate-lint.yml", "review.yml"])
+def test_the_waiting_jobs_pick_their_runner_label_with_a_fallback(name: str) -> None:
+    # These jobs mostly wait, so an instance with a light runner pool sets LIGHT_RUNNER to its
+    # label. Humble Pixels has no such pool: unset, every job must stay on ubuntu-latest.
+    jobs = load(name)["jobs"]
+    assert jobs
+    assert {job["runs-on"] for job in jobs.values()} == {LIGHT}
+

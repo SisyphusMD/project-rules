@@ -8,7 +8,7 @@ on:
 jobs:
   issue-link:
     name: Issue link
-    runs-on: ubuntu-latest
+    runs-on: ${{ vars.LIGHT_RUNNER || 'ubuntu-latest' }}
     timeout-minutes: 5
     steps:
       - name: Fetch the gate scripts
@@ -40,7 +40,7 @@ jobs:
         run: python3 -I /tmp/gate/.forgejo/scripts/issue-link.py
   tests-with-code:
     name: Tests with code
-    runs-on: ubuntu-latest
+    runs-on: ${{ vars.LIGHT_RUNNER || 'ubuntu-latest' }}
     timeout-minutes: 5
     steps:
       - name: Fetch the gate scripts
@@ -94,7 +94,7 @@ jobs:
           python3 -I /tmp/gate/.forgejo/scripts/tests-with-code.py "$BASE_SHA" "$HEAD_SHA"
   diff-size:
     name: Diff size
-    runs-on: ubuntu-latest
+    runs-on: ${{ vars.LIGHT_RUNNER || 'ubuntu-latest' }}
     timeout-minutes: 5
     steps:
       - name: Fetch the gate scripts
@@ -146,7 +146,7 @@ jobs:
           python3 -I /tmp/gate/.forgejo/scripts/diff-size.py "$BASE_SHA" "$HEAD_SHA"
   copies-match:
     name: Copies match
-    runs-on: ubuntu-latest
+    runs-on: ${{ vars.LIGHT_RUNNER || 'ubuntu-latest' }}
     timeout-minutes: 5
     steps:
       - name: Fetch the gate scripts
