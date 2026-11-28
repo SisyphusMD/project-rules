@@ -60,6 +60,10 @@
    A repo with its own Lint and Secrets jobs keeps them and drops the `shared-lint` call, so no
    check name is posted twice. Whatever lands on this repo's `main` runs as trusted code in every
    such repo's `pull_request_target` runs, with that repo's job token.
+   The jobs of `gate.yml`, `gate-lint.yml` and `review.yml` mostly wait, so they run on
+   `${{ vars.LIGHT_RUNNER || 'ubuntu-latest' }}`: a git host with a pool of light runners sets the Actions
+   variable `LIGHT_RUNNER` to that pool's label, on the repo or on its owner, and a host without one
+   leaves it unset and keeps `ubuntu-latest`.
 3. **`SECURITY.md`** from [the template](../templates/SECURITY.md), so a vulnerability is reported
    privately rather than in a public issue.
 4. **`CONTRIBUTING.md`**: how its tests run, what counts as a test, its safety-critical code,

@@ -16,7 +16,7 @@ jobs:
       (github.event.issue.pull_request && github.event.comment.user.login != 'forgejo-actions' &&
       (github.event.repository.permissions.push ||
       github.event.comment.user.login == github.event.issue.user.login))
-    runs-on: ubuntu-latest
+    runs-on: ${{ vars.LIGHT_RUNNER || 'ubuntu-latest' }}
     # Above the script's MODEL_DEADLINE (40 minutes) plus its API calls and the fetch.
     timeout-minutes: 45
     steps:
