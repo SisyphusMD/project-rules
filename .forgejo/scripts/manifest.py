@@ -3,19 +3,23 @@
 
 Usage:
   manifest.py check FILE...             validate each manifest
-  manifest.py env FILE                  validate, then print KEY=value lines for $GITHUB_ENV
+  manifest.py env FILE                  validate it and the host variables, then print KEY=value
+                                        lines for $GITHUB_ENV
   manifest.py drift FILE...             validate each, then fail if their host keys differ
   manifest.py visibility FILE REPOS...  fail on a repo (a JSON list from the repos API) whose
                                         visibility breaks the owner's policy
 
 Every owner keeps its own manifest at `<owner>/.project-rules` on its git host, and the jobs read
-the one of the repo they run in (SisyphusMD/project-rules#133). Owner keys say what the owner
-decides; host keys repeat the git host's settings in each owner's manifest. There are no
-defaults: a missing key, an unknown key or a malformed value fails, so the gate never runs on a
-guess. Values go into $GITHUB_ENV and into commands, so each is checked against a strict pattern.
-Messages name keys, never values: a public repo's job log is public, and the manifest is not.
+the one of the repo they run in (SisyphusMD/project-rules#133). The manifest holds only what the
+owner decides, so a public owner's manifest can be public. The git host's internal addresses are
+the owner's Actions variables instead (#168), which the read step hands in as HOST_<NAME>.
+There are no defaults: a missing key or variable, an unknown key or a malformed value fails, so
+the gate never runs on a guess. Values go into $GITHUB_ENV and into commands, so each is checked
+against a strict pattern. Messages name keys and variables, never values: a public repo's job log
+is public, and a private owner's manifest and every host address are not.
 """
 import json
+import os
 import re
 import sys
 
@@ -35,12 +39,12 @@ KEYS = {
     "mirrors": (None, None, True),
     "decided_by": (None, NAMES, True),
     "bot_email": ("BOT_EMAIL", EMAIL, True),
-    "llm_url": ("LLM_URL", URL, False),
-    "package_index": ("PACKAGE_INDEX", URL, True),
-    "release_mirror": ("RELEASE_MIRROR", URL, True),
 }
-# The git host's settings: every owner on one host repeats them, and drift compares only these.
-HOST_KEYS = ("llm_url", "ai_review", "package_index", "release_mirror")
+# Owner-level Actions variables, read from HOST_<name>: name -> required when AI review is exempt.
+HOST_VARS = {"LLM_URL": False, "PACKAGE_INDEX": True, "RELEASE_MIRROR": True}
+# Settings every owner on one git host shares; drift compares only these. An owner's recorded
+# ai_review exemption is its own decision, so only the owners without one are compared.
+HOST_KEYS = ("ai_review",)
 
 
 def problem(key, value, pattern):
@@ -72,9 +76,23 @@ def validate(data):
                 problems.append(f"missing key {key!r}")
         elif found := problem(key, data[key], pattern):
             problems.append(found)
-    # Jobs append a path to it, so a trailing slash would double up.
-    if isinstance(data.get("release_mirror"), str) and data["release_mirror"].endswith("/"):
-        problems.append("release_mirror must not end in /")
+    return problems
+
+
+def host_problems(data, environ):
+    """The host variables' problems for this manifest's owner, one line each."""
+    exempt = data["ai_review"] != "required"
+    problems = []
+    for name, always in HOST_VARS.items():
+        value = environ.get(f"HOST_{name}", "")
+        if not value:
+            if always or not exempt:
+                problems.append(f"the owner's Actions variable {name} is not set")
+        elif not URL.fullmatch(value):
+            problems.append(f"the owner's Actions variable {name} is not a URL")
+        # Jobs append a path to it, so a trailing slash would double up.
+        elif name == "RELEASE_MIRROR" and value.endswith("/"):
+            problems.append(f"the owner's Actions variable {name} must not end in /")
     return problems
 
 
@@ -104,11 +122,12 @@ def load(path):
     return data
 
 
-def env_lines(data):
+def env_lines(data, environ):
     review = data["ai_review"]
     lines = [f"AI_REVIEW={'required' if review == 'required' else 'exempt'}",
              f"AI_REVIEW_EXEMPT={'' if review == 'required' else review['exempt']}"]
     lines += [f"{name}={data[key]}" for key, (name, _, _) in KEYS.items() if name and key in data]
+    lines += [f"{name}={environ[f'HOST_{name}']}" for name in HOST_VARS if environ.get(f"HOST_{name}")]
     return lines
 
 
@@ -116,8 +135,8 @@ def drift(manifests):
     """One line per host key whose value differs between the given manifests."""
     lines = []
     for key in HOST_KEYS:
-        # An exempt owner may leave llm_url out; the others must still agree.
-        values = {path: json.dumps(data[key], sort_keys=True) for path, data in manifests.items() if key in data}
+        values = {path: json.dumps(data[key], sort_keys=True) for path, data in manifests.items()
+                  if key in data and not (key == "ai_review" and data[key] != "required")}
         if len(set(values.values())) > 1:
             groups = {}
             for path, value in values.items():
@@ -127,13 +146,12 @@ def drift(manifests):
 
 
 def violations(data, repos):
-    """Repos whose visibility breaks the owner's policy; the manifest repo is private either way.
+    """Repos whose visibility breaks the owner's policy. The manifest repo may be private under
+    any owner, and public only under a public one: it names no host address (#168).
     A public repo is named; a private one only counted, since this runs where its log is public."""
-    lines = [f"{r['full_name']} is public, but the manifest repo is always private"
-             for r in repos if r["name"] == ".project-rules" and not r["private"]]
-    wrong = [r for r in repos if r["name"] != ".project-rules"
+    wrong = [r for r in repos if not (r["name"] == ".project-rules" and r["private"])
              and bool(r["private"]) != (data["visibility"] == "private")]
-    lines += [f"{r['full_name']} is public, but the owner's policy is private" for r in wrong if not r["private"]]
+    lines = [f"{r['full_name']} is public, but the owner's policy is private" for r in wrong if not r["private"]]
     hidden = sum(1 for r in wrong if r["private"])
     if hidden:
         lines.append(f"{hidden} private repo(s) under an owner whose policy is public")
@@ -156,7 +174,11 @@ def main(argv):
         return
     manifests = {path: load(path) for path in paths}
     if command == "env":
-        print("\n".join(env_lines(manifests[paths[0]])))
+        data = manifests[paths[0]]
+        problems = host_problems(data, os.environ)
+        if problems:
+            sys.exit("\n".join(problems))
+        print("\n".join(env_lines(data, os.environ)))
     elif command == "drift":
         found = drift(manifests)
         if found:

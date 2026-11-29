@@ -1,9 +1,11 @@
-"""The owner manifest the gate jobs read: its schema, the env lines they get, drift and visibility (#133)."""
+"""The owner manifest the gate jobs read: its schema, the env lines they get, drift and visibility (#133).
+The host addresses are the owner's Actions variables, handed in as HOST_<name> (#168)."""
 
 from __future__ import annotations
 
 import importlib.util
 import json
+import os
 import subprocess
 import sys
 from pathlib import Path
@@ -16,48 +18,109 @@ GOOD = {
     "mirrors": ["https://backup.example"],
     "decided_by": "Cody and Anna",
     "bot_email": "issue-archive+acme@noreply.example.com",
-    "llm_url": "http://llm.example:8080/v1/chat/completions",
     "ai_review": "required",
+}
+EXEMPT = {**GOOD, "ai_review": {"exempt": "acme/.project-rules#7"}}
+# The three keys the Actions variables replaced (#168, #170): unknown keys now.
+LEGACY = {
+    "llm_url": "http://llm.example:8080/v1/chat/completions",
     "package_index": "https://mirror.example/pypi.org/simple/",
     "release_mirror": "https://mirror.example/github.com",
 }
-EXEMPT = {**{k: v for k, v in GOOD.items() if k != "llm_url"}, "ai_review": {"exempt": "acme/.project-rules#7"}}
+HOST = {
+    "HOST_LLM_URL": "http://llm.example:8080/v1/chat/completions",
+    "HOST_PACKAGE_INDEX": "https://mirror.example/pypi.org/simple/",
+    "HOST_RELEASE_MIRROR": "https://mirror.example/github.com",
+}
 SECRET = "https://internal.example/very-private-path"
 
 
-def run(tmp_path: Path, command: str, *files: object) -> subprocess.CompletedProcess[str]:
+def run(tmp_path: Path, command: str, *files: object, host: dict | None = None) -> subprocess.CompletedProcess[str]:
     paths = []
     for i, data in enumerate(files):
         path = tmp_path / f"m{i}.json"
         path.write_text(data if isinstance(data, str) else json.dumps(data))
         paths.append(str(path))
+    clean = {k: v for k, v in os.environ.items() if not k.startswith("HOST_")}
     return subprocess.run([sys.executable, "-I", SCRIPT, command, *paths],
-                          capture_output=True, text=True, check=False)
+                          capture_output=True, text=True, check=False,
+                          env={**clean, **(HOST if host is None else host)})
 
 
-def test_a_valid_manifest_becomes_env_lines_for_the_job(tmp_path: Path) -> None:
+EXPECTED = [
+    "AI_REVIEW=required", "AI_REVIEW_EXEMPT=",
+    "VISIBILITY=private",
+    "BOT_EMAIL=issue-archive+acme@noreply.example.com",
+    "LLM_URL=http://llm.example:8080/v1/chat/completions",
+    "PACKAGE_INDEX=https://mirror.example/pypi.org/simple/",
+    "RELEASE_MIRROR=https://mirror.example/github.com",
+]
+
+
+def test_a_valid_manifest_and_the_host_variables_become_env_lines_for_the_job(tmp_path: Path) -> None:
     result = run(tmp_path, "env", GOOD)
     assert result.returncode == 0, result.stderr
-    assert result.stdout.splitlines() == [
-        "AI_REVIEW=required", "AI_REVIEW_EXEMPT=",
-        "VISIBILITY=private",
-        "BOT_EMAIL=issue-archive+acme@noreply.example.com",
-        "LLM_URL=http://llm.example:8080/v1/chat/completions",
-        "PACKAGE_INDEX=https://mirror.example/pypi.org/simple/",
-        "RELEASE_MIRROR=https://mirror.example/github.com",
-    ]
+    assert result.stdout.splitlines() == EXPECTED
+
+
+@pytest.mark.parametrize("key", list(LEGACY))
+def test_a_host_key_the_variables_replaced_is_an_unknown_key(tmp_path: Path, key: str) -> None:
+    for command in ("env", "check"):
+        result = run(tmp_path, command, {**GOOD, key: LEGACY[key]})
+        assert result.returncode != 0
+        assert result.stderr.strip().endswith(f"unknown key {key!r}")
+        assert "mirror.example" not in result.stderr
 
 
 def test_an_exempt_owner_names_the_issue_and_needs_no_model(tmp_path: Path) -> None:
-    result = run(tmp_path, "env", EXEMPT)
+    host = {k: v for k, v in HOST.items() if k != "HOST_LLM_URL"}
+    result = run(tmp_path, "env", EXEMPT, host=host)
     assert result.returncode == 0, result.stderr
     lines = result.stdout.splitlines()
     assert lines[:2] == ["AI_REVIEW=exempt", "AI_REVIEW_EXEMPT=acme/.project-rules#7"]
     assert not any(line.startswith("LLM_URL=") for line in lines)
+    assert "PACKAGE_INDEX=https://mirror.example/pypi.org/simple/" in lines
+
+
+@pytest.mark.parametrize(("manifest", "drop", "problem"), [
+    (GOOD, "HOST_LLM_URL", "the owner's Actions variable LLM_URL is not set"),
+    (GOOD, "HOST_PACKAGE_INDEX", "the owner's Actions variable PACKAGE_INDEX is not set"),
+    (EXEMPT, "HOST_PACKAGE_INDEX", "the owner's Actions variable PACKAGE_INDEX is not set"),
+    (EXEMPT, "HOST_RELEASE_MIRROR", "the owner's Actions variable RELEASE_MIRROR is not set"),
+], ids=lambda value: str(value)[:30])
+def test_a_missing_host_variable_fails_closed(tmp_path: Path, manifest: dict, drop: str, problem: str) -> None:
+    # Forgejo hands an unset variable in as an empty string.
+    for host in ({k: v for k, v in HOST.items() if k != drop}, {**HOST, drop: ""}):
+        result = run(tmp_path, "env", manifest, host=host)
+        assert result.returncode != 0
+        assert result.stderr.strip() == problem
+        assert result.stdout == ""
+
+
+@pytest.mark.parametrize(("name", "value", "problem"), [
+    ("HOST_PACKAGE_INDEX", "https://mirror.example/simple/\nLD_PRELOAD=/tmp/x", "PACKAGE_INDEX is not a URL"),
+    ("HOST_PACKAGE_INDEX", "https://mirror.example/simple/ --extra", "PACKAGE_INDEX is not a URL"),
+    ("HOST_LLM_URL", "file:///etc/passwd", "LLM_URL is not a URL"),
+    ("HOST_LLM_URL", "http://llm.example:99999/v1", "LLM_URL is not a URL"),
+    ("HOST_RELEASE_MIRROR", "https://mirror..example", "RELEASE_MIRROR is not a URL"),
+    ("HOST_RELEASE_MIRROR", "https://mirror.example/github.com/", "RELEASE_MIRROR must not end in /"),
+    ("HOST_RELEASE_MIRROR", SECRET + " x", "RELEASE_MIRROR is not a URL"),
+], ids=lambda value: str(value)[:40])
+def test_a_bad_host_variable_fails_and_never_echoes_its_value(tmp_path: Path, name: str, value: str,
+                                                              problem: str) -> None:
+    result = run(tmp_path, "env", GOOD, host={**HOST, name: value})
+    assert result.returncode != 0
+    assert result.stderr.strip() == f"the owner's Actions variable {problem}"
+    assert "very-private" not in result.stderr and "mirror.example" not in result.stderr
+    assert result.stdout == ""
+
+
+def test_only_env_needs_the_host_variables(tmp_path: Path) -> None:
+    assert run(tmp_path, "check", GOOD, host={}).returncode == 0
+    assert run(tmp_path, "drift", GOOD, GOOD, host={}).returncode == 0
 
 
 @pytest.mark.parametrize(("change", "problem"), [
-    ({"llm_url": None}, "missing key 'llm_url'"),
     ({"bot_email": None}, "missing key 'bot_email'"),
     ({"mirrors": None}, "missing key 'mirrors'"),
     ({"visibility": None}, "missing key 'visibility'"),
@@ -79,16 +142,7 @@ def test_an_exempt_owner_names_the_issue_and_needs_no_model(tmp_path: Path) -> N
     ({"mirrors": ["https://a.example", 7]}, "mirrors must be a list of distinct URLs"),
     ({"decided_by": "cody"}, "decided_by is not names"),
     ({"decided_by": "Cody\nX=1"}, "decided_by is not names"),
-    ({"package_index": "https://mirror.example/simple/\nLD_PRELOAD=/tmp/x"}, "package_index is not a URL"),
-    ({"package_index": "https://mirror.example/simple/ --extra"}, "package_index is not a URL"),
-    ({"llm_url": "file:///etc/passwd"}, "llm_url is not a URL"),
-    ({"llm_url": "http://llm.example:99999/v1"}, "llm_url is not a URL"),
-    ({"llm_url": "http://llm.example:0/v1"}, "llm_url is not a URL"),
-    ({"llm_url": "https://."}, "llm_url is not a URL"),
-    ({"release_mirror": "https://mirror..example"}, "release_mirror is not a URL"),
-    ({"release_mirror": 7}, "release_mirror is not a URL"),
     ({"bot_email": "bot@example\nX=1"}, "bot_email is not an email address"),
-    ({"release_mirror": "https://mirror.example/github.com/"}, "release_mirror must not end in /"),
 ], ids=lambda value: str(value)[:40])
 def test_an_invalid_manifest_fails_and_says_why(tmp_path: Path, change: dict, problem: str) -> None:
     data = {k: v for k, v in {**GOOD, **change}.items() if v is not None}
@@ -137,20 +191,13 @@ def test_owners_that_differ_only_in_owner_keys_pass_the_drift_check(tmp_path: Pa
               "decided_by": "Cody", "bot_email": "issue-archive+other@noreply.example.com"}
     result = run(tmp_path, "drift", GOOD, GOOD, public)
     assert result.returncode == 0, result.stderr
-    assert result.stdout.startswith("3 manifests agree on llm_url, ai_review, package_index, release_mirror")
+    assert result.stdout.startswith("3 manifests agree on ai_review")
 
 
-def test_an_exempt_owner_is_drift_on_ai_review_but_not_on_a_missing_model(tmp_path: Path) -> None:
-    result = run(tmp_path, "drift", GOOD, EXEMPT)
-    assert result.returncode != 0
-    assert result.stderr.splitlines() == [f"ai_review differs between {tmp_path}/m0.json | {tmp_path}/m1.json"]
-
-
-@pytest.mark.parametrize("key", ["llm_url", "package_index", "release_mirror"])
-def test_drift_on_a_host_key_fails_and_names_the_files_not_the_values(tmp_path: Path, key: str) -> None:
-    result = run(tmp_path, "drift", GOOD, GOOD, {**GOOD, key: SECRET})
-    assert result.returncode != 0
-    assert result.stderr.strip() == f"{key} differs between {tmp_path}/m0.json, {tmp_path}/m1.json | {tmp_path}/m2.json"
+def test_an_owner_with_a_recorded_exemption_is_no_drift(tmp_path: Path) -> None:
+    # An exempt owner shares the git host with the others and keeps its exemption (#168).
+    result = run(tmp_path, "drift", GOOD, GOOD, EXEMPT)
+    assert result.returncode == 0, result.stderr
 
 
 def test_drift_validates_every_manifest_first(tmp_path: Path) -> None:
@@ -169,11 +216,22 @@ def test_repos_that_follow_the_policy_pass(tmp_path: Path) -> None:
     assert result.stdout.strip() == "3 repos match the owner's policy"
 
 
+def test_a_public_manifest_repo_passes_under_a_public_owner(tmp_path: Path) -> None:
+    public = {**GOOD, "visibility": "public"}
+    result = run(tmp_path, "visibility", public, [repo(".project-rules", False), repo("tool", False)])
+    assert result.returncode == 0, result.stderr
+
+
 @pytest.mark.parametrize("visibility", ["public", "private"])
-def test_a_public_manifest_repo_fails_under_either_policy(tmp_path: Path, visibility: str) -> None:
-    result = run(tmp_path, "visibility", {**GOOD, "visibility": visibility}, [repo(".project-rules", False)])
+def test_a_private_manifest_repo_passes_under_either_policy(tmp_path: Path, visibility: str) -> None:
+    result = run(tmp_path, "visibility", {**GOOD, "visibility": visibility}, [repo(".project-rules", True)])
+    assert result.returncode == 0, result.stderr
+
+
+def test_a_public_manifest_repo_under_a_private_owner_is_named(tmp_path: Path) -> None:
+    result = run(tmp_path, "visibility", GOOD, [repo(".project-rules", False)])
     assert result.returncode != 0
-    assert result.stderr.strip() == "acme/.project-rules is public, but the manifest repo is always private"
+    assert result.stderr.strip() == "acme/.project-rules is public, but the owner's policy is private"
 
 
 def test_a_public_repo_under_a_private_owner_is_named(tmp_path: Path) -> None:
@@ -211,4 +269,4 @@ def test_a_repeated_key_fails_rather_than_the_last_one_winning(tmp_path: Path) -
 
 
 def test_the_highest_port_is_a_valid_url(tmp_path: Path) -> None:
-    assert run(tmp_path, "check", {**GOOD, "llm_url": "http://llm.example:65535/v1"}).returncode == 0
+    assert run(tmp_path, "env", GOOD, host={**HOST, "HOST_LLM_URL": "http://llm.example:65535/v1"}).returncode == 0
