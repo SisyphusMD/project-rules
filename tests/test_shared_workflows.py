@@ -114,3 +114,17 @@ def test_the_waiting_jobs_pick_their_runner_label_with_a_fallback(name: str) -> 
     assert jobs
     assert {job["runs-on"] for job in jobs.values()} == {LIGHT}
 
+
+
+# The light pool is for short jobs that need no Docker. `hygiene` stays off it: its shellcheck runs
+# in a throwaway container. The other self-checks are short Python and git work.
+SELF_CHECK_RUNNERS = {
+    "tests.yml": {"quality": LIGHT, "gate-fetch": LIGHT, "hygiene": "ubuntu-latest", "vendor": LIGHT},
+    "owners.yml": {"manifests": LIGHT, "visibility": LIGHT},
+}
+
+
+@pytest.mark.parametrize("name", sorted(SELF_CHECK_RUNNERS))
+def test_the_self_checks_use_the_light_pool_only_where_they_need_no_docker(name: str) -> None:
+    jobs = load(name)["jobs"]
+    assert {key: job["runs-on"] for key, job in jobs.items()} == SELF_CHECK_RUNNERS[name]
