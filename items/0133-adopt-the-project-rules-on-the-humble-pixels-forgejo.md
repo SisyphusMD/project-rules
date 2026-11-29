@@ -137,3 +137,14 @@ Status, 2026-11-27 (session rotating): step 4 is next and owned by the orchestra
 ## cody, 2026-11-27T18:35:18-08:00
 
 Status, 2026-11-27: steps 4 and 5 are done on the second git host. The pilot repo proved every CI job on pull_request_target, a deliberate failure and recovery, the manifest read and the issue archive. AI review needed a read:issue token so the review job can read the owner-wide exemption issue: the reader bot now has one as the owner's ISSUE_READ_TOKEN, and its team grants issues read on the manifest repo only. All of that owner's non-content repos now carry the callers, CONTRIBUTING, SECURITY and templates. Its client content repos stay file-free by the owner's decision, with their checks to run from its pipeline repo (private tracker). Renovate does not detect the reusable-workflow callers, so the no-pin packageRule is a backstop. Next: step 6, protection, after each repo's proof runs. Details in the private tracker.
+
+## cody, 2026-11-28T06:41:37-08:00
+
+Status 2026-11-27: proposed order steps 2 to 4 are done on every non-content repo of the other owner. Labels, docs and templates were added, and the shared CI and AI review callers run there from the pull mirror. Each repo got a proof run (one pass and one deliberate failure), then required checks and no-direct-push protection, admins included.
+
+Two patterns came out of it and may be worth generic docs here:
+
+- Automation that used to push to main moves to a dedicated bot account that is the only one the push whitelist allows; where that is not yet possible, a path-scoped unprotected pattern is the interim.
+- Image repos move to the two-dispatch flow in docs/releasing.md, each proven by one real release.
+
+Client site repos stay content-only, with no callers (their checks run from the pipeline repo). AI review stays exempt until the owner manifest's cited issue closes. Repo-by-repo detail is in that owner's private tracker.
