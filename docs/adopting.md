@@ -29,9 +29,7 @@
      variables, copied from another owner on that host: `PACKAGE_INDEX` (the PyPI simple index),
      `RELEASE_MIRROR` (a GitHub releases mirror, no trailing `/`) and, unless AI review is exempt,
      `LLM_URL` (the chat-completions endpoint). They stay out of the manifest so a public owner's
-     manifest names no internal host, and a job fails closed when one it needs is unset. A
-     manifest that still has the old `llm_url`, `package_index` or `release_mirror` keys reads,
-     with those values ignored, but its repo may not be public.
+     manifest names no internal host, and a job fails closed when one it needs is unset.
    - **The manifest reader**: the jobs read the manifest with the `project-rules-reader` bot's
      token, never the job token, which cannot read another private repo, so a public manifest
      needs it too. The bot has no other
