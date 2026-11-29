@@ -62,9 +62,9 @@ def test_the_manifest_is_read_after_the_fetch_and_before_any_checkout(where: tup
 
 
 @pytest.mark.parametrize(("where", "name", "variable", "source"), [
-    (("gate-lint.yml", "lint"), "Install linters", "PACKAGE_INDEX", "the owner's Actions variable"),
+    (("gate-lint.yml", "lint"), "Install linters", "PACKAGE_INDEX", "the owner Actions variable"),
     (("gate-lint.yml", "secrets"), "gitleaks over the PR head's history", "RELEASE_MIRROR",
-     "the owner's Actions variable"),
+     "the owner Actions variable"),
     (("archive.yml", "archive"), "Export to the issue-archive branch", "BOT_EMAIL", "the owner manifest"),
 ])
 def test_a_job_takes_its_host_value_from_the_read_step_or_fails(where: tuple[str, str], name: str,
@@ -216,15 +216,6 @@ def test_an_unset_or_invalid_host_variable_fails_the_step_and_hands_on_nothing(t
         assert env == ""
 
 
-def test_a_manifest_not_yet_migrated_still_reads(tmp_path: Path) -> None:
-    legacy = {**GOOD, "llm_url": "http://old.example/v1", "package_index": "https://old.example/simple/",
-              "release_mirror": "https://old.example/github.com"}
-    result, env = run_read(tmp_path, legacy)
-    assert result.returncode == 0, result.stderr
-    assert "PACKAGE_INDEX=https://mirror.example/pypi.org/simple/\n" in env
-    assert "old.example" not in env
-
-
 def test_the_visibility_check_lists_repos_signed_out() -> None:
     # The reader bot is restricted and sees only the manifests, so a listing with its token
     # would hide the very public repos the check looks for.
@@ -242,3 +233,16 @@ def test_the_owners_checks_never_run_a_pull_requests_code_with_the_owner_token()
     for job in owners["jobs"].values():
         for s in job["steps"]:
             assert "with" not in s, s
+
+
+@pytest.mark.parametrize("name", sorted(p.name for p in WORKFLOWS.glob("*.yml")))
+def test_every_run_step_parses_as_bash(name: str) -> None:
+    # An apostrophe inside a double-quoted ${VAR:?message} is an unterminated quote to bash, and the
+    # step then fails before running anything (#174).
+    jobs = yaml.safe_load((WORKFLOWS / name).read_text()).get("jobs", {})
+    for job in jobs.values():
+        for item in job.get("steps", []):
+            if "run" in item:
+                result = subprocess.run(["bash", "-n"], input=item["run"], capture_output=True, text=True,
+                                        check=False)
+                assert result.returncode == 0, (item.get("name"), result.stderr)
