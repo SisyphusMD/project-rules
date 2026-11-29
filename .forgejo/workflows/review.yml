@@ -74,6 +74,8 @@ jobs:
           HOST_LLM_URL: ${{ vars.LLM_URL }}
           HOST_PACKAGE_INDEX: ${{ vars.PACKAGE_INDEX }}
           HOST_RELEASE_MIRROR: ${{ vars.RELEASE_MIRROR }}
+          HOST_LLM_URL_STRONG: ${{ vars.LLM_URL_STRONG }}
+          HOST_MODEL_STRONG: ${{ vars.MODEL_STRONG }}
         run: |
           set -euo pipefail
           # The owner's settings for these jobs (SisyphusMD/project-rules#133), from its main and never
@@ -132,7 +134,8 @@ jobs:
           FORGEJO_URL: ${{ github.server_url }}
           REPO: ${{ github.repository }}
           PR: ${{ github.event.pull_request.number || github.event.issue.number }}
-          # AI_REVIEW and AI_REVIEW_EXEMPT come from the owner's manifest, LLM_URL from its Actions variable.
+          # AI_REVIEW and AI_REVIEW_EXEMPT come from the owner's manifest, LLM_URL from its Actions
+          # variable, and LLM_URL_STRONG and MODEL_STRONG from its variables when it has a strong route (#169).
           MODEL: qwen3.8-flash-next
           BOT_LOGIN: forgejo-actions
         run: python3 -I /tmp/gate/.forgejo/scripts/ai-review.py

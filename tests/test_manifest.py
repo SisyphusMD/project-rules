@@ -33,6 +33,8 @@ HOST = {
     "HOST_RELEASE_MIRROR": "https://mirror.example/github.com",
 }
 SECRET = "https://internal.example/very-private-path"
+STRONG = {"HOST_LLM_URL_STRONG": "http://review-gateway.example:8080/v1/chat/completions",
+          "HOST_MODEL_STRONG": "codex/sol"}
 
 
 def run(tmp_path: Path, command: str, *files: object, host: dict | None = None) -> subprocess.CompletedProcess[str]:
@@ -70,6 +72,30 @@ def test_a_manifest_still_holding_the_host_keys_reads_the_same_and_its_values_ar
         result = run(tmp_path, "env", manifest)
         assert result.returncode == 0, result.stderr
         assert result.stdout.splitlines() == EXPECTED
+
+
+def test_the_strong_route_is_optional_and_reaches_the_job_as_a_pair(tmp_path: Path) -> None:
+    result = run(tmp_path, "env", GOOD, host={**HOST, **STRONG})
+    assert result.returncode == 0, result.stderr
+    assert result.stdout.splitlines() == [*EXPECTED, "LLM_URL_STRONG=http://review-gateway.example:8080/v1/chat/completions",
+                                          "MODEL_STRONG=codex/sol"]
+    assert run(tmp_path, "env", GOOD).stdout.splitlines() == EXPECTED
+
+
+@pytest.mark.parametrize(("host", "problem"), [
+    ({"HOST_LLM_URL_STRONG": STRONG["HOST_LLM_URL_STRONG"]}, "LLM_URL_STRONG and MODEL_STRONG come together"),
+    ({"HOST_MODEL_STRONG": "codex/sol"}, "LLM_URL_STRONG and MODEL_STRONG come together"),
+    ({**STRONG, "HOST_LLM_URL_STRONG": "file:///x"}, "LLM_URL_STRONG is not a URL"),
+    ({**STRONG, "HOST_MODEL_STRONG": "codex/sol\nLD_PRELOAD=/tmp/x"}, "MODEL_STRONG is not a model name"),
+    ({**STRONG, "HOST_MODEL_STRONG": "codex sol"}, "MODEL_STRONG is not a model name"),
+    ({**STRONG, "HOST_MODEL_STRONG": "/sol"}, "MODEL_STRONG is not a model name"),
+], ids=lambda value: str(value)[:40])
+def test_a_bad_strong_route_fails_closed_without_echoing_it(tmp_path: Path, host: dict, problem: str) -> None:
+    result = run(tmp_path, "env", GOOD, host={**HOST, **host})
+    assert result.returncode != 0
+    assert problem in result.stderr
+    assert "review-gateway" not in result.stderr and "LD_PRELOAD" not in result.stderr
+    assert result.stdout == ""
 
 
 def test_an_exempt_owner_names_the_issue_and_needs_no_model(tmp_path: Path) -> None:

@@ -80,7 +80,12 @@ and nowhere else. How code, tests and docs are written is in [conventions/][conv
     project-rules' `main`, never run the PR's code, and fail closed, so a PR cannot weaken the
     check that judges it. `AI review` is required unless the owner's manifest exempts it citing
     an open issue, the one that brings the review back; the check then passes and names that
-    issue.
+    issue. When the owner also sets a strong route (its Actions variables `LLM_URL_STRONG` and
+    `MODEL_STRONG`), a PR labelled with one of the high-risk kinds in [risk-kinds.json][risk-kinds]
+    is reviewed there, and so is any PR whose primary model has not started answering in time; the review
+    says which route it took. Whoever opens a PR sets the matching label whenever the change
+    carries one of those risks (an agent: whenever it would use the cross-model review for its
+    own commit). A label added after the review needs a reply on the PR to re-route it.
 16. **AI review findings**: fix what is real and push. When a finding is wrong, reply on the PR
     with the reason (the code is correct, the case cannot occur, a decision requires it, or
     the cost outweighs the risk); it re-reviews. Taste and "temporary" are not reasons. A
@@ -141,3 +146,4 @@ follow the issue and PR path.
 [conventions]: https://forgejo.bryantserver.com/SisyphusMD/project-rules/src/branch/main/conventions/
 [code]: https://forgejo.bryantserver.com/SisyphusMD/project-rules/src/branch/main/conventions/code.md
 [contributing-template]: https://forgejo.bryantserver.com/SisyphusMD/project-rules/src/branch/main/templates/CONTRIBUTING.md
+[risk-kinds]: https://forgejo.bryantserver.com/SisyphusMD/project-rules/src/branch/main/risk-kinds.json

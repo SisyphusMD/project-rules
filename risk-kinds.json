@@ -1,0 +1,10 @@
+{
+  "kinds": [
+    {"id": "security", "label": "risk:security", "meaning": "changes a security boundary, a secret's handling or what untrusted input can reach"},
+    {"id": "auth", "label": "risk:auth", "meaning": "changes who can sign in or what a credential, token or permission allows"},
+    {"id": "data-loss", "label": "risk:data-loss", "meaning": "can delete, overwrite or corrupt data that is not trivially recreated"},
+    {"id": "migration", "label": "risk:migration", "meaning": "changes a schema, data format or storage layout that existing data must move through"},
+    {"id": "backup", "label": "risk:backup", "meaning": "changes how backups are taken, kept, verified or restored"},
+    {"id": "destructive-infra", "label": "risk:destructive-infra", "meaning": "can destroy or replace infrastructure (nodes, volumes, clusters, DNS, networks) rather than just reconfigure it"}
+  ]
+}

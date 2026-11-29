@@ -32,6 +32,12 @@
      manifest names no internal host, and a job fails closed when one it needs is unset. A
      manifest that still has the old `llm_url`, `package_index` or `release_mirror` keys reads,
      with those values ignored, but its repo may not be public.
+   - **The strong route** (optional): `LLM_URL_STRONG` and `MODEL_STRONG`, set together, name a
+     keyless proxy to a subscription model and the model it serves (rule 15). An owner without
+     them reviews on `LLM_URL` alone. An owner whose code may not go to that subscription (a
+     client's or a business's repos on a personal plan) leaves them unset.
+   - **Risk labels**: every repo gets one label per kind in [risk-kinds.json](../risk-kinds.json),
+     named by its `label` and described by its `meaning`, so a PR can be marked high-risk (rule 15).
    - **The manifest reader**: the jobs read the manifest with the `project-rules-reader` bot's
      token, never the job token, which cannot read another private repo, so a public manifest
      needs it too. The bot has no other
