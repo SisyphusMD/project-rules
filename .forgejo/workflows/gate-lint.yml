@@ -43,13 +43,17 @@ jobs:
         env:
           FORGEJO_URL: ${{ github.server_url }}
           OWNER: ${{ github.repository_owner }}
-          # Read-only on the owner's .project-rules and nothing else; the manifest is private.
+          # Read-only on the owner's .project-rules and nothing else; a private owner's manifest is private.
           TOKEN: ${{ secrets.PROJECT_RULES_TOKEN }}
+          # The git host's addresses, as the owner's Actions variables (SisyphusMD/project-rules#168).
+          HOST_LLM_URL: ${{ vars.LLM_URL }}
+          HOST_PACKAGE_INDEX: ${{ vars.PACKAGE_INDEX }}
+          HOST_RELEASE_MIRROR: ${{ vars.RELEASE_MIRROR }}
         run: |
           set -euo pipefail
           # The owner's settings for these jobs (SisyphusMD/project-rules#133), from its main and never
-          # the PR's, with no defaults: a missing or invalid manifest fails the job. Later steps get the
-          # values via $GITHUB_ENV.
+          # the PR's, and the host variables, with no defaults: a missing or invalid manifest or variable
+          # fails the job. Later steps get the values via $GITHUB_ENV.
           url="$FORGEJO_URL/$OWNER/.project-rules.git"
           if [ -z "$TOKEN" ]; then
             echo "No PROJECT_RULES_TOKEN: the owner keeps it as an Actions secret and the caller maps it in." >&2
@@ -78,7 +82,7 @@ jobs:
         run: |
           set -eu
           python3 -I -m venv /tmp/lint
-          /tmp/lint/bin/pip install -q --index-url "${PACKAGE_INDEX:?from the owner manifest}" \
+          /tmp/lint/bin/pip install -q --index-url "${PACKAGE_INDEX:?from the owner's Actions variable}" \
             "ruff==$RUFF" "yamllint==$YAMLLINT"
       - name: Python
         run: |
@@ -126,13 +130,17 @@ jobs:
         env:
           FORGEJO_URL: ${{ github.server_url }}
           OWNER: ${{ github.repository_owner }}
-          # Read-only on the owner's .project-rules and nothing else; the manifest is private.
+          # Read-only on the owner's .project-rules and nothing else; a private owner's manifest is private.
           TOKEN: ${{ secrets.PROJECT_RULES_TOKEN }}
+          # The git host's addresses, as the owner's Actions variables (SisyphusMD/project-rules#168).
+          HOST_LLM_URL: ${{ vars.LLM_URL }}
+          HOST_PACKAGE_INDEX: ${{ vars.PACKAGE_INDEX }}
+          HOST_RELEASE_MIRROR: ${{ vars.RELEASE_MIRROR }}
         run: |
           set -euo pipefail
           # The owner's settings for these jobs (SisyphusMD/project-rules#133), from its main and never
-          # the PR's, with no defaults: a missing or invalid manifest fails the job. Later steps get the
-          # values via $GITHUB_ENV.
+          # the PR's, and the host variables, with no defaults: a missing or invalid manifest or variable
+          # fails the job. Later steps get the values via $GITHUB_ENV.
           url="$FORGEJO_URL/$OWNER/.project-rules.git"
           if [ -z "$TOKEN" ]; then
             echo "No PROJECT_RULES_TOKEN: the owner keeps it as an Actions secret and the caller maps it in." >&2
@@ -161,7 +169,7 @@ jobs:
           set -euo pipefail
           tgz="gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz"
           curl -fsSL -o "/tmp/$tgz" \
-            "${RELEASE_MIRROR:?from the owner manifest}/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}/$tgz"
+            "${RELEASE_MIRROR:?from the owner's Actions variable}/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}/$tgz"
           echo "$GITLEAKS_SHA256  /tmp/$tgz" | sha256sum -c -
           tar -xzf "/tmp/$tgz" -C /tmp gitleaks
           # Allowlists come from main only, so a PR cannot allowlist its own secret.
