@@ -295,6 +295,10 @@ MODEL_STALL = max(60, int(os.environ.get("MODEL_STALL_SECONDS", "900")))
 UNSENT_ERRNOS = {errno.ECONNREFUSED, errno.EHOSTUNREACH, errno.ENETUNREACH, errno.ENETDOWN}
 
 
+class ModelStalled(Exception):
+    """The model sent nothing for MODEL_STALL seconds; a Forgejo API timeout is not one."""
+
+
 def stalled(error):
     """A read or connect that timed out, which urllib may wrap in a URLError."""
     return isinstance(error, TimeoutError) or (
@@ -371,8 +375,13 @@ def ask_model(messages, schema=None):
                                    "json_schema": {"name": "review", "strict": True, "schema": schema}}
     req = urllib.request.Request(os.environ["LLM_URL"], method="POST", data=json.dumps(body).encode(),
                                  headers={"Content-Type": "application/json"})
-    with open_model(req) as r:
-        reply = read_reply(r)
+    try:
+        with open_model(req) as r:
+            reply = read_reply(r)
+    except Exception as e:
+        if stalled(e):
+            raise ModelStalled(f"no model output for {MODEL_STALL}s") from e
+        raise
     choices = reply.get("choices") if isinstance(reply, dict) else None
     if not choices or not isinstance(choices[0], dict):
         # A server error body ({"error": ...}) is an unreadable answer, not a broken script.
@@ -667,7 +676,7 @@ def main():
             if detail:
                 why += f" ({detail})"
             print(f"HTTP {e.code} from {e.url}: {detail}")
-        if stalled(e):
+        if isinstance(e, ModelStalled):
             set_status(sha, "error", f"Review stalled: no output for {MODEL_STALL // 60} minutes; "
                        "re-run when the Studio is idle, or split the PR")
             sys.exit(f"review failed closed: {e!r}")

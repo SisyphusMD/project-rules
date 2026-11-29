@@ -19,6 +19,9 @@ SCRIPT = pathlib.Path(__file__).resolve().parents[1] / ".forgejo/scripts/ai-revi
 ENV = {"FORGEJO_URL": "https://forgejo.example", "REPO": "example/rules", "TOKEN": "job", "AI_REVIEW": "required",
        "LLM_URL": "http://llm/v1/chat/completions"}
 with mock.patch.dict(os.environ, ENV):
+    # The tests assume the default limits, whatever the caller's shell overrides.
+    for name in ("MODEL_DEADLINE_SECONDS", "MODEL_STALL_SECONDS"):
+        os.environ.pop(name, None)
     spec = importlib.util.spec_from_file_location("ai_review_model", SCRIPT)
     ai_review = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(ai_review)
@@ -110,7 +113,12 @@ class AskModel(unittest.TestCase):
         http = ai_review.urllib.error.HTTPError("http://llm", 502, "Bad Gateway", {}, None)
         for error in (timeout, http, TimeoutError("read timed out")):
             result, calls, sleeps = self.run_flaky([error])
-            self.assertIs(result, error)
+            if error is http:
+                self.assertIs(result, error)
+            else:
+                # A timeout at the model request is a stall, which keeps the cause.
+                self.assertIsInstance(result, ai_review.ModelStalled)
+                self.assertIs(result.__cause__, error)
             self.assertEqual((len(calls), sleeps), (1, []))
 
     def test_requests_the_cap_and_logs_usage(self):
@@ -265,7 +273,12 @@ class Streaming(unittest.TestCase):
             raise TimeoutError("timed out")
 
         response = mock.MagicMock(__enter__=lambda s: silent(), __exit__=lambda *a: False)
-        with self.assertRaises(TimeoutError):
+        with self.assertRaises(ai_review.ModelStalled):
+            self.ask(response)
+
+    def test_a_stream_chunk_that_is_not_an_object_is_unreadable(self):
+        response = mock.MagicMock(__enter__=lambda s: iter([b'data: [1]\n']), __exit__=lambda *a: False)
+        with self.assertRaisesRegex(ValueError, "not an object"):
             self.ask(response)
 
     def test_a_stream_that_hangs_up_without_a_finish_is_unreadable(self):
@@ -339,13 +352,19 @@ class MainFailsClosed(unittest.TestCase):
         self.assertEqual(signal.alarm(0), 0)
 
     def test_a_stalled_read_sets_the_stall_status(self):
+        statuses = []
+        self.run_main(lambda *a: statuses.append(a), ask_model=mock.Mock(side_effect=ai_review.ModelStalled("x")))
+        self.assertEqual(statuses[-1][1], "error")
+        self.assertEqual(statuses[-1][2], "Review stalled: no output for 15 minutes; "
+                         "re-run when the Studio is idle, or split the PR")
+
+    def test_a_forgejo_timeout_is_not_called_a_model_stall(self):
+        # A timeout outside the model call, such as fetching the diff, keeps its own diagnosis.
         for error in (TimeoutError("timed out"), ai_review.urllib.error.URLError(TimeoutError("timed out"))):
             statuses = []
-            self.run_main(lambda *a, out=statuses: out.append(a),
-                          ask_model=mock.Mock(side_effect=error))
+            self.run_main(lambda *a, out=statuses: out.append(a), ask_model=mock.Mock(side_effect=error))
             self.assertEqual(statuses[-1][1], "error")
-            self.assertEqual(statuses[-1][2], "Review stalled: no output for 15 minutes; "
-                             "re-run when the Studio is idle, or split the PR")
+            self.assertTrue(statuses[-1][2].startswith("Review could not run:"), statuses[-1][2])
 
     def test_the_job_limit_leaves_the_script_time_to_post(self):
         wf = yaml.safe_load((SCRIPT.parents[2] / ".forgejo/workflows/review.yml").read_text())
