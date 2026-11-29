@@ -42,9 +42,6 @@ KEYS = {
 }
 # Owner-level Actions variables, read from HOST_<name>: name -> required when AI review is exempt.
 HOST_VARS = {"LLM_URL": False, "PACKAGE_INDEX": True, "RELEASE_MIRROR": True}
-# The manifest keys the variables replaced (#168). Accepted and ignored until every owner's
-# manifest drops them, so the gate keeps working in between; a public manifest repo with one fails.
-LEGACY = ("llm_url", "package_index", "release_mirror")
 # Settings every owner on one git host shares; drift compares only these. An owner's recorded
 # ai_review exemption is its own decision, so only the owners without one are compared.
 HOST_KEYS = ("ai_review",)
@@ -66,7 +63,7 @@ def validate(data):
     """The manifest's problems, one line each; empty when it is valid."""
     if not isinstance(data, dict):
         return ["the manifest is not a JSON object"]
-    problems = [f"unknown key {k!r}" for k in sorted(set(data) - set(KEYS) - set(LEGACY) - {"ai_review"})]
+    problems = [f"unknown key {k!r}" for k in sorted(set(data) - set(KEYS) - {"ai_review"})]
     review = data.get("ai_review")
     exempt = isinstance(review, dict)
     if review != "required" and not (exempt and set(review) == {"exempt"}
@@ -79,7 +76,6 @@ def validate(data):
                 problems.append(f"missing key {key!r}")
         elif found := problem(key, data[key], pattern):
             problems.append(found)
-    problems += [found for key in LEGACY if key in data and (found := problem(key, data[key], URL))]
     return problems
 
 
@@ -151,14 +147,11 @@ def drift(manifests):
 
 def violations(data, repos):
     """Repos whose visibility breaks the owner's policy. The manifest repo may be private under
-    any owner, and public only under a public one once it names no host address (#168).
+    any owner, and public only under a public one: it names no host address (#168).
     A public repo is named; a private one only counted, since this runs where its log is public."""
-    legacy = [key for key in LEGACY if key in data]
-    lines = [f"{r['full_name']} is public, but its env.json still has {', '.join(legacy)}"
-             for r in repos if r["name"] == ".project-rules" and not r["private"] and legacy]
     wrong = [r for r in repos if not (r["name"] == ".project-rules" and r["private"])
              and bool(r["private"]) != (data["visibility"] == "private")]
-    lines += [f"{r['full_name']} is public, but the owner's policy is private" for r in wrong if not r["private"]]
+    lines = [f"{r['full_name']} is public, but the owner's policy is private" for r in wrong if not r["private"]]
     hidden = sum(1 for r in wrong if r["private"])
     if hidden:
         lines.append(f"{hidden} private repo(s) under an owner whose policy is public")

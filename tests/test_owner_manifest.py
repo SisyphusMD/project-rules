@@ -216,15 +216,6 @@ def test_an_unset_or_invalid_host_variable_fails_the_step_and_hands_on_nothing(t
         assert env == ""
 
 
-def test_a_manifest_not_yet_migrated_still_reads(tmp_path: Path) -> None:
-    legacy = {**GOOD, "llm_url": "http://old.example/v1", "package_index": "https://old.example/simple/",
-              "release_mirror": "https://old.example/github.com"}
-    result, env = run_read(tmp_path, legacy)
-    assert result.returncode == 0, result.stderr
-    assert "PACKAGE_INDEX=https://mirror.example/pypi.org/simple/\n" in env
-    assert "old.example" not in env
-
-
 def test_the_visibility_check_lists_repos_signed_out() -> None:
     # The reader bot is restricted and sees only the manifests, so a listing with its token
     # would hide the very public repos the check looks for.
