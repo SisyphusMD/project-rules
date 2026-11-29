@@ -6,6 +6,7 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+- Workflow convention: a pull request runs a costly or scarce-runner job only when it changes what that job tests, through a first job that recomputes the merge base, because Forgejo's `paths:` filter uses a stale one and sent web-only dependency PRs to a Mac runner for 35 minutes each (#164).
 - The jobs in `gate.yml`, `gate-lint.yml` and `review.yml`, which mostly wait, run on `${{ vars.LIGHT_RUNNER || 'ubuntu-latest' }}`: a git host with a light runner pool sets the Actions variable `LIGHT_RUNNER` to its label, and a host without one is unchanged (#160).
 - Every shared script with a shebang is executable, and a test holds it. `verify-release-pr.py`, `verify-release-qualification.py` and `bottle-block.py` were mode 644, so a repo that vendored them failed ruff's EXE001 in Lint (#158).
 - `Copies match` is a required check, and a change to a copied file ships with its rollout to every repo (#155).
