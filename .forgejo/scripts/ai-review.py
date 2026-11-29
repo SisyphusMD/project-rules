@@ -225,9 +225,9 @@ MAX_OUTPUT_TOKENS = int(os.environ.get("MAX_OUTPUT_TOKENS", "40000"))
 # script's start, the model's queueing on the shared Studio included. A review is not cut off for
 # being slow, only for receiving nothing (MODEL_STALL below); this catches one that keeps trickling
 # bytes forever. It exists because a kill by the job's timeout-minutes leaves the required check
-# pending, so it stays 10 minutes under that limit (180 in review.yml; a test holds the gap) for
-# the status write, and an override can only shorten it.
-MODEL_DEADLINE = min(int(os.environ.get("MODEL_DEADLINE_SECONDS", "10200")), 10200)
+# pending, so it stays at least 10 minutes under that limit (165 in review.yml; a test holds the
+# gap) for the status write, and an override can only shorten it.
+MODEL_DEADLINE = min(int(os.environ.get("MODEL_DEADLINE_SECONDS", "9000")), 9000)
 STARTED = time.monotonic()
 
 

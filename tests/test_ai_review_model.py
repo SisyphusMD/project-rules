@@ -304,9 +304,9 @@ class MainFailsClosed(unittest.TestCase):
 
     def test_deadline_status_names_the_limit(self):
         statuses = []
-        self.run_main(lambda *a: statuses.append(a), MODEL_DEADLINE=10200,
+        self.run_main(lambda *a: statuses.append(a), MODEL_DEADLINE=9000,
                       ask_model=mock.Mock(side_effect=ai_review.Deadline("slow")))
-        self.assertIn("passed its 170-minute deadline", statuses[-1][2])
+        self.assertIn("passed its 150-minute deadline", statuses[-1][2])
 
     def test_deadline_counts_from_the_start_and_is_off_before_the_status(self):
         alarms = []
@@ -317,7 +317,7 @@ class MainFailsClosed(unittest.TestCase):
         self.assertEqual(alarms[-1], 0)
 
     def test_deadline_override_cannot_pass_the_job_limit(self):
-        for value, expected in (("36000", 10200), ("600", 600)):
+        for value, expected in (("36000", 9000), ("600", 600)):
             with mock.patch.dict(os.environ, {**ENV, "MODEL_DEADLINE_SECONDS": value}):
                 spec = importlib.util.spec_from_file_location("ai_review_deadline", SCRIPT)
                 module = importlib.util.module_from_spec(spec)
@@ -350,6 +350,9 @@ class MainFailsClosed(unittest.TestCase):
         wf = yaml.safe_load((SCRIPT.parents[2] / ".forgejo/workflows/review.yml").read_text())
         limit = wf["jobs"]["review"]["timeout-minutes"] * 60
         self.assertGreaterEqual(limit - ai_review.MODEL_DEADLINE, 600)
+        # Forgejo's ENDLESS_TASK_TIMEOUT (3 hours unless the instance overrides it) kills a job at
+        # its limit whatever timeout-minutes says, so the job must end before that.
+        self.assertLess(limit, 180 * 60)
 
     def test_deadline_is_not_wrapped_by_urllib(self):
         self.assertFalse(issubclass(ai_review.Deadline, OSError))
@@ -362,7 +365,7 @@ class MainFailsClosed(unittest.TestCase):
                 raise ai_review.Deadline("slow")
             return "diff --git a/x b/x\n" if raw else PR
 
-        self.run_main(lambda *a: statuses.append(a), MODEL_DEADLINE=10200, api=api,
+        self.run_main(lambda *a: statuses.append(a), MODEL_DEADLINE=9000, api=api,
                       ask_model=mock.Mock(return_value={"findings": []}),
                       validate=lambda result, files, prior: result, render=lambda result, sha: "body")
         self.assertIn("deadline", statuses[-1][2])
