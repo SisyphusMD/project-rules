@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """CodeRabbit-style PR review on the house LLM, posted as the required `AI review` status.
 
-Env: FORGEJO_URL, REPO, TOKEN, PR (number), MODEL, and from the owner's manifest AI_REVIEW
-(`required` or `exempt`), AI_REVIEW_EXEMPT (the issue an exemption cites) and LLM_URL
-(chat-completions endpoint, keyless proxy). Optional: MAX_DIFF_CHARS, MAX_OUTPUT_TOKENS, MODEL_DEADLINE_SECONDS, STATUS_CONTEXT, BOT_LOGIN, ISSUE_READ_TOKEN
+Env: FORGEJO_URL, REPO, TOKEN, PR (number), MODEL, from the owner's manifest AI_REVIEW
+(`required` or `exempt`) and AI_REVIEW_EXEMPT (the issue an exemption cites), and from the owner's
+Actions variable LLM_URL (chat-completions endpoint, keyless proxy). Optional: MAX_DIFF_CHARS, MAX_OUTPUT_TOKENS, MODEL_DEADLINE_SECONDS, STATUS_CONTEXT, BOT_LOGIN, ISSUE_READ_TOKEN
 (linked issues in other repos).
 
 Each run reads the PR, its diff and every human comment, plus the findings this reviewer left
@@ -552,6 +552,9 @@ def main():
     if policy != "required":
         set_status(sha, "error", "No AI review policy from the owner's .project-rules manifest")
         sys.exit("review failed closed: AI_REVIEW is neither required nor an exemption citing an issue")
+    if not os.environ.get("LLM_URL"):
+        set_status(sha, "error", "No model endpoint: the owner's Actions variable LLM_URL is not set")
+        sys.exit("review failed closed: no LLM_URL")
     set_status(sha, "pending", "Reviewing")
     signal.signal(signal.SIGALRM, _deadline)
     signal.alarm(max(1, int(MODEL_DEADLINE - (time.monotonic() - STARTED))))
