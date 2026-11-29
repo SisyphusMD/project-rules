@@ -13,10 +13,15 @@ import unittest
 import urllib.error
 from unittest import mock
 
+import yaml
+
 SCRIPT = pathlib.Path(__file__).resolve().parents[1] / ".forgejo/scripts/ai-review.py"
 ENV = {"FORGEJO_URL": "https://forgejo.example", "REPO": "example/rules", "TOKEN": "job", "AI_REVIEW": "required",
        "LLM_URL": "http://llm/v1/chat/completions"}
 with mock.patch.dict(os.environ, ENV):
+    # The tests assume the default limits, whatever the caller's shell overrides.
+    for name in ("MODEL_DEADLINE_SECONDS", "MODEL_STALL_SECONDS"):
+        os.environ.pop(name, None)
     spec = importlib.util.spec_from_file_location("ai_review_model", SCRIPT)
     ai_review = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(ai_review)
@@ -108,7 +113,12 @@ class AskModel(unittest.TestCase):
         http = ai_review.urllib.error.HTTPError("http://llm", 502, "Bad Gateway", {}, None)
         for error in (timeout, http, TimeoutError("read timed out")):
             result, calls, sleeps = self.run_flaky([error])
-            self.assertIs(result, error)
+            if error is http:
+                self.assertIs(result, error)
+            else:
+                # A timeout at the model request is a stall, which keeps the cause.
+                self.assertIsInstance(result, ai_review.ModelStalled)
+                self.assertIs(result.__cause__, error)
             self.assertEqual((len(calls), sleeps), (1, []))
 
     def test_requests_the_cap_and_logs_usage(self):
@@ -228,8 +238,64 @@ class MainCutOff(unittest.TestCase):
         self.assertIn("cap mid-answer: split the PR or raise MAX_OUTPUT_TOKENS", statuses[-1][2])
 
 
+def sse(*chunks):
+    lines = [f"data: {json.dumps(c)}\n\n".encode() for c in chunks]
+    return mock.MagicMock(__enter__=lambda s: iter([b": keepalive\n", *lines, b"data: [DONE]\n"]),
+                          __exit__=lambda *a: False)
+
+
+class Streaming(unittest.TestCase):
+    def ask(self, response):
+        sent = []
+
+        def urlopen(req, timeout):
+            sent.append((json.loads(req.data), timeout))
+            return response
+
+        env = {"MODEL": "m", "LLM_URL": "http://llm/v1/chat/completions"}
+        with mock.patch.dict(os.environ, env), mock.patch.object(ai_review.urllib.request, "urlopen", urlopen), \
+                contextlib.redirect_stdout(io.StringIO()):
+            return ai_review.ask_model([]), sent
+
+    def test_streamed_answer_is_assembled_and_each_read_gets_the_stall_limit(self):
+        def delta(**d):
+            return {"choices": [{"delta": d, "finish_reason": None}]}
+
+        result, sent = self.ask(sse(
+            delta(reasoning_content="thinking"), delta(content='{"summary": "o'), delta(content='k", "findings": []}'),
+            {"choices": [{"delta": {}, "finish_reason": "stop"}]}, {"choices": [], "usage": {"completion_tokens": 9}}))
+        self.assertEqual(result, {"summary": "ok", "findings": []})
+        self.assertEqual((sent[0][0]["stream"], sent[0][1]), (True, ai_review.MODEL_STALL))
+
+    def test_a_stream_that_goes_silent_raises_a_timeout(self):
+        def silent():
+            yield b'data: {"choices": [{"delta": {"content": "{"}}]}\n'
+            raise TimeoutError("timed out")
+
+        response = mock.MagicMock(__enter__=lambda s: silent(), __exit__=lambda *a: False)
+        with self.assertRaises(ai_review.ModelStalled):
+            self.ask(response)
+
+    def test_a_server_that_ignores_stream_returns_its_plain_body(self):
+        body = {"choices": [{"message": {"content": "hi"}, "finish_reason": "stop"}]}
+        self.assertEqual(ai_review.read_reply(iter([json.dumps(body).encode() + b"\n"])), body)
+
+    def test_a_stream_chunk_that_is_not_an_object_is_unreadable(self):
+        response = mock.MagicMock(__enter__=lambda s: iter([b'data: [1]\n']), __exit__=lambda *a: False)
+        with self.assertRaisesRegex(ValueError, "not an object"):
+            self.ask(response)
+
+    def test_a_stream_that_hangs_up_without_a_finish_is_unreadable(self):
+        with self.assertRaises(ValueError):
+            self.ask(sse({"choices": [{"delta": {"content": "{"}, "finish_reason": None}]}))
+
+    def test_a_stream_error_is_an_unreadable_answer(self):
+        with self.assertRaises(ValueError):
+            self.ask(sse({"error": {"message": "overloaded"}}))
+
+
 class MainFailsClosed(unittest.TestCase):
-    def run_main(self, set_status, **patches):
+    def run_main(self, set_status, exits=True, **patches):
         def api(method, path, data=None, raw=False):
             return "diff --git a/x b/x\n" if raw else (PR if method == "GET" else {})
 
@@ -240,9 +306,9 @@ class MainFailsClosed(unittest.TestCase):
               mock.patch.object(ai_review, "set_status", set_status),
               contextlib.redirect_stdout(io.StringIO()),
               mock.patch.multiple(ai_review, **patches),
-              self.assertRaises(SystemExit) as raised):
+              self.assertRaises(SystemExit) if exits else contextlib.nullcontext() as raised):
             ai_review.main()
-        return raised.exception
+        return raised.exception if exits else None
 
     def test_slow_model_hits_the_deadline_and_sets_an_error_status(self):
         statuses = []
@@ -256,9 +322,9 @@ class MainFailsClosed(unittest.TestCase):
 
     def test_deadline_status_names_the_limit(self):
         statuses = []
-        self.run_main(lambda *a: statuses.append(a), MODEL_DEADLINE=2400,
+        self.run_main(lambda *a: statuses.append(a), MODEL_DEADLINE=9000,
                       ask_model=mock.Mock(side_effect=ai_review.Deadline("slow")))
-        self.assertIn("passed its 40-minute deadline", statuses[-1][2])
+        self.assertIn("passed its 150-minute deadline", statuses[-1][2])
 
     def test_deadline_counts_from_the_start_and_is_off_before_the_status(self):
         alarms = []
@@ -269,12 +335,48 @@ class MainFailsClosed(unittest.TestCase):
         self.assertEqual(alarms[-1], 0)
 
     def test_deadline_override_cannot_pass_the_job_limit(self):
-        for value, expected in (("3600", 2400), ("600", 600)):
+        for value, expected in (("36000", 9000), ("600", 600)):
             with mock.patch.dict(os.environ, {**ENV, "MODEL_DEADLINE_SECONDS": value}):
                 spec = importlib.util.spec_from_file_location("ai_review_deadline", SCRIPT)
                 module = importlib.util.module_from_spec(spec)
                 spec.loader.exec_module(module)
             self.assertEqual(module.MODEL_DEADLINE, expected)
+
+    def test_slow_review_that_keeps_producing_output_outlives_forty_minutes(self):
+        # 50 minutes in, with the default limits: the old 40-minute alarm fires at once.
+        statuses = []
+        started = time.monotonic() - 50 * 60
+
+        def slow_answer(messages):
+            time.sleep(1.5)
+            return {"summary": "ok", "findings": []}
+
+        self.run_main(lambda *a: statuses.append(a), exits=False, STARTED=started, ask_model=slow_answer)
+        self.assertEqual(statuses[-1][1], "success")
+        self.assertEqual(signal.alarm(0), 0)
+
+    def test_a_stalled_read_sets_the_stall_status(self):
+        statuses = []
+        self.run_main(lambda *a: statuses.append(a), ask_model=mock.Mock(side_effect=ai_review.ModelStalled("x")))
+        self.assertEqual(statuses[-1][1], "error")
+        self.assertEqual(statuses[-1][2], "Review stalled: no output for 15 minutes; "
+                         "re-run when the Studio is idle, or split the PR")
+
+    def test_a_forgejo_timeout_is_not_called_a_model_stall(self):
+        # A timeout outside the model call, such as fetching the diff, keeps its own diagnosis.
+        for error in (TimeoutError("timed out"), ai_review.urllib.error.URLError(TimeoutError("timed out"))):
+            statuses = []
+            self.run_main(lambda *a, out=statuses: out.append(a), ask_model=mock.Mock(side_effect=error))
+            self.assertEqual(statuses[-1][1], "error")
+            self.assertTrue(statuses[-1][2].startswith("Review could not run:"), statuses[-1][2])
+
+    def test_the_job_limit_leaves_the_script_time_to_post(self):
+        wf = yaml.safe_load((SCRIPT.parents[2] / ".forgejo/workflows/review.yml").read_text())
+        limit = wf["jobs"]["review"]["timeout-minutes"] * 60
+        self.assertGreaterEqual(limit - ai_review.MODEL_DEADLINE, 600)
+        # Forgejo's ENDLESS_TASK_TIMEOUT (3 hours unless the instance overrides it) kills a job at
+        # its limit whatever timeout-minutes says, so the job must end before that.
+        self.assertLess(limit, 180 * 60)
 
     def test_deadline_is_not_wrapped_by_urllib(self):
         self.assertFalse(issubclass(ai_review.Deadline, OSError))
@@ -287,7 +389,7 @@ class MainFailsClosed(unittest.TestCase):
                 raise ai_review.Deadline("slow")
             return "diff --git a/x b/x\n" if raw else PR
 
-        self.run_main(lambda *a: statuses.append(a), MODEL_DEADLINE=2400, api=api,
+        self.run_main(lambda *a: statuses.append(a), MODEL_DEADLINE=9000, api=api,
                       ask_model=mock.Mock(return_value={"findings": []}),
                       validate=lambda result, files, prior: result, render=lambda result, sha: "body")
         self.assertIn("deadline", statuses[-1][2])
