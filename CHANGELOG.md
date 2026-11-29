@@ -6,6 +6,7 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+- The git host's addresses (`LLM_URL`, `PACKAGE_INDEX`, `RELEASE_MIRROR`) are owner-level Actions variables instead of manifest keys, so a public owner's `.project-rules` can be public and names no internal host. The shared read step maps them in as `HOST_*`, `manifest.py env` checks them against the same URL patterns and hands them on, and a job fails closed when one it needs is unset (`LLM_URL` only when AI review is required); the AI review also errors on a missing `LLM_URL` rather than call nothing. The drift check compares only `ai_review`, skipping an owner with a recorded exemption, so an exempt owner stays in `Owners`. The visibility check allows a public manifest repo under a public owner, unless its `env.json` still has a host key; a manifest that still has them reads, with their values ignored, until every owner drops them (#168).
 - The jobs in `gate.yml`, `gate-lint.yml` and `review.yml`, which mostly wait, run on `${{ vars.LIGHT_RUNNER || 'ubuntu-latest' }}`: a git host with a light runner pool sets the Actions variable `LIGHT_RUNNER` to its label, and a host without one is unchanged (#160).
 - Every shared script with a shebang is executable, and a test holds it. `verify-release-pr.py`, `verify-release-qualification.py` and `bottle-block.py` were mode 644, so a repo that vendored them failed ruff's EXE001 in Lint (#158).
 - `Copies match` is a required check, and a change to a copied file ships with its rollout to every repo (#155).

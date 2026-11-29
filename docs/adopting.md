@@ -16,17 +16,25 @@
 
 ## An existing repo
 
-0. **The owner's manifest**: an owner's first repo needs a private `<owner>/.project-rules` on the
-   same git host, with an `env.json` that `python3 -I .forgejo/scripts/manifest.py check env.json`
-   accepts. Owner keys: `visibility` (`"public"` or `"private"`: what its repos may be),
-   `mirrors` (the push-mirror URLs), `decided_by` (rule 2's deciders, such as `"Cody and Anna"`)
-   and `bot_email` (the owner's noreply committer address). Host keys, copied from another owner
-   on that host, since this repo's `Owners` check fails when they differ: `llm_url`,
-   `package_index`, `release_mirror` and `ai_review` (`"required"`, or
-   `{"exempt": "owner/repo#n"}` citing the open issue that brings the review back, rule 15). Add
-   the owner to `OWNERS` in this repo's `owners.yml`.
+0. **The owner's manifest**: an owner's first repo needs a `<owner>/.project-rules` on the
+   same git host, private under a private owner and public or private under a public one, with an
+   `env.json` that `python3 -I .forgejo/scripts/manifest.py check env.json` accepts: `visibility`
+   (`"public"` or `"private"`: what its repos may be), `mirrors` (the push-mirror URLs),
+   `decided_by` (rule 2's deciders, such as `"Cody and Anna"`), `bot_email` (the owner's noreply
+   committer address) and `ai_review` (`"required"`, or `{"exempt": "owner/repo#n"}` citing the
+   open issue that brings the review back, rule 15). Every owner on the host without an exemption
+   has `"required"`, or this repo's `Owners` check fails. Add the owner to `OWNERS` in this repo's
+   `owners.yml`.
+   - **The host variables**: the owner also sets the git host's addresses as owner-level Actions
+     variables, copied from another owner on that host: `PACKAGE_INDEX` (the PyPI simple index),
+     `RELEASE_MIRROR` (a GitHub releases mirror, no trailing `/`) and, unless AI review is exempt,
+     `LLM_URL` (the chat-completions endpoint). They stay out of the manifest so a public owner's
+     manifest names no internal host, and a job fails closed when one it needs is unset. A
+     manifest that still has the old `llm_url`, `package_index` or `release_mirror` keys reads,
+     with those values ignored, but its repo may not be public.
    - **The manifest reader**: the jobs read the manifest with the `project-rules-reader` bot's
-     token, never the job token, which cannot read another private repo. The bot has no other
+     token, never the job token, which cannot read another private repo, so a public manifest
+     needs it too. The bot has no other
      access: in an organization it is the only member of a `project-rules-reader` team with read
      on `.project-rules` alone; under a user it is a read collaborator on `.project-rules`. The
      owner keeps its token as the Actions secret `PROJECT_RULES_TOKEN` (an organization secret, or
@@ -55,7 +63,8 @@
    jobs run from this repo's `main` (`gate.yml`, `gate-lint.yml`, `review.yml`, `archive.yml`), and
    so do the gate scripts, `.forgejo/scripts/issue-archive.py` and the `RULES.md` the AI review reads; the
    jobs take the package
-   index, release mirror, model endpoint and bot address from the owner's manifest, read with `PROJECT_RULES_TOKEN`. A repo whose secret `ISSUE_READ_TOKEN` is not a
+   index, release mirror and model endpoint from the owner's Actions variables and the bot address
+   from its manifest, read with `PROJECT_RULES_TOKEN`. A repo whose secret `ISSUE_READ_TOKEN` is not a
    read:issue token drops that mapping from both callers rather than hand the jobs something else.
    A repo with its own Lint and Secrets jobs keeps them and drops the `shared-lint` call, so no
    check name is posted twice. Whatever lands on this repo's `main` runs as trusted code in every

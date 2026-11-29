@@ -1,14 +1,14 @@
 # The owner manifests every repo's gate reads (#136): each can be read the way the shared jobs read
 # it, the owners on this git host agree on its settings, and every repo follows its owner's
 # visibility policy. This repo's own workflow, never copied; the list of owners lives only here.
-# Its log is public, so no step prints a manifest value or a private repo's name.
+# Its log is public, so no step prints a manifest value, a host variable or a private repo's name.
 name: Owners
 
 on:
   push:
     branches: [main]
   # Runs main's copy of this file and checks out main, never the PR's code, since its secret reads
-  # every owner's private manifest. The PR's own reader is proven against fixtures by the tests.
+  # every owner's manifest, private ones included. The PR's own reader is proven against fixtures by the tests.
   pull_request_target:
     branches: [main]
   schedule:
@@ -38,13 +38,17 @@ jobs:
         env:
           FORGEJO_URL: ${{ github.server_url }}
           OWNER: ${{ github.repository_owner }}
-          # Read-only on the owner's .project-rules and nothing else; the manifest is private.
+          # Read-only on the owner's .project-rules and nothing else; a private owner's manifest is private.
           TOKEN: ${{ secrets.PROJECT_RULES_TOKEN }}
+          # The git host's addresses, as the owner's Actions variables (SisyphusMD/project-rules#168).
+          HOST_LLM_URL: ${{ vars.LLM_URL }}
+          HOST_PACKAGE_INDEX: ${{ vars.PACKAGE_INDEX }}
+          HOST_RELEASE_MIRROR: ${{ vars.RELEASE_MIRROR }}
         run: |
           set -euo pipefail
           # The owner's settings for these jobs (SisyphusMD/project-rules#133), from its main and never
-          # the PR's, with no defaults: a missing or invalid manifest fails the job. Later steps get the
-          # values via $GITHUB_ENV.
+          # the PR's, and the host variables, with no defaults: a missing or invalid manifest or variable
+          # fails the job. Later steps get the values via $GITHUB_ENV.
           url="$FORGEJO_URL/$OWNER/.project-rules.git"
           if [ -z "$TOKEN" ]; then
             echo "No PROJECT_RULES_TOKEN: the owner keeps it as an Actions secret and the caller maps it in." >&2
@@ -61,6 +65,10 @@ jobs:
           python3 -I /tmp/gate/.forgejo/scripts/manifest.py env /tmp/manifest/env.json >> "$GITHUB_ENV"
       - name: The manifest's values reach later steps
         # The shared jobs read them from $GITHUB_ENV in the step after the read.
+        env:
+          HOST_LLM_URL: ${{ vars.LLM_URL }}
+          HOST_PACKAGE_INDEX: ${{ vars.PACKAGE_INDEX }}
+          HOST_RELEASE_MIRROR: ${{ vars.RELEASE_MIRROR }}
         run: |
           set -euo pipefail
           # Each value the reader validated must arrive unchanged, not one the runner had already.
@@ -99,7 +107,7 @@ jobs:
           FORGEJO_URL: ${{ github.server_url }}
           TOKEN: ${{ secrets.PROJECT_RULES_TOKEN }}
         # The repos are listed signed out, which is what the world sees: any repo there under a
-        # private owner, or a manifest repo there at all, is a breach. The reader bot is a
+        # private owner, or a manifest repo there that still names a host address, is a breach. The reader bot is a
         # restricted account that sees only the manifests, so a private repo under a public owner
         # is out of this check's sight. A failed request fails the check rather than pass on less.
         run: |
