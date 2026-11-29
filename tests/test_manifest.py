@@ -21,7 +21,7 @@ GOOD = {
     "ai_review": "required",
 }
 EXEMPT = {**GOOD, "ai_review": {"exempt": "acme/.project-rules#7"}}
-# The three keys the Actions variables replaced, as a manifest not yet migrated still has them.
+# The three keys the Actions variables replaced (#168, #170): unknown keys now.
 LEGACY = {
     "llm_url": "http://llm.example:8080/v1/chat/completions",
     "package_index": "https://mirror.example/pypi.org/simple/",
@@ -65,13 +65,13 @@ def test_a_valid_manifest_and_the_host_variables_become_env_lines_for_the_job(tm
     assert result.stdout.splitlines() == EXPECTED
 
 
-def test_a_manifest_still_holding_the_host_keys_reads_the_same_and_its_values_are_ignored(tmp_path: Path) -> None:
-    # Between the variables landing and each owner's manifest dropping the keys, nothing breaks.
-    stale = dict.fromkeys(LEGACY, "https://stale.example/x")
-    for manifest in ({**GOOD, **LEGACY}, {**GOOD, **stale}):
-        result = run(tmp_path, "env", manifest)
-        assert result.returncode == 0, result.stderr
-        assert result.stdout.splitlines() == EXPECTED
+@pytest.mark.parametrize("key", list(LEGACY))
+def test_a_host_key_the_variables_replaced_is_an_unknown_key(tmp_path: Path, key: str) -> None:
+    for command in ("env", "check"):
+        result = run(tmp_path, command, {**GOOD, key: LEGACY[key]})
+        assert result.returncode != 0
+        assert result.stderr.strip().endswith(f"unknown key {key!r}")
+        assert "mirror.example" not in result.stderr
 
 
 def test_the_strong_route_is_optional_and_reaches_the_job_as_a_pair(tmp_path: Path) -> None:
@@ -168,12 +168,6 @@ def test_only_env_needs_the_host_variables(tmp_path: Path) -> None:
     ({"mirrors": ["https://a.example", 7]}, "mirrors must be a list of distinct URLs"),
     ({"decided_by": "cody"}, "decided_by is not names"),
     ({"decided_by": "Cody\nX=1"}, "decided_by is not names"),
-    # A key the variables replaced is still checked while it lingers, so a typo cannot hide there.
-    ({"package_index": "https://mirror.example/simple/\nLD_PRELOAD=/tmp/x"}, "package_index is not a URL"),
-    ({"llm_url": "file:///etc/passwd"}, "llm_url is not a URL"),
-    ({"llm_url": "http://llm.example:0/v1"}, "llm_url is not a URL"),
-    ({"llm_url": "https://."}, "llm_url is not a URL"),
-    ({"release_mirror": 7}, "release_mirror is not a URL"),
     ({"bot_email": "bot@example\nX=1"}, "bot_email is not an email address"),
 ], ids=lambda value: str(value)[:40])
 def test_an_invalid_manifest_fails_and_says_why(tmp_path: Path, change: dict, problem: str) -> None:
@@ -232,13 +226,6 @@ def test_an_owner_with_a_recorded_exemption_is_no_drift(tmp_path: Path) -> None:
     assert result.returncode == 0, result.stderr
 
 
-@pytest.mark.parametrize("key", ["llm_url", "package_index", "release_mirror"])
-def test_a_lingering_host_key_is_never_compared(tmp_path: Path, key: str) -> None:
-    # The variables replaced them, so owners that differ there, or only one still has one, agree.
-    result = run(tmp_path, "drift", GOOD, {**GOOD, **LEGACY}, {**GOOD, key: "https://other.example"})
-    assert result.returncode == 0, result.stderr
-
-
 def test_drift_validates_every_manifest_first(tmp_path: Path) -> None:
     result = run(tmp_path, "drift", GOOD, {**GOOD, "bot_email": "nope"})
     assert result.returncode != 0
@@ -271,16 +258,6 @@ def test_a_public_manifest_repo_under_a_private_owner_is_named(tmp_path: Path) -
     result = run(tmp_path, "visibility", GOOD, [repo(".project-rules", False)])
     assert result.returncode != 0
     assert result.stderr.strip() == "acme/.project-rules is public, but the owner's policy is private"
-
-
-def test_a_public_manifest_still_naming_host_addresses_fails(tmp_path: Path) -> None:
-    # The keys go before the repo goes public, or the hosts would be public with it.
-    public = {**GOOD, "visibility": "public", **LEGACY}
-    result = run(tmp_path, "visibility", public, [repo(".project-rules", False)])
-    assert result.returncode != 0
-    assert result.stderr.strip() == ("acme/.project-rules is public, but its env.json still has "
-                                     "llm_url, package_index, release_mirror")
-    assert "mirror.example" not in result.stderr
 
 
 def test_a_public_repo_under_a_private_owner_is_named(tmp_path: Path) -> None:

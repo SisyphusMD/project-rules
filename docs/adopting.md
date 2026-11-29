@@ -29,9 +29,7 @@
      variables, copied from another owner on that host: `PACKAGE_INDEX` (the PyPI simple index),
      `RELEASE_MIRROR` (a GitHub releases mirror, no trailing `/`) and, unless AI review is exempt,
      `LLM_URL` (the chat-completions endpoint). They stay out of the manifest so a public owner's
-     manifest names no internal host, and a job fails closed when one it needs is unset. A
-     manifest that still has the old `llm_url`, `package_index` or `release_mirror` keys reads,
-     with those values ignored, but its repo may not be public.
+     manifest names no internal host, and a job fails closed when one it needs is unset.
    - **The strong route** (optional): `LLM_URL_STRONG` and `MODEL_STRONG`, set together, name a
      keyless proxy to a subscription model and the model it serves (rule 15). An owner without
      them reviews on `LLM_URL` alone. An owner whose code may not go to that subscription (a
