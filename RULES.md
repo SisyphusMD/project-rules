@@ -2,10 +2,12 @@
 
 These rules apply to every repository whose owner keeps a `.project-rules` manifest, public or
 private, and to everyone who works in one: the maintainer, agents working for the maintainer, and
-outside contributors. The manifest is `env.json` in the owner's private `.project-rules` repository
-on the same git host. It holds the owner's own settings (what visibility its repos may have, where
-they mirror, who decides) and the git host's (model endpoint, package mirrors, AI review policy),
-and the shared workflows fail closed without a valid one. A repo's
+outside contributors. The manifest is `env.json` in the owner's `.project-rules` repository on
+the same git host, public under a public owner and private under a private one. It holds only the
+owner's own decisions (what visibility its repos may have, where they mirror, who decides, its AI
+review policy); the git host's addresses (model endpoint, package and release mirrors) are the
+owner's Actions variables, and the shared workflows fail closed without a valid manifest or with a
+variable unset. A repo's
 `CONTRIBUTING.md` adds what is specific to it (how to run its tests, what counts as a test there,
 its safety-critical code). It never loosens a rule; exceptions are listed at the end of this file
 and nowhere else. How code, tests and docs are written is in [conventions/][conventions].
@@ -102,7 +104,7 @@ and nowhere else. How code, tests and docs are written is in [conventions/][conv
     manifest (`mirrors`), synced on every commit, with a nightly `issue-archive` branch that
     carries its issues and PRs there too, because mirrors carry git only. Its visibility is the
     one the manifest's `visibility` sets for the owner; a nightly check flags any repo the world
-    can see under a private owner. A public repo's GitHub
+    can see under a private owner, and a public manifest that still names a host address. A public repo's GitHub
     copy is a read-only mirror: issues and pull requests are opened on the primary, and the
     mirror-lockdown workflow closes any pull request opened there with a pointer to it.
 22. **A `CONTRIBUTING.md` and a `SECURITY.md`.** The first points here, from

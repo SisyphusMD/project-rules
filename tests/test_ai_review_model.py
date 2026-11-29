@@ -14,7 +14,8 @@ import urllib.error
 from unittest import mock
 
 SCRIPT = pathlib.Path(__file__).resolve().parents[1] / ".forgejo/scripts/ai-review.py"
-ENV = {"FORGEJO_URL": "https://forgejo.example", "REPO": "example/rules", "TOKEN": "job", "AI_REVIEW": "required"}
+ENV = {"FORGEJO_URL": "https://forgejo.example", "REPO": "example/rules", "TOKEN": "job", "AI_REVIEW": "required",
+       "LLM_URL": "http://llm/v1/chat/completions"}
 with mock.patch.dict(os.environ, ENV):
     spec = importlib.util.spec_from_file_location("ai_review_model", SCRIPT)
     ai_review = importlib.util.module_from_spec(spec)
@@ -980,6 +981,16 @@ class ManifestPolicy(unittest.TestCase):
                 model.assert_not_called()
                 self.assertEqual(statuses, [("abc123", "error",
                                              "No AI review policy from the owner's .project-rules manifest")])
+
+    def test_a_required_review_without_a_model_endpoint_fails_closed(self):
+        # LLM_URL is the owner's Actions variable (#168): unset, the review errors rather than pass.
+        for url in ({"LLM_URL": None}, {"LLM_URL": ""}):
+            with self.subTest(url=url):
+                statuses, model, code = self.run_main({"AI_REVIEW": "required", **url})
+                self.assertTrue(code)
+                model.assert_not_called()
+                self.assertEqual(statuses, [("abc123", "error",
+                                             "No model endpoint: the owner's Actions variable LLM_URL is not set")])
 
 
 if __name__ == "__main__":
