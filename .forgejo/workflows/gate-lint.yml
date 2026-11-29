@@ -84,7 +84,7 @@ jobs:
         run: |
           set -eu
           python3 -I -m venv /tmp/lint
-          /tmp/lint/bin/pip install -q --index-url "${PACKAGE_INDEX:?from the owner's Actions variable}" \
+          /tmp/lint/bin/pip install -q --index-url "${PACKAGE_INDEX:?from the owner Actions variable}" \
             "ruff==$RUFF" "yamllint==$YAMLLINT"
       - name: Python
         run: |
@@ -173,7 +173,7 @@ jobs:
           set -euo pipefail
           tgz="gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz"
           curl -fsSL -o "/tmp/$tgz" \
-            "${RELEASE_MIRROR:?from the owner's Actions variable}/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}/$tgz"
+            "${RELEASE_MIRROR:?from the owner Actions variable}/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}/$tgz"
           echo "$GITLEAKS_SHA256  /tmp/$tgz" | sha256sum -c -
           tar -xzf "/tmp/$tgz" -C /tmp gitleaks
           # Allowlists come from main only, so a PR cannot allowlist its own secret.
