@@ -41,6 +41,20 @@ Every item below is a scar. Treat them as settled.
   `github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.flow == 0`.
   The second half matters on Forgejo: an AGit PR (pushed to `refs/for/<branch>`) reports the base
   repository as its head, and a maintainer reopening one runs the base branch's workflows with secrets.
+- **A pull request runs a costly job only when it changes what that job tests.** Jobs on a scarce
+  or slow runner (a Mac, a GPU box, a long device suite) depend on a cheap first job that recomputes
+  the merge base from a full-history checkout (`fetch-depth: 0`) with the PR's head SHA
+  (`git merge-base origin/<base> <head>`; on a host that checks out a synthetic merge commit, use
+  the head SHA, not `HEAD`) and diffs the job's paths between the two.
+  `paths:` alone is not enough on Forgejo: it diffs against the merge base recorded in the event,
+  which goes stale once the base branch moves, so a dependency PR matches files already on main.
+  A push to the default branch that triggers the workflow (its own `paths:` still apply) skips the
+  gate and runs every job. The gate script has its own test (a scratch repository, including a
+  branch behind and one rebased onto new matching commits), and the workflow triggers on changes
+  to it. A gated job is never a required check: a skipped required
+  check blocks the merge. The path result never replaces the trust check above: a gated job on a
+  persistent runner needs both. bryantserver/progress `scripts/ios-changed.sh` and the jobs' `if:` in
+  its `ios.yml` are the reference (#164).
 - CI runs the literal floor interpreter, a current one, static checks, tests, installed artifacts,
   and the declared platform matrix. Hand-maintained file lists get a discovery invariant so a new
   shipped file cannot silently escape lint or tests.
