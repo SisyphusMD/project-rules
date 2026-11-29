@@ -276,6 +276,10 @@ class Streaming(unittest.TestCase):
         with self.assertRaises(ai_review.ModelStalled):
             self.ask(response)
 
+    def test_a_server_that_ignores_stream_returns_its_plain_body(self):
+        body = {"choices": [{"message": {"content": "hi"}, "finish_reason": "stop"}]}
+        self.assertEqual(ai_review.read_reply(iter([json.dumps(body).encode() + b"\n"])), body)
+
     def test_a_stream_chunk_that_is_not_an_object_is_unreadable(self):
         response = mock.MagicMock(__enter__=lambda s: iter([b'data: [1]\n']), __exit__=lambda *a: False)
         with self.assertRaisesRegex(ValueError, "not an object"):
