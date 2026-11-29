@@ -6,6 +6,7 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+- AI review: a review is ended by a stall, not by a 40-minute wall clock. The model call now streams, any output (a token or a keepalive) counts as progress, and a review that receives nothing for 15 minutes (`MODEL_STALL_SECONDS`, at least 60) fails with `Review stalled: no output for 15 minutes`. A slow but progressing review runs on; the outer bound is 170 minutes (`MODEL_DEADLINE_SECONDS` can shorten it) under a 180-minute job limit, so the required status is still posted before the job's kill. The 40-minute deadline failed three reviews on a busy Studio with no finding (#166).
 - The jobs in `gate.yml`, `gate-lint.yml` and `review.yml`, which mostly wait, run on `${{ vars.LIGHT_RUNNER || 'ubuntu-latest' }}`: a git host with a light runner pool sets the Actions variable `LIGHT_RUNNER` to its label, and a host without one is unchanged (#160).
 - Every shared script with a shebang is executable, and a test holds it. `verify-release-pr.py`, `verify-release-qualification.py` and `bottle-block.py` were mode 644, so a repo that vendored them failed ruff's EXE001 in Lint (#158).
 - `Copies match` is a required check, and a change to a copied file ships with its rollout to every repo (#155).

@@ -3,7 +3,7 @@
 
 Env: FORGEJO_URL, REPO, TOKEN, PR (number), MODEL, and from the owner's manifest AI_REVIEW
 (`required` or `exempt`), AI_REVIEW_EXEMPT (the issue an exemption cites) and LLM_URL
-(chat-completions endpoint, keyless proxy). Optional: MAX_DIFF_CHARS, MAX_OUTPUT_TOKENS, MODEL_DEADLINE_SECONDS, STATUS_CONTEXT, BOT_LOGIN, ISSUE_READ_TOKEN
+(chat-completions endpoint, keyless proxy). Optional: MAX_DIFF_CHARS, MAX_OUTPUT_TOKENS, MODEL_STALL_SECONDS, MODEL_DEADLINE_SECONDS, STATUS_CONTEXT, BOT_LOGIN, ISSUE_READ_TOKEN
 (linked issues in other repos).
 
 Each run reads the PR, its diff and every human comment, plus the findings this reviewer left
@@ -214,19 +214,20 @@ def linked_issues(body):
 
 
 # Hidden reasoning counts toward this cap: uncapped, one long review reasoned for 23,119 tokens
-# before a 438-token answer. It must stay small enough to finish inside MODEL_DEADLINE at the
+# before a 438-token answer. It must stay small enough to finish well inside MODEL_DEADLINE at the
 # slowest observed speed (59 tok/s, so about 11 minutes). A model can spend all of it reasoning:
 # at temperature 0 the same prompt does so every time, so an answer cut off before any of its text
 # is retried under the schema, which bounds the reasoning; one cut off mid-verdict still fails.
 # That retry is capped at RESTATE_OUTPUT_TOKENS (about 5 minutes), so both fit; a server that
 # refuses the schema costs a third, full call, which can reach the deadline.
 MAX_OUTPUT_TOKENS = int(os.environ.get("MAX_OUTPUT_TOKENS", "40000"))
-# Everything between the pending status and the saved comment, counted from the script's start,
-# the model's queueing on the shared Studio included. urlopen's timeout bounds each socket read,
-# not the call, so a slow answer ran into the job's timeout-minutes and the kill left the required
-# check pending. It stays a few minutes under that limit (45 in review.yml) for the status
-# write, so an override can only shorten it.
-MODEL_DEADLINE = min(int(os.environ.get("MODEL_DEADLINE_SECONDS", "2400")), 2400)
+# The outer bound on everything between the pending status and the saved comment, counted from the
+# script's start, the model's queueing on the shared Studio included. A review is not cut off for
+# being slow, only for receiving nothing (MODEL_STALL below); this catches one that keeps trickling
+# bytes forever. It exists because a kill by the job's timeout-minutes leaves the required check
+# pending, so it stays 10 minutes under that limit (180 in review.yml; a test holds the gap) for
+# the status write, and an override can only shorten it.
+MODEL_DEADLINE = min(int(os.environ.get("MODEL_DEADLINE_SECONDS", "10200")), 10200)
 STARTED = time.monotonic()
 
 
@@ -286,9 +287,18 @@ def _deadline(signum, frame):
 # review twice; a timeout or an HTTP error may come after the model started, so those still fail
 # at once. About a minute rides out a blip; a longer outage should fail and show on the PR.
 CONNECT_RETRY_DELAYS = (5, 15, 30)
-# Bounds each socket read (and the connect), not the call; MODEL_DEADLINE bounds the call.
-MODEL_READ_TIMEOUT = 900
+# The stall limit: the review streams, so every read of the reply returns within this long or the
+# review has stalled. Any bytes count as progress, a keepalive included; a busy Studio can queue the
+# request and prefill a large diff for several minutes before the first token, so this is the
+# longest silence tolerated there. MODEL_DEADLINE bounds the whole call.
+MODEL_STALL = max(60, int(os.environ.get("MODEL_STALL_SECONDS", "900")))
 UNSENT_ERRNOS = {errno.ECONNREFUSED, errno.EHOSTUNREACH, errno.ENETUNREACH, errno.ENETDOWN}
+
+
+def stalled(error):
+    """A read or connect that timed out, which urllib may wrap in a URLError."""
+    return isinstance(error, TimeoutError) or (
+        isinstance(error, urllib.error.URLError) and isinstance(error.reason, TimeoutError))
 
 
 def never_connected(error):
@@ -302,13 +312,13 @@ def never_connected(error):
 def open_model(req):
     for delay in CONNECT_RETRY_DELAYS:
         try:
-            return urllib.request.urlopen(req, timeout=MODEL_READ_TIMEOUT)
+            return urllib.request.urlopen(req, timeout=MODEL_STALL)
         except urllib.error.URLError as e:
             if not never_connected(e):
                 raise
             print(f"model request did not connect ({e.reason}); retrying in {delay}s")
             time.sleep(delay)
-    return urllib.request.urlopen(req, timeout=MODEL_READ_TIMEOUT)
+    return urllib.request.urlopen(req, timeout=MODEL_STALL)
 
 
 def clip(text, limit):
@@ -319,17 +329,50 @@ def clip(text, limit):
     return text[:half] + "\n[...]\n" + text[-half:]
 
 
+def read_reply(r):
+    """The reply as one chat-completions body, from a server-sent-events stream. A plain JSON body
+    (an error, or a server that ignores `stream`) is read as it is."""
+    content, reasoning, other, finish, usage, streamed = [], [], [], None, None, False
+    for raw in r:
+        line = raw.decode("utf-8", "replace").strip()
+        if not line.startswith("data:"):
+            if not line.startswith(":"):
+                other.append(line)
+            continue
+        if line[5:].strip() == "[DONE]":
+            continue
+        chunk = json.loads(line[5:])
+        if not isinstance(chunk, dict):
+            raise ValueError("model stream chunk is not an object")
+        if "error" in chunk and not chunk.get("choices"):
+            return chunk
+        streamed = True
+        usage = chunk.get("usage") or usage
+        for choice in chunk.get("choices") or []:
+            delta = choice.get("delta") or {}
+            content.append(delta.get("content") or "")
+            reasoning.append(delta.get("reasoning_content") or delta.get("reasoning") or "")
+            finish = choice.get("finish_reason") or finish
+    if not streamed:
+        return json.loads("\n".join(other))
+    if finish is None:
+        # A hang-up mid-answer ends the loop like a finished one; only a finish_reason says it ended.
+        raise ValueError("model stream ended before its finish_reason")
+    return {"choices": [{"finish_reason": finish, "message": {
+        "content": "".join(content), "reasoning_content": "".join(reasoning)}}], "usage": usage}
+
+
 def ask_model(messages, schema=None):
     cap = min(MAX_OUTPUT_TOKENS, RESTATE_OUTPUT_TOKENS) if schema else MAX_OUTPUT_TOKENS
     body = {"model": os.environ["MODEL"], "messages": messages, "temperature": 0,
-            "max_tokens": cap, "stream": False}
+            "max_tokens": cap, "stream": True}
     if schema:
         body["response_format"] = {"type": "json_schema",
                                    "json_schema": {"name": "review", "strict": True, "schema": schema}}
     req = urllib.request.Request(os.environ["LLM_URL"], method="POST", data=json.dumps(body).encode(),
                                  headers={"Content-Type": "application/json"})
     with open_model(req) as r:
-        reply = json.loads(r.read())
+        reply = read_reply(r)
     choices = reply.get("choices") if isinstance(reply, dict) else None
     if not choices or not isinstance(choices[0], dict):
         # A server error body ({"error": ...}) is an unreadable answer, not a broken script.
@@ -621,6 +664,10 @@ def main():
             if detail:
                 why += f" ({detail})"
             print(f"HTTP {e.code} from {e.url}: {detail}")
+        if stalled(e):
+            set_status(sha, "error", f"Review stalled: no output for {MODEL_STALL // 60} minutes; "
+                       "re-run when the Studio is idle, or split the PR")
+            sys.exit(f"review failed closed: {e!r}")
         set_status(sha, "error", f"Review could not run: {why}; re-run or reply to retry")
         sys.exit(f"review failed closed: {e}")
     try:
