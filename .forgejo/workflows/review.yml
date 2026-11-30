@@ -9,7 +9,7 @@ jobs:
     name: Review
     # Replies on PRs only, never the reviewer's own comment, and only from someone who can push or
     # wrote the PR: any signed-in account can comment on a public repo, and each run holds the
-    # Studio model for up to 45 minutes. Forgejo sets repository.permissions to the commenter's own.
+    # Studio model for as long as it keeps producing output, up to 2.5 hours. Forgejo sets repository.permissions to the commenter's own.
     # The bot login matches BOT_LOGIN below (a test holds them equal): a job-level if cannot read env.
     if: >-
       github.event.pull_request ||
@@ -17,8 +17,10 @@ jobs:
       (github.event.repository.permissions.push ||
       github.event.comment.user.login == github.event.issue.user.login))
     runs-on: ${{ vars.LIGHT_RUNNER || 'ubuntu-latest' }}
-    # Above the script's MODEL_DEADLINE (40 minutes) plus its API calls and the fetch.
-    timeout-minutes: 45
+    # Above the script's MODEL_DEADLINE (150 minutes) plus its API calls and the fetch, so the
+    # script posts its status before this kill. A review is ended by a stall, not by being slow.
+    # Under Forgejo's ENDLESS_TASK_TIMEOUT (3 hours by default), which kills the job first otherwise.
+    timeout-minutes: 165
     steps:
       - name: Hold the check until this review answers
         env:

@@ -70,7 +70,7 @@ class Route(unittest.TestCase):
     def setUp(self):
         ai_review.ROUTE.clear()
         ai_review.ROUTE.update(strong=False, why="")
-        ai_review.FIRST_TOKEN["by"] = None
+        ai_review.FIRST_TOKEN.update(by=None, wait=None)
         self.sent, self.sleeps = [], []
         self.addCleanup(signal.alarm, 0)
 
@@ -95,19 +95,26 @@ class Route(unittest.TestCase):
             finally:
                 self.route = ai_review.route_name()
 
-    def test_without_a_strong_route_the_primary_is_asked_once_unstreamed(self):
-        result, _ = self.ask([Response(body={"choices": [{"message": {"content": json.dumps(VERDICT)}}]})],
-                             env=PRIMARY)
+    def test_without_a_strong_route_the_primary_is_asked_once_as_on_main(self):
+        result, _ = self.ask([Response(answer_stream())], env=PRIMARY)
         self.assertEqual(result, VERDICT)
-        self.assertFalse(self.sent[0][1]["stream"])
+        self.assertEqual(len(self.sent), 1)
+        self.assertTrue(self.sent[0][1]["stream"])
+        self.assertNotIn("stream_options", self.sent[0][1])
         self.assertIsNone(self.route)
+        # A silent primary is #166's stall there, never a move to a route the owner has not set.
+        self.setUp()
+        result, _ = self.ask([urllib.error.URLError(TimeoutError("timed out"))], env=PRIMARY)
+        self.assertIsInstance(result, ai_review.ModelStalled)
+        self.assertFalse(ai_review.ROUTE["strong"])
 
     def test_a_streamed_primary_answer_is_read_whole(self):
         result, out = self.ask([Response(answer_stream())])
         self.assertEqual(result, VERDICT)
         url, body = self.sent[0]
         self.assertEqual((url, body["model"], body["stream"]), (PRIMARY["LLM_URL"], "qwen", True))
-        self.assertEqual(body["stream_options"], {"include_usage": True})
+        # The same body as without a strong route: only the first-token alarm differs.
+        self.assertNotIn("stream_options", body)
         self.assertIn('"completion_tokens": 9', out)
         self.assertIn("finish_reason=stop", out)
         self.assertEqual(self.route, "primary route, qwen")
@@ -122,7 +129,10 @@ class Route(unittest.TestCase):
         for failure in (http(503), urllib.error.URLError(TimeoutError("timed out")),
                         Response([{"error": {"message": "queue full"}}]), Response([": keepalive\n"]),
                         Response(["data: {not json\n"]), Response([IncompleteRead(b"")]),
-                        Response([{"choices": [None]}]), Response([{"choices": 7}])):
+                        Response([{"choices": [None]}]), Response([{"choices": 7}]),
+                        Response([{"choices": [{"delta": {"role": "assistant"}}]}, delta(finish="stop"),
+                                  "data: [DONE]\n"]),
+                        Response(['{"choices": [{"message": {"content": ""}}]}\n'])):
             with self.subTest(failure=failure):
                 self.setUp()
                 result, out = self.ask([failure, Response(body={"choices": [
@@ -131,7 +141,9 @@ class Route(unittest.TestCase):
                 url, body = self.sent[1]
                 self.assertEqual((url, body["model"], body["stream"]), (STRONG["LLM_URL_STRONG"], "codex/sol", False))
                 self.assertTrue(ai_review.ROUTE["strong"])
-                self.assertEqual(ai_review.ROUTE["why"], "the primary had not started answering within 300s")
+                timed_out = isinstance(failure, urllib.error.URLError) and not isinstance(failure, urllib.error.HTTPError)
+                self.assertEqual(ai_review.ROUTE["why"], f"the primary had not started answering within {ai_review.MODEL_STALL}s"
+                                 if timed_out else "the primary failed before it started answering")
                 self.assertIn("switching to the strong route", out)
                 # Once moved, the review stays there: a restate never goes back to the Studio.
                 self.ask([Response(body={"choices": [{"message": {"content": "{}"}}]})])
@@ -168,11 +180,14 @@ class Route(unittest.TestCase):
     def test_after_the_first_token_the_primary_owns_the_review(self):
         reset = ConnectionResetError("reset")
         for stream, expected in (([delta(content="{"), reset], ConnectionResetError),
-                                 ([delta(content="{"), "data: {bad\n"], ValueError),
-                                 ([delta(content="{"), {"error": {"message": "boom"}}], ValueError),
+                                 ([delta(content="{"), "data: {bad\n"], ai_review.StreamDropped),
+                                 ([delta(content="{"), {"error": {"message": "boom"}}], ai_review.StreamDropped),
+                                 ([delta(reasoning="hm"), "data: {bad\n"], ValueError),
+                                 ([delta(content="{"), {"choices": [None]}], ai_review.StreamDropped),
+                                 ([delta(content="{"), {"choices": [{"delta": {"content": 7}}]}], ai_review.StreamDropped),
                                  ([delta(content="{"), IncompleteRead(b"")], IncompleteRead),
                                  # A verdict with no finish reason and no [DONE] is a dropped stream.
-                                 ([delta(content=json.dumps(VERDICT))], ValueError)):
+                                 ([delta(content=json.dumps(VERDICT))], ai_review.StreamDropped)):
             with self.subTest(expected=expected):
                 self.setUp()
                 result, _ = self.ask([Response(stream)])
@@ -194,14 +209,25 @@ class Route(unittest.TestCase):
         result, _ = self.ask([Response([delta(content=json.dumps(VERDICT)), "data: [DONE]\n", IncompleteRead(b"")])])
         self.assertEqual(result, VERDICT)
 
+    def test_a_plain_answer_from_a_primary_that_ignores_stream_keeps_the_review(self):
+        plain = json.dumps({"choices": [{"message": {"content": json.dumps(VERDICT)}, "finish_reason": "stop"}]})
+        result, _ = self.ask([Response([plain + "\n"])])
+        self.assertEqual(result, VERDICT)
+        self.assertEqual([url for url, _ in self.sent], [PRIMARY["LLM_URL"]])
+        self.assertTrue(ai_review.ROUTE["primary_started"])
+        self.assertFalse(ai_review.ROUTE["strong"])
+
     def test_a_restate_after_the_primary_started_stays_on_the_primary(self):
         result, _ = self.ask([Response(answer_stream())])
         self.assertEqual(result, VERDICT)
-        # The restate goes unstreamed to the primary, and its failure is not a reason to move.
+        # The restate goes to the primary, and its failure is not a reason to move.
         result, _ = self.ask([http(400)], schema={"type": "object"})
         self.assertIsInstance(result, urllib.error.HTTPError)
         self.assertEqual([url for url, _ in self.sent], [PRIMARY["LLM_URL"]] * 2)
-        self.assertFalse(self.sent[1][1]["stream"])
+        self.assertFalse(ai_review.ROUTE["strong"])
+        # A stall after the primary started is #166's stall, not a move.
+        result, _ = self.ask([urllib.error.URLError(TimeoutError("timed out"))])
+        self.assertIsInstance(result, ai_review.ModelStalled)
         self.assertFalse(ai_review.ROUTE["strong"])
 
     def test_the_first_token_lifts_the_wait_and_rearms_only_a_job_alarm(self):
@@ -242,10 +268,12 @@ class Route(unittest.TestCase):
     def test_a_busy_gateway_is_waited_out_within_the_deadline(self):
         ai_review.ROUTE["strong"] = True
         ok = Response(body={"choices": [{"message": {"content": json.dumps(VERDICT)}}]})
-        result, out = self.ask([http(503, "5"), http(503), http(503, "soon"), http(503, "600"), ok])
+        result, out = self.ask([http(503, "5"), http(503), http(503, "soon"), http(503, "600"), http(503, "0"), ok])
         self.assertEqual(result, VERDICT)
-        self.assertEqual(self.sleeps, [5, 30, 30, 30])
-        self.assertIn("strong route busy (HTTP 503); retrying in 5s", out)
+        self.assertEqual(self.sleeps, [5, 30, 30, 30, 5])
+        self.assertIn("strong route busy (HTTP 503, Retry-After '5'); retrying in 5s", out)
+        # A value it cannot use is shown, so a misbehaving gateway is visible in the log.
+        self.assertIn("strong route busy (HTTP 503, Retry-After 'soon'); retrying in 30s", out)
         no_headers = urllib.error.HTTPError("http://x", 503, "err", None, None)
         self.assertEqual(self.ask([no_headers, ok])[0], VERDICT)
 

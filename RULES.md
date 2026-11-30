@@ -85,7 +85,9 @@ and nowhere else. How code, tests and docs are written is in [conventions/][conv
     is reviewed there, and so is any PR whose primary model has not started answering in time; the review
     says which route it took. Whoever opens a PR sets the matching label whenever the change
     carries one of those risks (an agent: whenever it would use the cross-model review for its
-    own commit). A label added after the review needs a reply on the PR to re-route it.
+    own commit); an author who cannot set labels names the risk in the description, and a
+    maintainer sets the label before merging. A label added once the review has started, even while it
+    runs, needs a reply on the PR to re-route it.
 16. **AI review findings**: fix what is real and push. When a finding is wrong, reply on the PR
     with the reason (the code is correct, the case cannot occur, a decision requires it, or
     the cost outweighs the risk); it re-reviews. Taste and "temporary" are not reasons. A
