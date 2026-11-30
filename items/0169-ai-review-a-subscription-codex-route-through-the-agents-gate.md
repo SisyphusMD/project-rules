@@ -1,6 +1,6 @@
 # #169 AI review: a subscription Codex route through the agents gateway for high-risk PRs and a saturated Studio
 
-- Kind: issue, state: open, by cody, created 2026-11-28T18:49:48-08:00
+- Kind: issue, state: closed, by cody, created 2026-11-28T18:49:48-08:00
 - Labels: status:blocked; milestone: none
 
 Cody (2026-11-28): "project rules should have a route to cx, like I think it does for like high risk reviews" ... "do it now, using cx not qx".
@@ -42,3 +42,11 @@ Plan when resumed:
 5. Then finish cody/agents #430 (the shared risk-kinds drift check), which waits on this.
 
 Trigger: any session picking up AI-review work, or Cody asking for it.
+
+## cody, 2026-11-29T16:59:12-08:00
+
+Status 2026-11-29: the strong review route PR (#177) now has main merged in, including #167's stall-based ending. Head 057580c. CI is green, and the AI review has no blocking or open findings. The planner merges it with /forgejo-merge.
+
+Resolved design: one stream reader for the primary. Before the first token, and only when an owner sets a strong route, the primary has `FIRST_TOKEN_SECONDS` (300) to start; keepalives don't count. After that, or with no strong route, #167's 15-minute stall limit and 150-minute deadline apply. Also new: a stream that breaks after verdict text fails closed instead of being restated, a `Retry-After: 0` waits at least 5 s, and the rule says an author who can't set labels names the risk for a maintainer to label.
+
+Still open after merge (plan steps 3 to 5 above): set `LLM_URL_STRONG`/`MODEL_STRONG` on bryantserver, cody and SisyphusMD (not Humble Pixels), create the six `risk:*` labels in existing repos, verify one strong-route review end to end, then cody/agents#457 can vendor the real risk-kinds.json.

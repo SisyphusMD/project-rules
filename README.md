@@ -172,7 +172,7 @@ Generated nightly from the primary Forgejo; do not edit. `json/` holds the full 
 | 166 | issue | closed | [AI review: stall limit instead of a 40-minute wall clock](items/0166-ai-review-stall-limit-instead-of-a-40-minute-wall-clock.md) |
 | 167 | pull | closed | [feat(ai-review): end a review on a stall, not a 40-minute wall clock](items/0167-feat-ai-review-end-a-review-on-a-stall-not-a-40-minute-wall-.md) |
 | 168 | issue | closed | [Owner manifests: host values in Actions variables, so manifests can be public and humblepixels can carry its exemption](items/0168-owner-manifests-host-values-in-actions-variables-so-manifest.md) |
-| 169 | issue | open | [AI review: a subscription Codex route through the agents gateway for high-risk PRs and a saturated Studio](items/0169-ai-review-a-subscription-codex-route-through-the-agents-gate.md) |
+| 169 | issue | closed | [AI review: a subscription Codex route through the agents gateway for high-risk PRs and a saturated Studio](items/0169-ai-review-a-subscription-codex-route-through-the-agents-gate.md) |
 | 170 | issue | closed | [Drop the manifest's legacy host keys once every owner has removed them](items/0170-drop-the-manifest-s-legacy-host-keys-once-every-owner-has-re.md) |
 | 171 | pull | closed | [feat(manifest): take the git host's addresses from owner Actions variables](items/0171-feat-manifest-take-the-git-host-s-addresses-from-owner-actio.md) |
 | 172 | issue | closed | [Move the short self-checks to the light runner pool](items/0172-move-the-short-self-checks-to-the-light-runner-pool.md) |
@@ -180,7 +180,7 @@ Generated nightly from the primary Forgejo; do not edit. `json/` holds the full 
 | 174 | issue | closed | [Lint and Secrets fail to parse: an apostrophe in the ${VAR:?message} words](items/0174-lint-and-secrets-fail-to-parse-an-apostrophe-in-the-var-mess.md) |
 | 175 | pull | closed | [fix(gate-lint): drop the apostrophe from the ${VAR:?} messages (bash reads it as an unterminated quote and Lint and Secrets never ran, #174)](items/0175-fix-gate-lint-drop-the-apostrophe-from-the-var-messages-bash.md) |
 | 176 | pull | closed | [chore(manifest): reject the host keys the Actions variables replaced](items/0176-chore-manifest-reject-the-host-keys-the-actions-variables-re.md) |
-| 177 | pull | open | [feat(ai-review): a strong route for risk-labelled PRs and a Studio that cannot start answering](items/0177-feat-ai-review-a-strong-route-for-risk-labelled-prs-and-a-st.md) |
+| 177 | pull | closed | [feat(ai-review): a strong route for risk-labelled PRs and a Studio that cannot start answering](items/0177-feat-ai-review-a-strong-route-for-risk-labelled-prs-and-a-st.md) |
 | 178 | issue | closed | [Temporary AI review exemption while the Studio review is saturated](items/0178-temporary-ai-review-exemption-while-the-studio-review-is-sat.md) |
 | 179 | issue | open | [AI review: a stall in the schema retry body reads as a plain timeout, and the Forgejo-timeout test mocks too high](items/0179-ai-review-a-stall-in-the-schema-retry-body-reads-as-a-plain-.md) |
 | 180 | issue | open | [PRs racing to merge rerun every check, the AI review included, each time main moves](items/0180-prs-racing-to-merge-rerun-every-check-the-ai-review-included.md) |
