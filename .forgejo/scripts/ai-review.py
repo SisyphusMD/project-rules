@@ -4,7 +4,13 @@
 Env: FORGEJO_URL, REPO, TOKEN, PR (number), MODEL, from the owner's manifest AI_REVIEW
 (`required` or `exempt`) and AI_REVIEW_EXEMPT (the issue an exemption cites), and from the owner's
 Actions variable LLM_URL (chat-completions endpoint, keyless proxy). Optional: MAX_DIFF_CHARS, MAX_OUTPUT_TOKENS, MODEL_STALL_SECONDS, MODEL_DEADLINE_SECONDS, STATUS_CONTEXT, BOT_LOGIN, ISSUE_READ_TOKEN
-(linked issues in other repos).
+(linked issues in other repos), FIRST_TOKEN_SECONDS, and from the owner's Actions variables
+LLM_URL_STRONG and MODEL_STRONG (the strong route, a keyless proxy to a subscription model).
+
+With a strong route, a PR carrying a label from risk-kinds.json is reviewed there, and so is any PR
+whose primary endpoint has not started answering within FIRST_TOKEN_SECONDS. Once an answer has
+started, either route ends only on a stall (MODEL_STALL_SECONDS of silence) or the outer deadline.
+The comment and the status name the route.
 
 Each run reads the PR, its diff and every human comment, plus the findings this reviewer left
 before (kept as JSON in one marker comment it edits in place). The model returns the full finding
@@ -16,6 +22,7 @@ fails the check, and the comment names what was wrong. Anything that prevents a 
 """
 import base64
 import errno
+import http.client
 import json
 import os
 import re
@@ -112,8 +119,10 @@ def bound_replies(replies):
 
 
 def set_status(sha, state, description):
+    # With a strong route the status names the route that reviewed, kept inside the 140 characters.
+    tag = f" [{'strong' if ROUTE['strong'] else 'primary'} route]" if strong_route() and ROUTE.get("named") else ""
     api("POST", f"/statuses/{sha}", {"state": state, "context": CONTEXT,
-                                     "description": description[:140]})
+                                     "description": description[:140 - len(tag)] + tag})
 
 
 def changed_files(diff):
@@ -128,6 +137,14 @@ def changed_files(diff):
 REF = re.compile(r"(?i)\b(?:close[sd]?|fix(?:e[sd])?|resolve[sd]?|refs?):?\s+(?:([\w.-]+/[\w.-]+))?#(\d+)\b")
 # The rules come with this script, from project-rules main, so no repo has a copy that goes stale.
 PROJECT_RULES = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "RULES.md")
+# The one list of high-risk kinds (#169), beside RULES.md; nothing else keeps a copy.
+RISK_KINDS = os.path.join(os.path.dirname(PROJECT_RULES), "risk-kinds.json")
+
+
+def risk_labels():
+    # A missing or broken file raises, and the review fails closed rather than miss a risky PR.
+    with open(RISK_KINDS, encoding="utf-8") as f:
+        return {kind["label"] for kind in json.load(f)["kinds"]}
 RULE_FILES = (("CONTRIBUTING.md", "CONTRIBUTING.md"),
               ("README.md (what the project is)", "README.md"))
 
@@ -278,8 +295,29 @@ class Deadline(Exception):
     pass
 
 
+class NoFirstToken(Exception):
+    """The primary endpoint did not start answering; nothing of a verdict was read. `waited` is the
+    silence it was given when it timed out, None when it failed outright."""
+
+    def __init__(self, message, waited=None):
+        super().__init__(message)
+        self.waited = waited
+
+
+# When set, the monotonic time the primary must have started answering by and the wait it was
+# given (see stream_primary).
+FIRST_TOKEN = {"by": None, "wait": None}
+
+
 def _deadline(signum, frame):
+    if FIRST_TOKEN["by"] is not None and time.monotonic() >= FIRST_TOKEN["by"] - 1:
+        FIRST_TOKEN["by"] = None
+        raise NoFirstToken("no answer had started", waited=FIRST_TOKEN["wait"])
     raise Deadline(f"the review passed its {MODEL_DEADLINE // 60}-minute deadline")
+
+
+def remaining():
+    return MODEL_DEADLINE - (time.monotonic() - STARTED)
 
 
 # Waits before each retry of a model request that never reached the server. A failed name lookup
@@ -293,6 +331,11 @@ CONNECT_RETRY_DELAYS = (5, 15, 30)
 # longest silence tolerated there. MODEL_DEADLINE bounds the whole call.
 MODEL_STALL = max(60, int(os.environ.get("MODEL_STALL_SECONDS", "900")))
 UNSENT_ERRNOS = {errno.ECONNREFUSED, errno.EHOSTUNREACH, errno.ENETUNREACH, errno.ENETDOWN}
+
+
+class StreamDropped(Exception):
+    """The stream broke after some of the verdict's text: a restate could drop a finding already
+    written, so the review fails closed (not a ValueError, which would be restated)."""
 
 
 class ModelStalled(Exception):
@@ -333,10 +376,42 @@ def clip(text, limit):
     return text[:half] + "\n[...]\n" + text[-half:]
 
 
-def read_reply(r):
+# Which endpoint answers this review. It starts on the primary (or on the strong route for a risky
+# PR, see main) and moves to the strong route once, for good, when the primary cannot start.
+ROUTE = {"strong": False, "why": ""}
+# How long the primary may take to send its first token before the strong route takes the review.
+# Before that token the primary is held to this, not to MODEL_STALL: keepalives from a deep queue
+# keep the socket alive but are no answer. After it, MODEL_STALL and MODEL_DEADLINE apply as usual.
+FIRST_TOKEN_WAIT = int(os.environ.get("FIRST_TOKEN_SECONDS", "300"))
+# Kept back for the strong route when the primary is tried first: a first call and a restate, each
+# inside the gateway's 170-second budget, plus waits for a free slot.
+STRONG_RESERVE = 600
+# The gateway takes at most 100,000 characters in one text part.
+STRONG_PART_CHARS = 90000
+# The longest wait for a free gateway slot that the review honours from one Retry-After, and the
+# shortest, so a `Retry-After: 0` cannot turn the wait into a tight loop on a saturated gateway.
+STRONG_RETRY_MAX = 30
+STRONG_RETRY_MIN = 5
+# What one strong call needs: the gateway's 170-second budget and a margin for the status write.
+STRONG_CALL = 200
+
+
+def strong_route():
+    """The (url, model) of the owner's strong route, or None when its manifest has none."""
+    url, model = os.environ.get("LLM_URL_STRONG"), os.environ.get("MODEL_STRONG")
+    return (url, model) if url and model else None
+
+
+def post(url, body):
+    return urllib.request.Request(url, method="POST", data=json.dumps(body).encode(),
+                                  headers={"Content-Type": "application/json"})
+
+
+def read_reply(r, on_token=None):
     """The reply as one chat-completions body, from a server-sent-events stream. A plain JSON body
-    (an error, or a server that ignores `stream`) is read as it is."""
-    content, reasoning, other, finish, usage, streamed = [], [], [], None, None, False
+    (an error, or a server that ignores `stream`) is read as it is. `on_token` is called on each
+    delta that carries text or reasoning."""
+    content, reasoning, other, finish, usage, streamed, done = [], [], [], None, None, False, False
     for raw in r:
         line = raw.decode("utf-8", "replace").strip()
         if not line.startswith("data:"):
@@ -344,26 +419,148 @@ def read_reply(r):
                 other.append(line)
             continue
         if line[5:].strip() == "[DONE]":
-            continue
-        chunk = json.loads(line[5:])
-        if not isinstance(chunk, dict):
-            raise ValueError("model stream chunk is not an object")
+            # The server's own end: whatever follows on the connection is not the answer.
+            done = True
+            break
+        try:
+            chunk = json.loads(line[5:])
+            if not isinstance(chunk, dict):
+                raise ValueError("model stream chunk is not an object")
+        except ValueError as e:
+            if "".join(content).strip():
+                raise StreamDropped(f"unreadable chunk after answer text: {e}") from None
+            raise
         if "error" in chunk and not chunk.get("choices"):
+            if "".join(content).strip():
+                raise StreamDropped(f"error after answer text: {json.dumps(chunk, default=str)[:200]}")
             return chunk
         streamed = True
-        usage = chunk.get("usage") or usage
-        for choice in chunk.get("choices") or []:
-            delta = choice.get("delta") or {}
-            content.append(delta.get("content") or "")
-            reasoning.append(delta.get("reasoning_content") or delta.get("reasoning") or "")
-            finish = choice.get("finish_reason") or finish
+        try:
+            usage = chunk.get("usage") or usage
+            for choice in chunk.get("choices") or []:
+                delta = choice.get("delta") or {}
+                text = delta.get("content") or ""
+                think = delta.get("reasoning_content") or delta.get("reasoning") or ""
+                if not isinstance(text, str) or not isinstance(think, str):
+                    raise TypeError("model stream delta is not text")
+                if (text or think) and on_token:
+                    on_token()
+                content.append(text)
+                reasoning.append(think)
+                finish = choice.get("finish_reason") or finish
+        except (AttributeError, TypeError) as e:
+            # A chunk not shaped as chunks: unreadable, unless verdict text is already lost with it.
+            if "".join(content).strip():
+                raise StreamDropped(f"malformed chunk after answer text: {e}") from None
+            raise
     if not streamed:
         return json.loads("\n".join(other))
-    if finish is None:
-        # A hang-up mid-answer ends the loop like a finished one; only a finish_reason says it ended.
+    if finish is None and not done:
+        # A hang-up mid-answer ends the loop like a finished one; only the server's own end counts.
+        if "".join(content).strip():
+            raise StreamDropped("model stream ended mid-answer, before its finish_reason")
         raise ValueError("model stream ended before its finish_reason")
     return {"choices": [{"finish_reason": finish, "message": {
         "content": "".join(content), "reasoning_content": "".join(reasoning)}}], "usage": usage}
+
+
+def send(body):
+    """The model's reply as one chat-completions object, from whichever route this review uses."""
+    strong = strong_route()
+    if strong and ROUTE["strong"]:
+        return call_strong(body, *strong)
+    # Once the primary has started answering it owns the review, its restate included.
+    if not strong or ROUTE.get("primary_started"):
+        with open_model(post(os.environ["LLM_URL"], body)) as r:
+            return read_reply(r)
+    try:
+        return stream_primary(body)
+    except NoFirstToken as e:
+        # The comment can be public, so it gets a fixed reason; the error, which can name an
+        # internal address, stays in the job log.
+        ROUTE.update(strong=True, why=f"the primary had not started answering within {e.waited}s"
+                     if e.waited else "the primary failed before it started answering")
+        print(f"switching to the strong route: {ROUTE['why']} ({e})")
+        return call_strong(body, *strong)
+
+
+def stream_primary(body):
+    """The primary's answer, read as on any route but with a first-token alarm, so that a queue too
+    deep to start in time shows as no first token. Anything that fails before the first token
+    raises NoFirstToken; after it, the primary owns the review and a failure fails it (a stall as
+    ModelStalled), as without a strong route."""
+    wait = min(FIRST_TOKEN_WAIT, int(remaining() - STRONG_RESERVE))
+    # Too little time left to fall back: the primary keeps the review, as without a strong route.
+    state = {"started": wait < 1}
+    job_alarm = None
+    if not state["started"]:
+        # The job-wide alarm, when one is set, drops to the first-token wait (never later than it
+        # was) and is restored once text arrives; the handler tells the two apart by FIRST_TOKEN.
+        left = signal.alarm(0)
+        job_alarm = time.monotonic() + left if left else None
+        FIRST_TOKEN.update(by=time.monotonic() + wait, wait=wait)
+        signal.alarm(min(wait, left) if left else wait)
+
+    def restore():
+        FIRST_TOKEN["by"] = None
+        signal.alarm(max(1, int(job_alarm - time.monotonic())) if job_alarm else 0)
+
+    def on_token():
+        if not state["started"]:
+            state["started"] = True
+            ROUTE["primary_started"] = True
+            restore()
+    try:
+        with open_model(post(os.environ["LLM_URL"], body)) as r:
+            reply = read_reply(r, on_token)
+        if not state["started"]:
+            # Only a plain answer from a server that ignores `stream` gets here with text: the whole
+            # answer at once. An empty finished stream, or an error body, is no answer.
+            choice = (reply.get("choices") or [None])[0] if isinstance(reply, dict) else None
+            message = choice.get("message") if isinstance(choice, dict) else None
+            if not (isinstance(message, dict) and (message.get("content") or message.get("reasoning_content")
+                                                   or message.get("reasoning"))):
+                raise NoFirstToken(f"it sent {json.dumps(reply, default=str)[:200]}")
+            on_token()
+        return reply
+    except (OSError, ValueError, http.client.HTTPException, AttributeError, TypeError) as e:
+        # urllib's errors and a silent socket are OSErrors, a chunked stream cut short is an
+        # HTTPException, and a stream that is not JSON, or not shaped as chunks, a ValueError,
+        # AttributeError or TypeError.
+        if state["started"]:
+            raise
+        raise NoFirstToken(f"{type(e).__name__}: {e}", waited=MODEL_STALL if stalled(e) else None) from None
+    finally:
+        if not state["started"]:
+            restore()
+
+
+def call_strong(body, url, model):
+    """The strong route's answer. Its gateway has no queue: a 503 means no slot is free yet, so
+    it is waited out while the deadline leaves room for a call."""
+    messages = [{**m, "content": [{"type": "text", "text": m["content"][i:i + STRONG_PART_CHARS]}
+                                  for i in range(0, len(m["content"]), STRONG_PART_CHARS)]}
+                if m.get("role") == "user" and isinstance(m.get("content"), str)
+                and len(m["content"]) > STRONG_PART_CHARS else m for m in body["messages"]]
+    req = post(url, {**body, "model": model, "messages": messages, "stream": False})
+    while True:
+        try:
+            with open_model(req) as r:
+                return json.loads(r.read())
+        except urllib.error.HTTPError as e:
+            retry = (e.headers.get("Retry-After") or "") if e.headers else ""
+            delay = max(STRONG_RETRY_MIN, min(int(retry), STRONG_RETRY_MAX)) if retry.isdigit() else STRONG_RETRY_MAX
+            if e.code != 503 or remaining() - delay < STRONG_CALL:
+                raise
+            print(f"strong route busy (HTTP 503, Retry-After {retry!r}); retrying in {delay}s")
+            time.sleep(delay)
+
+
+def route_name():
+    strong = strong_route()
+    if not strong:
+        return None
+    return f"strong route, {strong[1]}" if ROUTE["strong"] else f"primary route, {os.environ['MODEL']}"
 
 
 def ask_model(messages, schema=None):
@@ -373,11 +570,8 @@ def ask_model(messages, schema=None):
     if schema:
         body["response_format"] = {"type": "json_schema",
                                    "json_schema": {"name": "review", "strict": True, "schema": schema}}
-    req = urllib.request.Request(os.environ["LLM_URL"], method="POST", data=json.dumps(body).encode(),
-                                 headers={"Content-Type": "application/json"})
     try:
-        with open_model(req) as r:
-            reply = read_reply(r)
+        reply = send(body)
     except Exception as e:
         if stalled(e):
             raise ModelStalled(f"no model output for {MODEL_STALL}s") from e
@@ -568,6 +762,8 @@ def render(result, sha):
         lines.append("")
     if result.get("retried") and not result.get("malformed"):
         lines += [f"(The model's first answer was rejected ({result['retried']}); this is its second, with any finding the first had that it left out.)", ""]
+    if route_name():
+        lines += [f"Reviewed on the {route_name()}" + (f": {ROUTE['why']}." if ROUTE["why"] else "."), ""]
     lines += ["", "Disagree? Reply on this PR with your reasoning; the reviewer re-reads every reply.",
               # Base64, so no finding text can close the HTML comment that carries the state. Always
               # the body's last line: main reads the last marker, so one echoed in text above loses.
@@ -607,6 +803,16 @@ def main():
     if not os.environ.get("LLM_URL"):
         set_status(sha, "error", "No model endpoint: the owner's Actions variable LLM_URL is not set")
         sys.exit("review failed closed: no LLM_URL")
+    try:
+        risky = sorted({label["name"] for label in pr.get("labels") or []} & risk_labels())
+    except Exception as e:
+        set_status(sha, "error", f"Could not read project-rules' risk-kinds.json: {type(e).__name__}")
+        sys.exit(f"review failed closed: {e}")
+    if risky and strong_route():
+        ROUTE.update(strong=True, why=f"the PR is labelled {', '.join(risky)}")
+        print(f"reviewing on the strong route: {ROUTE['why']}")
+    # From here on every status names the route; a label added later needs a reply to re-route.
+    ROUTE["named"] = True
     set_status(sha, "pending", "Reviewing")
     signal.signal(signal.SIGALRM, _deadline)
     signal.alarm(max(1, int(MODEL_DEADLINE - (time.monotonic() - STARTED))))
@@ -669,16 +875,22 @@ def main():
         why = type(e).__name__
         if isinstance(e, urllib.error.HTTPError):
             why = f"HTTP {e.code}"
+            # Bounded: a body that stalls or trickles here, after the deadline's alarm is off, would
+            # otherwise run into the job's kill and leave the check pending.
+            signal.alarm(30)
             try:
-                detail = " ".join(e.read().decode(errors="replace").split())[:80]
+                detail = " ".join(e.read(4096).decode(errors="replace").split())[:80]
             except Exception:
                 detail = ""
+            finally:
+                signal.alarm(0)
             if detail:
                 why += f" ({detail})"
             print(f"HTTP {e.code} from {e.url}: {detail}")
         if isinstance(e, ModelStalled):
+            where = "re-run or reply to retry" if ROUTE["strong"] else "re-run when the Studio is idle"
             set_status(sha, "error", f"Review stalled: no output for {MODEL_STALL // 60} minutes; "
-                       "re-run when the Studio is idle, or split the PR")
+                       f"{where}, or split the PR")
             sys.exit(f"review failed closed: {e!r}")
         set_status(sha, "error", f"Review could not run: {why}; re-run or reply to retry")
         sys.exit(f"review failed closed: {e}")

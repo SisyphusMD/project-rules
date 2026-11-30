@@ -32,7 +32,9 @@ HOST = {
     "HOST_PACKAGE_INDEX": "https://mirror.example/pypi.org/simple/",
     "HOST_RELEASE_MIRROR": "https://mirror.example/github.com",
 }
-VARIABLES = {name: f"${{{{ vars.{name.removeprefix('HOST_')} }}}}" for name in HOST}
+# The strong route's pair (#169) is optional, so the fixture leaves it unset, but every read step maps it in.
+VARIABLES = {name: f"${{{{ vars.{name.removeprefix('HOST_')} }}}}"
+             for name in [*HOST, "HOST_LLM_URL_STRONG", "HOST_MODEL_STRONG"]}
 
 
 def steps(workflow: str, job: str) -> list[dict]:

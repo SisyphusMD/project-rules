@@ -44,6 +44,8 @@ jobs:
           HOST_LLM_URL: ${{ vars.LLM_URL }}
           HOST_PACKAGE_INDEX: ${{ vars.PACKAGE_INDEX }}
           HOST_RELEASE_MIRROR: ${{ vars.RELEASE_MIRROR }}
+          HOST_LLM_URL_STRONG: ${{ vars.LLM_URL_STRONG }}
+          HOST_MODEL_STRONG: ${{ vars.MODEL_STRONG }}
         run: |
           set -euo pipefail
           # The owner's settings for these jobs (SisyphusMD/project-rules#133), from its main and never
@@ -69,6 +71,8 @@ jobs:
           HOST_LLM_URL: ${{ vars.LLM_URL }}
           HOST_PACKAGE_INDEX: ${{ vars.PACKAGE_INDEX }}
           HOST_RELEASE_MIRROR: ${{ vars.RELEASE_MIRROR }}
+          HOST_LLM_URL_STRONG: ${{ vars.LLM_URL_STRONG }}
+          HOST_MODEL_STRONG: ${{ vars.MODEL_STRONG }}
         run: |
           set -euo pipefail
           # Each value the reader validated must arrive unchanged, not one the runner had already.

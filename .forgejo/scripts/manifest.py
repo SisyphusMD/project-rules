@@ -32,6 +32,8 @@ EMAIL = re.compile(rf"[A-Za-z0-9._+-]+@{HOST}\.[A-Za-z]{{2,}}")
 NAMES = re.compile(r"[A-Z][A-Za-z'-]*(?:(?:, | and )[A-Z][A-Za-z'-]*)*")
 # `.` and `..` are no owner or repo; a dot-leading name such as `.project-rules` is.
 ISSUE = re.compile(r"(?!\.{1,2}/)[\w.-]+/(?!\.{1,2}#)[\w.-]+#[1-9][0-9]*")
+# A model name as a chat-completions endpoint takes it, such as `codex/sol`.
+MODEL = re.compile(r"[A-Za-z0-9][A-Za-z0-9._:/-]{0,99}")
 VISIBILITY = ("public", "private")
 # key: (env name or None, pattern, required when AI review is exempt)
 KEYS = {
@@ -42,6 +44,8 @@ KEYS = {
 }
 # Owner-level Actions variables, read from HOST_<name>: name -> required when AI review is exempt.
 HOST_VARS = {"LLM_URL": False, "PACKAGE_INDEX": True, "RELEASE_MIRROR": True}
+# The AI review's strong route (#169): set by an owner that opts in, both or neither.
+STRONG_VARS = {"LLM_URL_STRONG": (URL, "a URL"), "MODEL_STRONG": (MODEL, "a model name")}
 # Settings every owner on one git host shares; drift compares only these. An owner's recorded
 # ai_review exemption is its own decision, so only the owners without one are compared.
 HOST_KEYS = ("ai_review",)
@@ -93,6 +97,12 @@ def host_problems(data, environ):
         # Jobs append a path to it, so a trailing slash would double up.
         elif name == "RELEASE_MIRROR" and value.endswith("/"):
             problems.append(f"the owner's Actions variable {name} must not end in /")
+    if len({bool(environ.get(f"HOST_{name}")) for name in STRONG_VARS}) > 1:
+        problems.append("the owner's Actions variables LLM_URL_STRONG and MODEL_STRONG come together or not at all")
+    for name, (pattern, kind) in STRONG_VARS.items():
+        value = environ.get(f"HOST_{name}", "")
+        if value and not pattern.fullmatch(value):
+            problems.append(f"the owner's Actions variable {name} is not {kind}")
     return problems
 
 
@@ -127,7 +137,8 @@ def env_lines(data, environ):
     lines = [f"AI_REVIEW={'required' if review == 'required' else 'exempt'}",
              f"AI_REVIEW_EXEMPT={'' if review == 'required' else review['exempt']}"]
     lines += [f"{name}={data[key]}" for key, (name, _, _) in KEYS.items() if name and key in data]
-    lines += [f"{name}={environ[f'HOST_{name}']}" for name in HOST_VARS if environ.get(f"HOST_{name}")]
+    lines += [f"{name}={environ[f'HOST_{name}']}" for name in [*HOST_VARS, *STRONG_VARS]
+              if environ.get(f"HOST_{name}")]
     return lines
 
 

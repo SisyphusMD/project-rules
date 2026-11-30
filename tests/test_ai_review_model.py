@@ -17,7 +17,7 @@ import yaml
 
 SCRIPT = pathlib.Path(__file__).resolve().parents[1] / ".forgejo/scripts/ai-review.py"
 ENV = {"FORGEJO_URL": "https://forgejo.example", "REPO": "example/rules", "TOKEN": "job", "AI_REVIEW": "required",
-       "LLM_URL": "http://llm/v1/chat/completions"}
+       "LLM_URL": "http://llm/v1/chat/completions", "LLM_URL_STRONG": "", "MODEL_STRONG": ""}
 with mock.patch.dict(os.environ, ENV):
     # The tests assume the default limits, whatever the caller's shell overrides.
     for name in ("MODEL_DEADLINE_SECONDS", "MODEL_STALL_SECONDS"):
@@ -46,7 +46,7 @@ class AskModel(unittest.TestCase):
             sent.append(json.loads(req.data))
             return reply(finish, content, **kw)
 
-        env = {"MODEL": "m", "LLM_URL": "http://llm/v1/chat/completions"}
+        env = {"MODEL": "m", "LLM_URL": "http://llm/v1/chat/completions", "LLM_URL_STRONG": "", "MODEL_STRONG": ""}
         with mock.patch.dict(os.environ, env), mock.patch.object(ai_review.urllib.request, "urlopen", urlopen), \
                 contextlib.redirect_stdout(out):
             try:
@@ -67,7 +67,7 @@ class AskModel(unittest.TestCase):
 
     def run_flaky(self, errors):
         urlopen, calls, sleeps = self.flaky(errors)
-        env = {"MODEL": "m", "LLM_URL": "http://llm/v1/chat/completions"}
+        env = {"MODEL": "m", "LLM_URL": "http://llm/v1/chat/completions", "LLM_URL_STRONG": "", "MODEL_STRONG": ""}
         out = io.StringIO()
         with mock.patch.dict(os.environ, env), mock.patch.object(ai_review.urllib.request, "urlopen", urlopen), \
                 mock.patch.object(ai_review.time, "sleep", sleeps.append), contextlib.redirect_stdout(out):
@@ -252,8 +252,10 @@ class Streaming(unittest.TestCase):
             sent.append((json.loads(req.data), timeout))
             return response
 
-        env = {"MODEL": "m", "LLM_URL": "http://llm/v1/chat/completions"}
+        # Pinned to the primary alone, so a shell that exports a strong route sees the same tests.
+        env = {"MODEL": "m", "LLM_URL": "http://llm/v1/chat/completions", "LLM_URL_STRONG": "", "MODEL_STRONG": ""}
         with mock.patch.dict(os.environ, env), mock.patch.object(ai_review.urllib.request, "urlopen", urlopen), \
+                mock.patch.dict(ai_review.ROUTE, {"strong": False, "why": ""}, clear=True), \
                 contextlib.redirect_stdout(io.StringIO()):
             return ai_review.ask_model([]), sent
 
@@ -286,8 +288,18 @@ class Streaming(unittest.TestCase):
             self.ask(response)
 
     def test_a_stream_that_hangs_up_without_a_finish_is_unreadable(self):
+        line = b'data: {"choices": [{"delta": {"reasoning_content": "hm"}, "finish_reason": null}]}\n'
         with self.assertRaises(ValueError):
-            self.ask(sse({"choices": [{"delta": {"content": "{"}, "finish_reason": None}]}))
+            self.ask(mock.MagicMock(__enter__=lambda s: iter([line]), __exit__=lambda *a: False))
+
+    def test_a_stream_that_breaks_after_answer_text_fails_closed(self):
+        # A restate could drop a finding the lost text held, so none is asked for.
+        text = b'data: {"choices": [{"delta": {"content": "{"}, "finish_reason": null}]}\n'
+        for tail in ((), (b'data: {"error": {"message": "boom"}}\n',), (b"data: {bad\n",)):
+            response = mock.MagicMock(__enter__=lambda s, t=tail: iter([text, *t]), __exit__=lambda *a: False)
+            with self.subTest(tail=tail), self.assertRaises(ai_review.StreamDropped):
+                self.ask(response)
+        self.assertFalse(issubclass(ai_review.StreamDropped, ai_review.UNREADABLE))
 
     def test_a_stream_error_is_an_unreadable_answer(self):
         with self.assertRaises(ValueError):
@@ -361,6 +373,13 @@ class MainFailsClosed(unittest.TestCase):
         self.assertEqual(statuses[-1][1], "error")
         self.assertEqual(statuses[-1][2], "Review stalled: no output for 15 minutes; "
                          "re-run when the Studio is idle, or split the PR")
+
+    def test_a_stall_on_the_strong_route_does_not_blame_the_studio(self):
+        statuses = []
+        with mock.patch.dict(ai_review.ROUTE, {"strong": True}):
+            self.run_main(lambda *a: statuses.append(a), ask_model=mock.Mock(side_effect=ai_review.ModelStalled("x")))
+        self.assertEqual(statuses[-1][2], "Review stalled: no output for 15 minutes; "
+                         "re-run or reply to retry, or split the PR")
 
     def test_a_forgejo_timeout_is_not_called_a_model_stall(self):
         # A timeout outside the model call, such as fetching the diff, keeps its own diagnosis.
@@ -812,7 +831,7 @@ class AskModelSchema(unittest.TestCase):
             sent.append(json.loads(req.data))
             return reply(None, None, usage={}, choices=[{"finish_reason": "stop", "message": message}])
 
-        env = {"MODEL": "m", "LLM_URL": "http://llm/v1/chat/completions"}
+        env = {"MODEL": "m", "LLM_URL": "http://llm/v1/chat/completions", "LLM_URL_STRONG": "", "MODEL_STRONG": ""}
         with mock.patch.dict(os.environ, env), mock.patch.object(ai_review.urllib.request, "urlopen", urlopen), \
                 contextlib.redirect_stdout(io.StringIO()):
             try:
@@ -859,7 +878,7 @@ class AskModelSchema(unittest.TestCase):
             return mock.MagicMock(__enter__=lambda s: io.BytesIO(b'{"error": "overloaded"}'),
                                   __exit__=lambda *a: False)
 
-        env = {"MODEL": "m", "LLM_URL": "http://llm/v1/chat/completions"}
+        env = {"MODEL": "m", "LLM_URL": "http://llm/v1/chat/completions", "LLM_URL_STRONG": "", "MODEL_STRONG": ""}
         with (mock.patch.dict(os.environ, env), mock.patch.object(ai_review.urllib.request, "urlopen", urlopen),
               self.assertRaisesRegex(ValueError, "no choices")):
             ai_review.ask_model([])
@@ -967,6 +986,21 @@ class MainBoundsTheDescription(unittest.TestCase):
         self.assertEqual(state, "error")
         self.assertIn("HTTP 400", description)
         self.assertIn("context length exceeded", description)
+
+    def test_a_refusal_whose_body_stalls_still_posts_its_status(self):
+        class Stalling(io.RawIOBase):
+            def read(self, n=-1):
+                # What the bounding alarm raises when the body does not arrive in time.
+                raise ai_review.Deadline("body stalled")
+
+        alarms = []
+        real_alarm = ai_review.signal.alarm
+        refusal = urllib.error.HTTPError("http://model/v1", 503, "busy", {}, Stalling())
+        with mock.patch.object(ai_review.signal, "alarm", lambda n: alarms.append(n) or real_alarm(0)):
+            _, statuses, _, _ = self.run_main([refusal])
+        self.assertEqual(statuses[-1][1], "error")
+        self.assertIn("HTTP 503", statuses[-1][2])
+        self.assertEqual(alarms[-2:], [30, 0])
 
 
 class ReviewWorkflow(unittest.TestCase):
