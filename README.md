@@ -184,3 +184,5 @@ Generated nightly from the primary Forgejo; do not edit. `json/` holds the full 
 | 178 | issue | closed | [Temporary AI review exemption while the Studio review is saturated](items/0178-temporary-ai-review-exemption-while-the-studio-review-is-sat.md) |
 | 179 | issue | open | [AI review: a stall in the schema retry body reads as a plain timeout, and the Forgejo-timeout test mocks too high](items/0179-ai-review-a-stall-in-the-schema-retry-body-reads-as-a-plain-.md) |
 | 180 | issue | open | [PRs racing to merge rerun every check, the AI review included, each time main moves](items/0180-prs-racing-to-merge-rerun-every-check-the-ai-review-included.md) |
+| 181 | issue | closed | [ai-review and issue-archive infinite loop and OOM on issues with 50+ comments](items/0181-ai-review-and-issue-archive-infinite-loop-and-oom-on-issues-.md) |
+| 182 | pull | closed | [fix(ai-review): stop paginating when Forgejo returns unpaginated comments](items/0182-fix-ai-review-stop-paginating-when-forgejo-returns-unpaginat.md) |

@@ -5325,5 +5325,49 @@
   "state": "open",
   "title": "PRs racing to merge rerun every check, the AI review included, each time main moves",
   "user": "cody"
+ },
+ {
+  "assignees": [],
+  "body": "Forgejo's `GET /api/v1/repos/{owner}/{repo}/issues/{index}/comments` endpoint ignores `limit` and `page` and returns the full comment list on every request (verified on `bryantserver/k8s#2565`: `page=1`, `page=2`, and `page=99` all return 61 comments).\n\nBoth `ai-review.py` (`pages()` and `linked_issues()`) and `issue-archive.py` (`pages()`) loop `while True:` until `len(batch) < 50`. Whenever a linked issue or PR has 50 or more comments, `len(batch) < 50` is never true, causing an infinite fetch loop that grows memory until `dind` (`3Gi` on the light runner pool) OOM-kills with `exitCode: 137` (`bryantserver/k8s#3184`, three consecutive failures on `forgejo-runner-light-small-1-1`, `2-0`, and `3-1`).\n\n## Fix\n- Stop paginating when `len(batch) != 50` (not just `< 50`), when `batch == prev`, or when all returned items have already-seen IDs.\n- Add regression tests for both >50 unpaginated comments and exact-50 unpaginated comments.\n",
+  "closed_at": "2026-12-03T02:12:39-08:00",
+  "comments": [],
+  "created_at": "2026-12-03T01:50:39-08:00",
+  "kind": "issue",
+  "labels": [
+   "status:in-progress",
+   "type:bug"
+  ],
+  "milestone": null,
+  "number": 181,
+  "state": "closed",
+  "title": "ai-review and issue-archive infinite loop and OOM on issues with 50+ comments",
+  "user": "cody"
+ },
+ {
+  "assignees": [],
+  "base": "main",
+  "body": "Closes #181\n\nForgejo's `GET /api/v1/repos/{owner}/{repo}/issues/{index}/comments` ignores `limit` and `page` and returns the full comment list on every page. Both `ai-review.py` and `issue-archive.py` previously looped until `len(batch) < 50`, which never terminated on any issue or PR with 50+ comments and OOM-killed `dind` (`3Gi`) on the light runner pool.\n\n- `ai-review.py`: unified `_iter_pages(fetch_page, page_size=PAGE_SIZE)` with `MAX_PAGES = 100`, stopping on empty/repeated pages, all-seen IDs, or `len(batch) != page_size`.\n- `issue-archive.py`: matching ID-deduplicated bounded pagination that walks past short filtered pages and stops on empty, repeated, all-seen, or over-page-size responses.\n- `tests/test_ai_review_context.py`: regression tests for >50 unpaginated comments, exact-50 unpaginated comments (asserting IDs and order), and >100 genuinely paginated comments.\n- `CHANGELOG.md`: entry under `## [Unreleased]`.\n\nVerified with `pytest` (158 passed, 27 subtests passed) and `qx review`.\n",
+  "closed_at": "2026-12-03T02:12:39-08:00",
+  "comments": [
+   {
+    "body": "<!-- ai-review -->\n**AI review** of `2c80416db3`: The PR correctly fixes the infinite-loop/OOM bug in both ai-review.py and issue-archive.py by adding bounded, deduplicated pagination that detects unpaginated responses. The new tests/test_issue_archive.py resolves the earlier finding about missing tests for issue-archive.py. No new issues found.\n\n### Resolved\n\n- **F1** (blocking, `.forgejo/scripts/issue-archive.py:47`) No test for issue-archive.py's new bounded/deduplicated pagination: Rule 12 requires every fix to ship a test proven to fail without the fix, and rule 13 requires 100% branch coverage on safety-critical code in `.forgejo/scripts/`. The `pages()` rewrite in issue-archive.py introduces new behaviour (ID dedup, `batch == prev` stop, `len(batch) > PAGE` stop, 1000-page bound) that differs from ai-review.py's `_iter_pages` (which uses `!=` and 100 pages). None of the three new tests exercise issue-archive.py. Add at least: (a) an unpaginated >PAGE test asserting a single fetch and no duplicates, (b) a genuinely-paginated test with a short final page confirming the `>` stop condition walks past it correctly (this is the behavioural difference from ai-review.py and the reason `!=` was not used).\n  - Reviewer: Resolved by the new `tests/test_issue_archive.py` which adds four tests covering: unpaginated >PAGE (single fetch, no duplicates), exact-PAGE unpaginated (repeat detection), short filtered middle pages (the `>` vs `!=` behavioural difference), and overlapping-page dedup. All branches of the new `pages()` logic are exercised.\n\n\nDisagree? Reply on this PR with your reasoning; the reviewer re-reads every reply.\n<!-- ai-review-state W3siaWQiOiAiRjEiLCAiZmlsZSI6ICIuZm9yZ2Vqby9zY3JpcHRzL2lzc3VlLWFyY2hpdmUucHkiLCAibGluZSI6IDQ3LCAic2V2ZXJpdHkiOiAiYmxvY2tpbmciLCAic3RhdHVzIjogInJlc29sdmVkIiwgInRpdGxlIjogIk5vIHRlc3QgZm9yIGlzc3VlLWFyY2hpdmUucHkncyBuZXcgYm91bmRlZC9kZWR1cGxpY2F0ZWQgcGFnaW5hdGlvbiIsICJkZXRhaWwiOiAiUnVsZSAxMiByZXF1aXJlcyBldmVyeSBmaXggdG8gc2hpcCBhIHRlc3QgcHJvdmVuIHRvIGZhaWwgd2l0aG91dCB0aGUgZml4LCBhbmQgcnVsZSAxMyByZXF1aXJlcyAxMDAlIGJyYW5jaCBjb3ZlcmFnZSBvbiBzYWZldHktY3JpdGljYWwgY29kZSBpbiBgLmZvcmdlam8vc2NyaXB0cy9gLiBUaGUgYHBhZ2VzKClgIHJld3JpdGUgaW4gaXNzdWUtYXJjaGl2ZS5weSBpbnRyb2R1Y2VzIG5ldyBiZWhhdmlvdXIgKElEIGRlZHVwLCBgYmF0Y2ggPT0gcHJldmAgc3RvcCwgYGxlbihiYXRjaCkgPiBQQUdFYCBzdG9wLCAxMDAwLXBhZ2UgYm91bmQpIHRoYXQgZGlmZmVycyBmcm9tIGFpLXJldmlldy5weSdzIGBfaXRlcl9wYWdlc2AgKHdoaWNoIHVzZXMgYCE9YCBhbmQgMTAwIHBhZ2VzKS4gTm9uZSBvZiB0aGUgdGhyZWUgbmV3IHRlc3RzIGV4ZXJjaXNlIGlzc3VlLWFyY2hpdmUucHkuIEFkZCBhdCBsZWFzdDogKGEpIGFuIHVucGFnaW5hdGVkID5QQUdFIHRlc3QgYXNzZXJ0aW5nIGEgc2luZ2xlIGZldGNoIGFuZCBubyBkdXBsaWNhdGVzLCAoYikgYSBnZW51aW5lbHktcGFnaW5hdGVkIHRlc3Qgd2l0aCBhIHNob3J0IGZpbmFsIHBhZ2UgY29uZmlybWluZyB0aGUgYD5gIHN0b3AgY29uZGl0aW9uIHdhbGtzIHBhc3QgaXQgY29ycmVjdGx5ICh0aGlzIGlzIHRoZSBiZWhhdmlvdXJhbCBkaWZmZXJlbmNlIGZyb20gYWktcmV2aWV3LnB5IGFuZCB0aGUgcmVhc29uIGAhPWAgd2FzIG5vdCB1c2VkKS4iLCAicmVzcG9uc2UiOiAiUmVzb2x2ZWQgYnkgdGhlIG5ldyBgdGVzdHMvdGVzdF9pc3N1ZV9hcmNoaXZlLnB5YCB3aGljaCBhZGRzIGZvdXIgdGVzdHMgY292ZXJpbmc6IHVucGFnaW5hdGVkID5QQUdFIChzaW5nbGUgZmV0Y2gsIG5vIGR1cGxpY2F0ZXMpLCBleGFjdC1QQUdFIHVucGFnaW5hdGVkIChyZXBlYXQgZGV0ZWN0aW9uKSwgc2hvcnQgZmlsdGVyZWQgbWlkZGxlIHBhZ2VzICh0aGUgYD5gIHZzIGAhPWAgYmVoYXZpb3VyYWwgZGlmZmVyZW5jZSksIGFuZCBvdmVybGFwcGluZy1wYWdlIGRlZHVwLiBBbGwgYnJhbmNoZXMgb2YgdGhlIG5ldyBgcGFnZXMoKWAgbG9naWMgYXJlIGV4ZXJjaXNlZC4ifV0= -->",
+    "created_at": "2026-12-03T02:02:08-08:00",
+    "id": 66171,
+    "updated_at": "2026-12-03T02:06:20-08:00",
+    "user": "forgejo-actions"
+   }
+  ],
+  "created_at": "2026-12-03T02:00:14-08:00",
+  "head": "refs/pull/182/head",
+  "kind": "pull",
+  "labels": [],
+  "merge_commit_sha": "f4d791b323180fbcd34029e0df976d81fed21791",
+  "merged": true,
+  "milestone": null,
+  "number": 182,
+  "reviews": [],
+  "state": "closed",
+  "title": "fix(ai-review): stop paginating when Forgejo returns unpaginated comments",
+  "user": "cody"
  }
 ]
