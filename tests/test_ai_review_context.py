@@ -187,6 +187,53 @@ class LinkedIssuesTest(unittest.TestCase):
         self.assertEqual(text, "none named")
         self.assertEqual(calls, [])
 
+    def test_unpaginated_comments_over_50_stops_after_one_page(self):
+        all_61 = [{"id": i + 1, "user": {"login": "maintainer"}, "body": f"c{i}"} for i in range(61)]
+        comment_calls = []
+
+        def unpaginated(req, timeout):
+            path = req.full_url.split("/api/v1/repos/", 1)[1]
+            if path == OWN:
+                return io.BytesIO(json.dumps({"private": True}).encode())
+            if path == "example/rules/issues/2":
+                return io.BytesIO(json.dumps(ISSUES[path]).encode())
+            if "/comments" in path:
+                comment_calls.append(path)
+                return io.BytesIO(json.dumps(all_61).encode())
+            raise urllib.error.HTTPError(req.full_url, 404, "Not Found", {}, io.BytesIO(b""))
+
+        with mock.patch.dict(os.environ, dict(ENV), clear=True), \
+                mock.patch.object(ai_review.urllib.request, "urlopen", unpaginated):
+            text = ai_review.linked_issues("Closes #2")
+        self.assertEqual(len(comment_calls), 1)
+        shown = [line for line in text.splitlines() if line.startswith("- maintainer: ")]
+        self.assertEqual(shown, [f"- maintainer: c{i}" for i in range(51, 61)])
+
+    def test_unpaginated_comments_exact_50_stops_without_duplicates(self):
+        all_50 = [{"id": i + 1, "user": {"login": "maintainer"}, "body": f"c{i}"} for i in range(50)]
+        calls = []
+
+        def fake_api(method, path, body=None, raw=False):
+            calls.append(path)
+            return all_50
+
+        with mock.patch.object(ai_review, "api", fake_api):
+            got = list(ai_review.pages("/issues/2/comments"))
+        self.assertEqual(len(calls), 2)
+        self.assertEqual([c["id"] for c in got], list(range(1, 51)))
+
+    def test_paginated_comments_over_100_preserves_all_items_in_order(self):
+        all_110 = [{"id": i + 1, "user": {"login": "maintainer"}, "body": f"c{i}"} for i in range(110)]
+
+        def fake_api(method, path, body=None, raw=False):
+            page = int(path.rsplit("page=", 1)[1])
+            start = (page - 1) * 50
+            return all_110[start:start + 50]
+
+        with mock.patch.object(ai_review, "api", fake_api):
+            got = list(ai_review.pages("/issues/2/comments"))
+        self.assertEqual([c["id"] for c in got], list(range(1, 111)))
+
 
 if __name__ == "__main__":
     unittest.main()

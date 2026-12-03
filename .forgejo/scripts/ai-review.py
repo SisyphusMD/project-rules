@@ -94,14 +94,37 @@ def api(method, path, body=None, raw=False):
     return data.decode() if raw else (json.loads(data) if data else None)
 
 
-def pages(path):
-    page = 1
-    while True:
-        batch = api("GET", f"{path}{'&' if '?' in path else '?'}limit=50&page={page}") or []
-        yield from batch
-        if len(batch) < 50:
+PAGE_SIZE = 50
+MAX_PAGES = 100
+
+
+def _iter_pages(fetch_page, page_size=PAGE_SIZE):
+    """Iterate pages, stopping if the server ignores pagination (Forgejo /issues/N/comments
+    returns every comment on every page regardless of limit/page)."""
+    seen, prev = set(), None
+    for page in range(1, MAX_PAGES + 1):
+        batch = fetch_page(page) or []
+        if not batch or batch == prev:
             return
-        page += 1
+        fresh = []
+        for item in batch:
+            item_id = item.get("id") if isinstance(item, dict) else None
+            if item_id is not None:
+                if item_id in seen:
+                    continue
+                seen.add(item_id)
+            fresh.append(item)
+        if not fresh:
+            return
+        yield from fresh
+        if len(batch) != page_size:
+            return
+        prev = batch
+
+
+def pages(path):
+    sep = "&" if "?" in path else "?"
+    yield from _iter_pages(lambda page: api("GET", f"{path}{sep}limit={PAGE_SIZE}&page={page}"))
 
 
 def bound_replies(replies):
@@ -209,13 +232,7 @@ def linked_issues(body):
                 return json.loads(r.read())
         try:
             issue = get(base)
-            comments, page = [], 1
-            while True:
-                batch = get(f"{base}/comments?limit=50&page={page}") or []
-                comments += batch
-                if len(batch) < 50:
-                    break
-                page += 1
+            comments = list(_iter_pages(lambda page, base=base: get(f"{base}/comments?limit={PAGE_SIZE}&page={page}")))
         except urllib.error.HTTPError as e:
             # Only a missing or hidden issue is a fact for the reviewer; anything else must fail
             # the review closed rather than let it pass without the issue's scope.

@@ -27,14 +27,27 @@ def get(path):
 
 
 def pages(path):
+    # Kept in step with ai-review.py._iter_pages; walks past short filtered pages until empty or repeated.
     sep = "&" if "?" in path else "?"
-    page = 1
-    while True:
+    seen, prev = set(), None
+    for page in range(1, 1001):
         batch = get(f"{path}{sep}limit={PAGE}&page={page}") or []
-        yield from batch
-        if len(batch) < PAGE:
+        if not batch or batch == prev:
             return
-        page += 1
+        fresh = []
+        for item in batch:
+            item_id = item.get("id") if isinstance(item, dict) else None
+            if item_id is not None:
+                if item_id in seen:
+                    continue
+                seen.add(item_id)
+            fresh.append(item)
+        if not fresh:
+            return
+        yield from fresh
+        if len(batch) > PAGE:
+            return
+        prev = batch
 
 
 def slim_user(u):
