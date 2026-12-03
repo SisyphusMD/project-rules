@@ -232,7 +232,7 @@ def linked_issues(body):
                 return json.loads(r.read())
         try:
             issue = get(base)
-            comments = list(_iter_pages(lambda page: get(f"{base}/comments?limit={PAGE_SIZE}&page={page}")))
+            comments = list(_iter_pages(lambda page, base=base: get(f"{base}/comments?limit={PAGE_SIZE}&page={page}")))
         except urllib.error.HTTPError as e:
             # Only a missing or hidden issue is a fact for the reviewer; anything else must fail
             # the review closed rather than let it pass without the issue's scope.
