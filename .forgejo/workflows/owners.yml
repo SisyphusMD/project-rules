@@ -22,7 +22,7 @@ concurrency:
 
 env:
   # Every owner on this git host whose repos run the shared workflows.
-  OWNERS: SisyphusMD bryantserver cody humblepixels
+  OWNERS: SisyphusMD bryantserver casa cody humblepixels
 
 jobs:
   manifests:
