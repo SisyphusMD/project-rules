@@ -186,3 +186,5 @@ Generated nightly from the primary Forgejo; do not edit. `json/` holds the full 
 | 180 | issue | open | [PRs racing to merge rerun every check, the AI review included, each time main moves](items/0180-prs-racing-to-merge-rerun-every-check-the-ai-review-included.md) |
 | 181 | issue | closed | [ai-review and issue-archive infinite loop and OOM on issues with 50+ comments](items/0181-ai-review-and-issue-archive-infinite-loop-and-oom-on-issues-.md) |
 | 182 | pull | closed | [fix(ai-review): stop paginating when Forgejo returns unpaginated comments](items/0182-fix-ai-review-stop-paginating-when-forgejo-returns-unpaginat.md) |
+| 183 | issue | open | [CI: a cancelled run posts failure statuses that overwrite the newer green run](items/0183-ci-a-cancelled-run-posts-failure-statuses-that-overwrite-the.md) |
+| 184 | issue | open | [Templates: add a machine-checkable acceptance-check line to issue and index templates](items/0184-templates-add-a-machine-checkable-acceptance-check-line-to-i.md) |

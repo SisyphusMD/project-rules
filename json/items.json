@@ -5369,5 +5369,38 @@
   "state": "closed",
   "title": "fix(ai-review): stop paginating when Forgejo returns unpaginated comments",
   "user": "cody"
+ },
+ {
+  "assignees": [],
+  "body": "Seen 2026-12-04 on bryantserver/k8s PR #3293 (head ec4f44fff357). Cody asked for it to be tracked.\n\nWhat happened: two PR-body edits a minute apart. ci.yml's `concurrency: cancel-in-progress: true` (group `ci-pull_request_target-<PR>`) cancelled the first run (64869). The second run (64871) finished `success`, but the cancelled run's jobs posted `failure` for the same contexts (`CI / Diff size`, `Lint`, `Secrets`, `Copies match`, `Tests with code`, `shared-gate`, `shared-lint`) after it. The commit's combined state read `failure` while the newest run was green. The job logs of the cancelled run end in `context canceled` during checkout, not a check failure. A third edit (one fresh run, no overlap) turned the PR green.\n\nImpact: a PR edited twice in quick succession looks red. The babysitter, the merge skill and people read the commit status, so it blocks or misleads merges. It also invites \"re-run until green\".\n\nFix options to weigh:\n- Make a cancelled job not post a terminal status for the shared contexts (or post nothing), so only a run that finishes reports.\n- Or drop cancel-in-progress for `edited` events and let both runs finish (the later one posts last).\n- Add a regression check on a throwaway repo: two quick edits must end with the newer run's status.",
+  "closed_at": null,
+  "comments": [],
+  "created_at": "2026-12-04T11:59:10-08:00",
+  "kind": "issue",
+  "labels": [
+   "type:bug"
+  ],
+  "milestone": null,
+  "number": 183,
+  "state": "open",
+  "title": "CI: a cancelled run posts failure statuses that overwrite the newer green run",
+  "user": "cody"
+ },
+ {
+  "assignees": [],
+  "body": "Problem/goal: Our issue and index templates have no machine-checkable way to say when an issue is done. Borrow the idea from ProjectArchitect (ideas only; its license forbids copying code or templates, so write this fresh).\n\nDetails: Add an optional acceptance-check line to the project-rules issue templates and the index template: a command or check that exits 0 when the work is done, alongside the existing \"Done means\" prose. Keep it harness-neutral. This is the one clear gap ProjectArchitect showed against our setup.\n\nDone means: the templates carry the acceptance-check line with a short usage note.\n\nRefs bryantserver/agents-bench#110\n",
+  "closed_at": null,
+  "comments": [],
+  "created_at": "2026-12-04T22:22:49-08:00",
+  "kind": "issue",
+  "labels": [
+   "status:ready",
+   "type:feature"
+  ],
+  "milestone": null,
+  "number": 184,
+  "state": "open",
+  "title": "Templates: add a machine-checkable acceptance-check line to issue and index templates",
+  "user": "cody"
  }
 ]
