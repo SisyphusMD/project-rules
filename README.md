@@ -188,3 +188,5 @@ Generated nightly from the primary Forgejo; do not edit. `json/` holds the full 
 | 182 | pull | closed | [fix(ai-review): stop paginating when Forgejo returns unpaginated comments](items/0182-fix-ai-review-stop-paginating-when-forgejo-returns-unpaginat.md) |
 | 183 | issue | open | [CI: a cancelled run posts failure statuses that overwrite the newer green run](items/0183-ci-a-cancelled-run-posts-failure-statuses-that-overwrite-the.md) |
 | 184 | issue | open | [Templates: add a machine-checkable acceptance-check line to issue and index templates](items/0184-templates-add-a-machine-checkable-acceptance-check-line-to-i.md) |
+| 185 | issue | closed | [Owners check skips the casa owner](items/0185-owners-check-skips-the-casa-owner.md) |
+| 186 | pull | closed | [fix(owners): check the casa owner](items/0186-fix-owners-check-the-casa-owner.md) |

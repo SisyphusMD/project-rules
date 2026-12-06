@@ -5402,5 +5402,46 @@
   "state": "open",
   "title": "Templates: add a machine-checkable acceptance-check line to issue and index templates",
   "user": "cody"
+ },
+ {
+  "assignees": [],
+  "body": "The `Owners` workflow does not check the new `casa` owner.\n\n`casa` is a new owner on this git host (casa/voice#254). It keeps a manifest at `casa/.project-rules` and its repos run the shared workflows. It is not in `OWNERS` in `.forgejo/workflows/owners.yml`, so the nightly check never reads its manifest, never compares its host keys with the other owners' and never checks its repos' visibility.\n\nFix: add `casa` to `OWNERS`.\n\nCody approved this public change on 2026-12-05 (\"Yes\").\n",
+  "closed_at": "2026-12-05T15:31:20-08:00",
+  "comments": [],
+  "created_at": "2026-12-05T15:12:33-08:00",
+  "kind": "issue",
+  "labels": [],
+  "milestone": null,
+  "number": 185,
+  "state": "closed",
+  "title": "Owners check skips the casa owner",
+  "user": "cody"
+ },
+ {
+  "assignees": [],
+  "base": "main",
+  "body": "Adds `casa` to `OWNERS` in the Owners workflow, so the nightly check reads casa's manifest, compares its host keys with the other owners' and checks that none of its repos is public.\n\nCloses #185\n\nBefore merging, I checked that casa is fully set up on this host:\n- `casa/.project-rules` has a `main` branch with all five `env.json` keys.\n- `ai_review` is `required`, the same as bryantserver's.\n- The `project-rules-reader` bot, the same account used for bryantserver, reads casa's `.project-rules` through casa's project-rules-reader team.\n- The `users/casa/repos` listing answers 200.\n\nApproved by Cody on 2026-12-05.\n",
+  "closed_at": "2026-12-05T15:31:19-08:00",
+  "comments": [
+   {
+    "body": "<!-- ai-review -->\n**AI review** of `121585a357`: One-line addition of `casa` to the `OWNERS` list in the Owners workflow, plus a CHANGELOG entry. The change is minimal, matches issue #185 exactly, preserves alphabetical ordering, and the author verified casa's manifest, bot access, and repo listing are in place.\n\nNo findings.\n\nDisagree? Reply on this PR with your reasoning; the reviewer re-reads every reply.\n<!-- ai-review-state W10= -->",
+    "created_at": "2026-12-05T15:30:42-08:00",
+    "id": 71629,
+    "updated_at": "2026-12-05T15:30:42-08:00",
+    "user": "forgejo-actions"
+   }
+  ],
+  "created_at": "2026-12-05T15:29:13-08:00",
+  "head": "refs/pull/186/head",
+  "kind": "pull",
+  "labels": [],
+  "merge_commit_sha": "b759544d9d66cdc7367423dd6ed362ec9db3626a",
+  "merged": true,
+  "milestone": null,
+  "number": 186,
+  "reviews": [],
+  "state": "closed",
+  "title": "fix(owners): check the casa owner",
+  "user": "cody"
  }
 ]
