@@ -78,7 +78,9 @@ and nowhere else. How code, tests and docs are written is in [conventions/][conv
     `Secrets` and `AI review`, plus the repo's own tests and coverage. They run the workflow on the
     protected branch the PR targets (`pull_request_target`) and the gate scripts on
     project-rules' `main`, never run the PR's code, and fail closed, so a PR cannot weaken the
-    check that judges it. `AI review` is required unless the owner's manifest exempts it citing
+    check that judges it. A repo that merges through the [merge queue][merge-queue] also
+    requires `gitea-mq`, the queue's own status (rule 18), which is not one of these gates.
+    `AI review` is required unless the owner's manifest exempts it citing
     an open issue, the one that brings the review back; the check then passes and names that
     issue. When the owner also sets a strong route (its Actions variables `LLM_URL_STRONG` and
     `MODEL_STRONG`), a PR labelled with one of the high-risk kinds in [risk-kinds.json][risk-kinds]
@@ -93,17 +95,26 @@ and nowhere else. How code, tests and docs are written is in [conventions/][conv
     the cost outweighs the risk); it re-reviews. Taste and "temporary" are not reasons. A
     blocking finding it keeps goes to the maintainer; never route around it.
 17. **Read the whole review** (every comment, finding and check) before reporting its outcome.
-18. **Merge one PR at a time**, then clean up once `main` provably contains the PR's head:
+18. **Merge one PR at a time**, then clean up once `main` provably contains the PR's head. On a
+    repo that merges through the merge queue, merging is a maintainer adding the `merge-queue`
+    label: the
+    queue tests the PR merged onto the current `main` on a `gitea-mq/<n>` branch and merges it
+    once the checks pass there, one PR at a time. The cleanup:
     delete its branch on the server and locally, prune, fast-forward every local `main`
     checkout, remove the worktrees and scratch files the work used, move the issues it
     unblocked to `status:ready`, and leave the status comment on its issue. Never delete a
     branch `main` does not contain; ask instead.
 19. **`main` is protected**, and so is a preview branch: no direct pushes, admins included; the
     branch must be up to date; 0 approvals, because the checks and the AI review are the gate.
+    On a repo that merges through the merge queue, the branch need not be up to date, because
+    the queue tests each PR merged onto the current `main`, one at a time, and `main` moves only
+    through it; `gitea-mq/**` is never protected.
 20. **Break-glass.** When a required check cannot run (its model host or the runners are down),
     the maintainer removes only that check from `main`'s required list, merges what is urgent,
-    puts it back, and comments on the issue what was merged without it. When the git host itself
-    is down nothing merges at all.
+    puts it back, and comments on the issue what was merged without it. When the merge queue is
+    down, the check removed is `gitea-mq`, and the branch must be up to date again until it is
+    back, so what lands is still what CI tested. When the git host itself is down nothing merges
+    at all.
 
 ## Every repo
 
@@ -149,3 +160,4 @@ follow the issue and PR path.
 [code]: https://forgejo.bryantserver.com/SisyphusMD/project-rules/src/branch/main/conventions/code.md
 [contributing-template]: https://forgejo.bryantserver.com/SisyphusMD/project-rules/src/branch/main/templates/CONTRIBUTING.md
 [risk-kinds]: https://forgejo.bryantserver.com/SisyphusMD/project-rules/src/branch/main/risk-kinds.json
+[merge-queue]: https://forgejo.bryantserver.com/SisyphusMD/project-rules/src/branch/main/docs/adopting.md#the-merge-queue
