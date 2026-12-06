@@ -1,7 +1,7 @@
 """RULES.md is read in every repo's AI review, so its links must work from anywhere.
 
-A relative link resolves to nothing outside this repo; an absolute link to this repository is checked here instead, against the files it names. RULES.md links to
-no headings, so fragments are not checked.
+A relative link resolves to nothing outside this repo; an absolute link to this repository is checked here instead, against the files it names. A link's
+`#heading` fragment is not checked: keep it matching the heading it names.
 """
 
 import re

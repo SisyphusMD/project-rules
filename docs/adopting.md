@@ -84,7 +84,8 @@
 5. **Protect `main`**, and a preview branch if the repo names one (rule 6), whose name then also
    goes in `ci.yml`'s `pull_request_target` branches (Forgejo runs the callers from the branch
    a PR targets, so the preview branch carries them too), once the workflows are on it: no direct
-   pushes, admins included, branch up to date, 0 approvals, and every required check from the
+   pushes, admins included, branch up to date (until the repo joins the
+   [merge queue](#the-merge-queue)), 0 approvals, and every required check from the
    rules with the exact context name Forgejo reports (`CI / <job> (pull_request_target)`, `AI review`). Never require the
    calling jobs' own checks (`CI / shared-gate`, `AI review / shared-review` and so on): one passes
    when the jobs it calls are skipped. A
@@ -96,3 +97,45 @@
    branch, and the branch is regenerated nightly.
 7. **Vendoring**, for a project that ships releases: run `tools/vendor.py` against it, write its
    `packaging/project.env`, and add `python3 packaging/check-standard-sync.py` to its CI.
+
+## The merge queue
+
+A git host may run a merge queue: a build of [gitea-mq](https://github.com/Mic92/gitea-mq)
+patched to give the merge branch its own list of required checks, run by the host's
+maintainer. A PR labelled
+`merge-queue` by a maintainer is tested merged onto the current `main` on a `gitea-mq/<n>`
+branch, and the queue merges it (always a merge commit) once the checks pass there, one PR at a
+time. On that merge branch the queue drops the PR-only gates (`* (pull_request_target)` and
+`AI review`, which Forgejo still enforces on the PR itself) and reads every other required
+check under the `push` event: `Tests / test (pull_request)` is required there as
+`Tests / test (push)`. When nothing is left to require there (every required check is a
+PR-only gate), the queue never merges the PR and reports no error: step 1 is the cure.
+
+A repo joins in this order, each step only once the one before it holds:
+
+1. **Its own tests run on the merge branch** (the repo's maintainer). The repo's own test
+   workflow (not the copied
+   callers, which stay as they are) also runs on `push` to `gitea-mq/**`, and each required
+   job runs there rather than skipping: gitea-mq, reading the merge branch, counts a `skipped`
+   status as passing (Forgejo's protection at merge time is a separate check), so a job whose
+   `if:` only matches the `pull_request` event would pass a merge branch untested.
+   Give such a job an equivalent for the push event, and a concurrency group that does not
+   collapse every push into one. Prove it on a `gitea-mq/<n>` branch push before step 3.
+   Renovate stops merging its own pull requests there (no `automerge`), since its direct
+   merge would be refused once step 3 lands.
+2. **The bot and the queue** (the queue's maintainer). `gitea-mq-bot` is a write
+   collaborator, and on `main`'s merge whitelist beside the maintainer; it needs no admin. The
+   repo gets the `merge-queue` label and a Forgejo webhook for pull request events to the
+   queue's in-cluster address, signed with the queue's webhook secret from where the queue's
+   deployment reads it (the bot cannot create the webhook without admin). The repo is added to
+   `GITEA_MQ_REPOS` in the queue's deployment.
+3. **Protection** (the repo's maintainer). `gitea-mq` joins the required checks, sent with
+   the full existing list, and "block outdated branch" goes off (rule 19). From then on every
+   open PR, and every tool that merges in the repo, merges by the label, since a direct merge
+   is refused while `gitea-mq` has not passed.
+4. **Prove it** with one PR that is behind `main`: it is tested on `gitea-mq/<n>`, merged by
+   `gitea-mq-bot`, and `main` then contains its head.
+
+Never protect `gitea-mq/**`: the queue pushes and deletes those branches. When the queue is
+down, break-glass (rule 20) removes `gitea-mq` from the required checks and turns "block
+outdated branch" back on until it is back.

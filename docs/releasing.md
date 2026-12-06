@@ -5,7 +5,9 @@ existing qualification and opens a pull request from `release/vX.Y.Z` into `main
 The branch carries the changelog promotion, version stamps and any other release
 files that were qualified. The pull request closes a release issue and goes through
 the usual checks and merge. Merge it up to date so its tree matches the candidate
-that passed qualification.
+that passed qualification. On a repo that merges through the
+[merge queue](adopting.md#the-merge-queue), bring it up to date before adding the
+`merge-queue` label, so the queue's merge commit has the candidate's tree.
 
 Record the candidate's full commit SHA after qualification. The trusted Prepare
 Release job that opens the PR writes `Qualified release commit: <sha>` to its log
