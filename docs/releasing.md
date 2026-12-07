@@ -4,10 +4,13 @@ Stable releases use two maintainer dispatches. Prepare Release runs the reposito
 existing qualification and opens a pull request from `release/vX.Y.Z` into `main`.
 The branch carries the changelog promotion, version stamps and any other release
 files that were qualified. The pull request closes a release issue and goes through
-the usual checks and merge. Merge it up to date so its tree matches the candidate
-that passed qualification. On a repo that merges through the
-[merge queue](adopting.md#the-merge-queue), bring it up to date before adding the
-`merge-queue` label, so the queue's merge commit has the candidate's tree.
+the usual checks and merge. Merge it while `main` has not moved since qualification,
+so the merged tree is the candidate's. Never update its branch: that gives it a head
+qualification never saw. If `main` moved first, close it, delete its release branch
+(the maintainer's own, never merged) and run Prepare Release again. On a repo that
+merges through the [merge queue](adopting.md#the-merge-queue), a maintainer adds the
+`merge-queue` label when no other PR is queued, and the queue merges it as it stands;
+if another PR lands first, Publish Release refuses the merge, so prepare again.
 
 Record the candidate's full commit SHA after qualification. The trusted Prepare
 Release job that opens the PR writes `Qualified release commit: <sha>` to its log
