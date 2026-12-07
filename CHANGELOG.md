@@ -6,6 +6,7 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+- A repo joining the merge queue replaces Renovate's `automerge` with an `addLabels: ["merge-queue"]` rule on the same update types and exclusions, and the queue trusts the Renovate account as a labeller, so dependency updates still merge with no person adding the label; rule 18 says so (`docs/adopting.md`, #200).
 - The shared `archive.yml` job runs on `${{ vars.LIGHT_RUNNER || 'ubuntu-latest' }}` like the other shared jobs, so an owner with a light runner pool can run the nightly archive there; with the variable unset nothing changes. It runs no architecture-specific binary. `hygiene` stays on `ubuntu-latest` because its shellcheck needs Docker (#198).
 - The `Secrets` job downloads the gitleaks build for the runner's architecture (`uname -m`: x64 or arm64, anything else fails) with a pinned checksum for each, since the amd64 Go binary crashes under qemu-user on arm64 runners. Renovate still only bumps `GITLEAKS_VERSION`; a person sets both checksums, as the bump PR's note says (#196).
 - A queued release PR that another PR overtakes is still merged, and Publish Release then refuses to tag it; the merge is reverted on `main` (against its mainline parent), the release issue reopened, and the release prepared again. A release PR is labelled when no other open PR carries `merge-queue` (`docs/releasing.md`, #192).

@@ -97,7 +97,7 @@ and nowhere else. How code, tests and docs are written is in [conventions/][conv
 17. **Read the whole review** (every comment, finding and check) before reporting its outcome.
 18. **Merge one PR at a time**, then clean up once `main` provably contains the PR's head. On a
     repo that merges through the merge queue, merging is a maintainer adding the `merge-queue`
-    label: the
+    label (or Renovate adding it to an update its config queues, per [adopting][merge-queue]): the
     queue tests the PR merged onto the current `main` on a `gitea-mq/<n>` branch and merges it
     once the checks pass there, one PR at a time. The cleanup:
     delete its branch on the server and locally, prune, fast-forward every local `main`
