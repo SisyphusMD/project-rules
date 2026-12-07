@@ -107,7 +107,7 @@ for f in shared/packaging/*.sh; do
     # Produced by a helper whose name says what it returns: -H "$(registry_auth "$registry")".
     # Anchored to the CALL: a looser "contains $( and auth" matches `"$(curl … "${auth[@]}"…)"`
     # itself, exempting every command that merely passes an auth array.
-    printf '%s' "$line" | grep -qE '\$\([A-Za-z_]*[Aa]uth[A-Za-z_]*[[:space:])]' && ok=1
+    grep -qE '\$\([A-Za-z_]*[Aa]uth[A-Za-z_]*[[:space:])]' <<<"$line" && ok=1
 
     # Otherwise follow each variable on the command to its assignment and require the header there.
     if [ "$ok" = 0 ]; then
@@ -135,7 +135,7 @@ EOF
     # No emptiness guard: an absent github arm IS the failure, not a reason to skip the check.
     arm=$(sed -n '/^[A-Za-z_]*[Aa]uth[A-Za-z_]*() {/,/^}/p' "$f" | grep -E '^[[:space:]]*github\)')
     got=no
-    printf '%s' "$arm" | grep -qE 'GH_TOKEN|GH_REPO_READ_PAT|GITHUB_ASSET_TOKEN' && got=yes
+    grep -qE 'GH_TOKEN|GH_REPO_READ_PAT|GITHUB_ASSET_TOKEN' <<<"$arm" && got=yes
     check "$name's auth helper returns a GitHub credential" "yes" "$got"
   fi
 

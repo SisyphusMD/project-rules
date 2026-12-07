@@ -60,9 +60,9 @@ $(sed -n '/^mirror_ref_json=/,/^done$/p' shared/packaging/push-tag.sh)"
   ' 2>&1
 }
 
-confirmed() { echo "$1" | grep -q 'confirmed on the mirror' && echo yes || echo no; }
-gave_up()   { echo "$1" | grep -q 'never reached the mirror' && echo yes || echo no; }
-unknown()   { echo "$1" | grep -q 'could not determine' && echo yes || echo no; }
+confirmed() { grep -q 'confirmed on the mirror' <<<"$1" && echo yes || echo no; }
+gave_up()   { grep -q 'never reached the mirror' <<<"$1" && echo yes || echo no; }
+unknown()   { grep -q 'could not determine' <<<"$1" && echo yes || echo no; }
 
 out=$(run_mirror_block 200 "$PUSHED_SHA")
 check "200 serving the pushed object confirms the tag" "yes" "$(confirmed "$out")"
