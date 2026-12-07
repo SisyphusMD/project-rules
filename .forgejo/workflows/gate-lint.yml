@@ -168,10 +168,18 @@ jobs:
         env:
           # renovate: datasource=github-tags depName=gitleaks/gitleaks
           GITLEAKS_VERSION: 8.28.0
-          GITLEAKS_SHA256: a65b5253807a68ac0cafa4414031fd740aeb55f54fb7e55f386acb52e6a840eb
+          GITLEAKS_SHA256_X64: a65b5253807a68ac0cafa4414031fd740aeb55f54fb7e55f386acb52e6a840eb
+          GITLEAKS_SHA256_ARM64: eff65261156100e5d94a6b3dec313d532fddfe19ae1590bf7a2b4f2699128356
         run: |
           set -euo pipefail
-          tgz="gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz"
+          # Go amd64 binaries crash under qemu-user on the arm64 runners (lfstack.push), so each
+          # architecture gets its own build.
+          case "$(uname -m)" in
+            x86_64) arch=x64; GITLEAKS_SHA256=$GITLEAKS_SHA256_X64 ;;
+            aarch64) arch=arm64; GITLEAKS_SHA256=$GITLEAKS_SHA256_ARM64 ;;
+            *) echo "unsupported architecture $(uname -m)" >&2; exit 1 ;;
+          esac
+          tgz="gitleaks_${GITLEAKS_VERSION}_linux_${arch}.tar.gz"
           curl -fsSL -o "/tmp/$tgz" \
             "${RELEASE_MIRROR:?from the owner Actions variable}/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}/$tgz"
           echo "$GITLEAKS_SHA256  /tmp/$tgz" | sha256sum -c -

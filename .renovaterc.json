@@ -32,10 +32,10 @@
       "prBodyNotes": ["Held three days after the CPython release, so setup-python's manifest lists it before this runs."]
     },
     {
-      "description": "The gitleaks download is checked against GITLEAKS_SHA256 beside it, which Renovate cannot compute, so the bump PR fails the Secrets job until a person updates the checksum. Never automerge it.",
+      "description": "The gitleaks download is checked against GITLEAKS_SHA256_X64 or GITLEAKS_SHA256_ARM64 beside it (by runner architecture), which Renovate cannot compute, so the bump PR fails the Secrets job until a person updates both checksums. Never automerge it.",
       "matchDepNames": ["gitleaks/gitleaks"],
       "automerge": false,
-      "prBodyNotes": ["Set `GITLEAKS_SHA256` in `.forgejo/workflows/gate-lint.yml` to the checksum of `gitleaks_<version>_linux_x64.tar.gz` from the release's checksums file before merging; the Secrets job fails until then."]
+      "prBodyNotes": ["Set `GITLEAKS_SHA256_X64` and `GITLEAKS_SHA256_ARM64` in `.forgejo/workflows/gate-lint.yml` to the checksums of `gitleaks_<version>_linux_x64.tar.gz` and `gitleaks_<version>_linux_arm64.tar.gz` from the release's checksums file before merging; the Secrets job proves only the runner architecture it ran on, so check both against the checksums file."]
     }
   ],
   "customManagers": [
