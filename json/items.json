@@ -5374,7 +5374,22 @@
   "assignees": [],
   "body": "Seen 2026-12-04 on bryantserver/k8s PR #3293 (head ec4f44fff357). Cody asked for it to be tracked.\n\nWhat happened: two PR-body edits a minute apart. ci.yml's `concurrency: cancel-in-progress: true` (group `ci-pull_request_target-<PR>`) cancelled the first run (64869). The second run (64871) finished `success`, but the cancelled run's jobs posted `failure` for the same contexts (`CI / Diff size`, `Lint`, `Secrets`, `Copies match`, `Tests with code`, `shared-gate`, `shared-lint`) after it. The commit's combined state read `failure` while the newest run was green. The job logs of the cancelled run end in `context canceled` during checkout, not a check failure. A third edit (one fresh run, no overlap) turned the PR green.\n\nImpact: a PR edited twice in quick succession looks red. The babysitter, the merge skill and people read the commit status, so it blocks or misleads merges. It also invites \"re-run until green\".\n\nFix options to weigh:\n- Make a cancelled job not post a terminal status for the shared contexts (or post nothing), so only a run that finishes reports.\n- Or drop cancel-in-progress for `edited` events and let both runs finish (the later one posts last).\n- Add a regression check on a throwaway repo: two quick edits must end with the newer run's status.",
   "closed_at": null,
-  "comments": [],
+  "comments": [
+   {
+    "body": "Seen again 2026-12-06 on bryantserver/gitea-mq#24, a Renovate digest PR. With the merge queue, this bug now stalls unattended merges.\n\nRenovate rebased the PR (head a64332d, then 6851b18) and labelled it `merge-queue`. ci.yml's cancel-in-progress cancelled run 75. Its jobs then kept posting `failure` (\"Has been cancelled\") on the new head, interleaved with run 77's `success` for the same contexts, and a cancelled status was the last word for every `pull_request_target` CI context. Statuses 101 and 106 are run 77 success; 102 and 111 are run 75 failure, on Lint alone.\n\nThe queue correctly would not merge a red PR. It sat in `mq/waiting` for over two hours with nobody told. A PR-body edit (one fresh run) is the workaround and is running now.\n\nWhy it matters more now: on a queued repo, Renovate rebases its PRs whenever main moves, so its labelled updates will hit this race often. That undoes the point of cody/agents#769 (unattended patch and digest merges). This should be fixed before the queue rolls out to more repos (cody/agents#720).",
+    "created_at": "2026-12-07T01:14:56-08:00",
+    "id": 77019,
+    "updated_at": "2026-12-07T01:14:56-08:00",
+    "user": "cody"
+   },
+   {
+    "body": "Correction to my comment above: \"Renovate rebases whenever main moves\" was a guess, not a measurement. Measured on bryantserver/gitea-mq#24:\n- 23:05:06: Renovate added `merge-queue` to the already-open PR (first run after the config change). That started runs 74 and 75 on old head a64332d.\n- 23:05:07: Renovate force-pushed 6851b18, which started runs 76–78.\n- ci.yml cancelled 75, and its cancelled statuses landed on the new head after 77's successes.\n\nSo this case was a label plus a push one second apart. A new Renovate PR carries the label in its create call (one event), so how often this recurs is unknown. Fixing it still matters, because any PR updated twice in quick succession hits it.",
+    "created_at": "2026-12-07T01:18:05-08:00",
+    "id": 77028,
+    "updated_at": "2026-12-07T01:18:05-08:00",
+    "user": "cody"
+   }
+  ],
   "created_at": "2026-12-04T11:59:10-08:00",
   "kind": "issue",
   "labels": [
@@ -5442,6 +5457,324 @@
   "reviews": [],
   "state": "closed",
   "title": "fix(owners): check the casa owner",
+  "user": "cody"
+ },
+ {
+  "assignees": [],
+  "body": "Merges into a protected `main` race today: every merge puts every other open PR behind, rule 19 refuses a PR that is behind, and the update reruns every check (#180, second bullet). Forgejo's async merge can also silently drop a merge while reporting `merged: true`.\n\nThe house now runs a merge queue on forgejo.bryantserver.com: the house build of gitea-mq (bryantserver/gitea-mq, deployed by bryantserver/k8s#3565), tracked as cody/agents#720. A PR labelled `merge-queue` is tested merged onto the current `main` on a `gitea-mq/<n>` branch, and the queue merges it once its checks pass there, one PR at a time. The PR-only gates (`* (pull_request_target)`, `AI review`) are still enforced on the PR itself; the repo's own `(pull_request)` tests must report as `(push)` on the merge branch.\n\n## What changes in the rules\n\n- Rule 15: a repo on the queue also requires the `gitea-mq` check.\n- Rule 18: on a queued repo, merging is adding the `merge-queue` label; the queue keeps merges one at a time.\n- Rule 19: on a queued repo, \"block outdated branch\" is off, because the queue tests the exact merge result instead. Repos not on the queue keep \"up to date\".\n- Rule 20: break-glass covers the queue being down.\n- `docs/adopting.md`: how a repo joins the queue (bot as write collaborator and on the merge whitelist, the PR webhook, `GITEA_MQ_REPOS`, the repo's tests also running on `push` to `gitea-mq/**` without skipping).\n- `docs/releasing.md`: a release PR is queued only once it is up to date, so the landed tree is the qualified one.\n\nThe copied callers (`ci.yml`, `ai-review.yml`) do not change, so no re-copy is needed.\n\nRelated: #180 (this covers its merge-queue bullet only).",
+  "closed_at": "2026-12-06T15:47:37-08:00",
+  "comments": [
+   {
+    "body": "Decision: Adopt the merge queue (gitea-mq) everywhere the house runs Forgejo, and change the rules to fit it. Cody, 2026-12-05 on cody/agents#720: \"Yes, and I believe it should be adopted everywhere we have forgejo\". Why: Merges stop racing each other and stop depending on sessions agreeing not to overlap; what lands is still exactly what CI tested.\n\nDecided by: Cody, 2026-12-05, 2026-12-06.",
+    "created_at": "2026-12-06T14:59:19-08:00",
+    "id": 75202,
+    "updated_at": "2026-12-06T14:59:19-08:00",
+    "user": "cody"
+   },
+   {
+    "body": "Technical call: Break-glass for the queue: when gitea-mq is down, the maintainer drops only the `gitea-mq` check from the required list and turns \"block outdated branch\" back on for that window, merges what is urgent directly, then restores both and comments what merged without the queue. Why: Without \"up to date\" back on, a direct merge during the outage could land a tree no CI run tested.\n\nDecided by: Claude, 2026-12-06.",
+    "created_at": "2026-12-06T14:59:20-08:00",
+    "id": 75204,
+    "updated_at": "2026-12-06T14:59:20-08:00",
+    "user": "cody"
+   },
+   {
+    "body": "Taken by the orchestrator session \"Forgejo merge queue\" (cody/agents#720). Drafting the rules PR now.",
+    "created_at": "2026-12-06T14:59:20-08:00",
+    "id": 75206,
+    "updated_at": "2026-12-06T14:59:20-08:00",
+    "user": "cody"
+   },
+   {
+    "body": "Merged via #189 (main 58c0107). Rules 15, 18, 19 and 20 and `docs/adopting.md` \"The merge queue\" now cover queued repos. The pre-existing contradiction about skipped required checks is #188. The first repo to join is bryantserver/gitea-mq (cody/agents#720).",
+    "created_at": "2026-12-06T15:48:37-08:00",
+    "id": 75461,
+    "updated_at": "2026-12-06T15:48:37-08:00",
+    "user": "cody"
+   }
+  ],
+  "created_at": "2026-12-06T14:59:14-08:00",
+  "kind": "issue",
+  "labels": [
+   "status:in-progress",
+   "type:feature"
+  ],
+  "milestone": null,
+  "number": 187,
+  "state": "closed",
+  "title": "Rules: merge through the gitea-mq merge queue on repos that join it",
+  "user": "cody"
+ },
+ {
+  "assignees": [],
+  "body": "Two texts here disagree on what Forgejo branch protection does with a required check whose job was skipped:\n\n- `conventions/shell-and-workflows.md` (the path-gate bullet): \"A gated job is never a required check: a skipped required check blocks the merge.\"\n- `shared/packaging/macos-scope.sh` (header): \"A skipped job still satisfies a required check, which is what lets a Renovate PR merge without waiting on a Mac.\"\n\nForgejo 17 posts such a status with state `skipped` (seen on bryantserver/k8s, `Validate manifests / ... (pull_request)`, 2026-12-06). Which one protection accepts decides whether the macOS scope gate works and whether the convention is right. Prove it on a throwaway repo (a required context whose job is skipped), then correct the wrong text.\n\nFound in the commit review for #187. gitea-mq's own reading of the merge branch is separate: it counts `skipped` as passing (upstream `internal/forge/forge.go`), which #187's adoption steps cover.",
+  "closed_at": null,
+  "comments": [],
+  "created_at": "2026-12-06T15:43:34-08:00",
+  "kind": "issue",
+  "labels": [
+   "type:bug"
+  ],
+  "milestone": null,
+  "number": 188,
+  "state": "open",
+  "title": "Docs disagree on whether a skipped required check blocks a Forgejo merge",
+  "user": "cody"
+ },
+ {
+  "assignees": [],
+  "base": "main",
+  "body": "Closes #187\n\n**Trigger.** Merges into a protected `main` race each other: every merge puts every other open PR behind, rule 19 refuses a behind PR, and the update reruns every check (the merge-queue part of #180). The house git host now runs a merge queue (gitea-mq with a house patch), and the rules have to say how a repo that joins it is merged and protected.\n\n**What changes for a queued repo.**\n- Rule 15: it also requires `gitea-mq`, the queue's own status, which is not one of the `pull_request_target` gates.\n- Rule 18: merging is a maintainer adding the `merge-queue` label. The queue tests the PR merged onto the current `main` on `gitea-mq/<n>` and merges it, one at a time.\n- Rule 19: \"up to date\" is off, because the queue tests the exact merge result and `main` moves only through it. `gitea-mq/**` is never protected.\n- Rule 20: when the queue is down, break-glass removes `gitea-mq` and turns \"up to date\" back on until it returns, so what lands is still what CI tested.\n- `docs/adopting.md` gains \"The merge queue\": the four ordered steps to join, each naming who does it.\n  - The skipped-job trap is spelled out: gitea-mq counts `skipped` as passing on the merge branch.\n  - So is the fail-closed case where nothing is left to require.\n- `docs/releasing.md`: a release PR is brought up to date before it is queued, so the landed tree is the qualified one.\n\nRepos not on the queue are unchanged. The copied callers don't change, so no re-copy is needed. Decisions are recorded on #187. The contradiction the review found about skipped required checks predates this PR and is filed as #188.\n\nNo tests: rules and docs text only. `tests/test_rules_links.py` changes only its docstring, now that RULES.md links to a heading. That test passes on the new link.\n",
+  "closed_at": "2026-12-06T15:47:37-08:00",
+  "comments": [
+   {
+    "body": "<!-- ai-review -->\n**AI review** of `012ce479b5`: Documentation-only PR updating rules 15, 18, 19, 20 and adding merge-queue sections to docs/adopting.md and docs/releasing.md, consistent with the decisions recorded on #187. The diff is focused, the new absolute link resolves to an existing file, and the test_rules_links.py docstring update accurately reflects that heading fragments are not validated.\n\nNo findings.\n\nDisagree? Reply on this PR with your reasoning; the reviewer re-reads every reply.\n<!-- ai-review-state W10= -->",
+    "created_at": "2026-12-06T15:46:44-08:00",
+    "id": 75454,
+    "updated_at": "2026-12-06T15:46:44-08:00",
+    "user": "forgejo-actions"
+   }
+  ],
+  "created_at": "2026-12-06T15:43:48-08:00",
+  "head": "refs/pull/189/head",
+  "kind": "pull",
+  "labels": [],
+  "merge_commit_sha": "58c0107fc94d2aaef9a85cc15877e4cf3add51eb",
+  "merged": true,
+  "milestone": null,
+  "number": 189,
+  "reviews": [],
+  "state": "closed",
+  "title": "docs(rules): merge through the gitea-mq queue on repos that join it",
+  "user": "cody"
+ },
+ {
+  "assignees": [],
+  "body": "#189 added to `docs/releasing.md`: \"On a repo that merges through the merge queue, bring it up to date before adding the `merge-queue` label\". Updating the branch gives the release PR a new head. Qualification is recorded on the old head (`Release / Qualified candidate`), and Publish Release verifies the merged tree against that candidate, so a release PR updated this way can never be published. Found in the commit review for bryantserver/gitea-mq#18.\n\nFix: label it while it is still up to date, never update its branch, and if `main` moved first, close it and run Prepare Release again.",
+  "closed_at": "2026-12-06T16:32:08-08:00",
+  "comments": [
+   {
+    "body": "Merged via #191 (main e009d4b). A release PR merges while `main` has not moved since qualification, and its branch is never updated. On a queued repo it is labelled only when nothing else is queued.",
+    "created_at": "2026-12-06T16:32:34-08:00",
+    "id": 75649,
+    "updated_at": "2026-12-06T16:32:34-08:00",
+    "user": "cody"
+   }
+  ],
+  "created_at": "2026-12-06T16:16:16-08:00",
+  "kind": "issue",
+  "labels": [
+   "status:in-progress",
+   "type:bug"
+  ],
+  "milestone": null,
+  "number": 190,
+  "state": "closed",
+  "title": "releasing.md tells a queued repo to update the release PR, which breaks its qualification",
+  "user": "cody"
+ },
+ {
+  "assignees": [],
+  "base": "main",
+  "body": "Closes #190\n\n**Trigger.** #189 told a queued repo to bring a release PR up to date before labelling it. Updating the branch gives the PR a new head. `verify-release-qualification.py` looks up `Release / Qualified candidate` on the head SHA, and `verify-release-pr.py` requires the merged tree to equal the candidate's tree, so that release could never be published. The commit review also found the older sentence (\"merge it up to date\") invites the same head change on repos that are not queued.\n\n**What changes.** `docs/releasing.md`:\n- a release PR merges while `main` has not moved since qualification;\n- its branch is never updated;\n- if `main` moved, it is closed, its release branch deleted, and it is prepared again;\n- on a queued repo a maintainer labels it when nothing else is queued, and if another PR lands first, Publish Release refuses, so it is prepared again.\n\nThe unreleased #187 CHANGELOG entry loses the clause that described the wrong text.\n\nNo tests: docs only. Publish Release's verifiers already enforce this; the doc now matches them.\n",
+  "closed_at": "2026-12-06T16:32:07-08:00",
+  "comments": [
+   {
+    "body": "<!-- ai-review -->\n**AI review** of `e4e079663e`: Documentation-only fix correcting the release-PR guidance added in #189: a release PR's branch must never be updated (it would move the head off the qualified candidate), and on a queued repo it is labelled only when nothing else is queued. The CHANGELOG is restructured so the wrong clause leaves the #187 entry and the correction gets its own #190 entry. No code changes, no tests needed.\n\nNo findings.\n\nDisagree? Reply on this PR with your reasoning; the reviewer re-reads every reply.\n<!-- ai-review-state W10= -->",
+    "created_at": "2026-12-06T16:31:07-08:00",
+    "id": 75639,
+    "updated_at": "2026-12-06T16:31:07-08:00",
+    "user": "forgejo-actions"
+   }
+  ],
+  "created_at": "2026-12-06T16:30:19-08:00",
+  "head": "refs/pull/191/head",
+  "kind": "pull",
+  "labels": [],
+  "merge_commit_sha": "e009d4b4b0627840cbcc94141687dd712b7705f9",
+  "merged": true,
+  "milestone": null,
+  "number": 191,
+  "reviews": [],
+  "state": "closed",
+  "title": "docs(releasing): never update a release PR's branch, queued or not",
+  "user": "cody"
+ },
+ {
+  "assignees": [],
+  "body": "From the review of bryantserver/gitea-mq#20. #191 says that on a queued repo, if another PR lands first, \"Publish Release refuses the merge, so prepare again\". In fact the queue still merges the release. Publish Release, which runs after the merge, refuses to tag it because the merged tree differs from the candidate. The release PR cannot be closed by then, and `main` holds a VERSION and CHANGELOG heading for a release that never shipped. The doc should say: label only when no other open PR carries `merge-queue`, and if another lands first anyway, revert the merged release on `main` through a PR and prepare again.\n\nA self-enforcing check (a merge-branch job that fails when a `release/*` head's merge tree differs from its qualified candidate) would block this before the merge. That is a separate idea, filed as its own issue.",
+  "closed_at": "2026-12-06T17:27:58-08:00",
+  "comments": [
+   {
+    "body": "Merged via #194 (main 240af1e). The self-enforcing check idea is #193 (roadmap).",
+    "created_at": "2026-12-06T17:28:15-08:00",
+    "id": 75834,
+    "updated_at": "2026-12-06T17:28:15-08:00",
+    "user": "cody"
+   }
+  ],
+  "created_at": "2026-12-06T16:44:02-08:00",
+  "kind": "issue",
+  "labels": [
+   "status:in-progress",
+   "type:bug"
+  ],
+  "milestone": null,
+  "number": 192,
+  "state": "closed",
+  "title": "releasing.md: a release merged behind another PR cannot be tagged, and the doc gives no way back",
+  "user": "cody"
+ },
+ {
+  "assignees": [],
+  "body": "Idea from the review of bryantserver/gitea-mq#20. On a queued repo, a release PR that another PR overtook is still merged, and Publish Release then refuses to tag it (the manual rule is in docs/releasing.md). A required job on `gitea-mq/**` pushes could fail when the merge branch belongs to a `release/*` PR and its tree differs from the commit that carries `Release / Qualified candidate`, so the queue ejects it instead. Caveat: it would be required on every merge branch, so it must pass trivially for non-release heads, or a bug there stalls every queue.",
+  "closed_at": null,
+  "comments": [],
+  "created_at": "2026-12-06T16:44:03-08:00",
+  "kind": "issue",
+  "labels": [
+   "type:feature"
+  ],
+  "milestone": null,
+  "number": 193,
+  "state": "open",
+  "title": "Release: block the queue from merging a release PR whose merge tree is not the qualified candidate",
+  "user": "cody"
+ },
+ {
+  "assignees": [],
+  "base": "main",
+  "body": "Closes #192\n\n**Trigger.** #191 said that on a queued repo, if another PR lands before a release PR, \"Publish Release refuses the merge, so prepare again\". In fact the queue still merges the release, and Publish Release runs after the merge. It then refuses to tag (`verify-release-pr.py`: \"merged tree differs from the prepared release\"). By then `main` already carries the changelog promotion and version stamps, so preparing again alone has nothing left to promote.\n\n**What changes.** `docs/releasing.md` now:\n- names that error;\n- gives the recovery: revert the merge on `main` through a PR (`git revert -m 1`, since the queue always writes a merge commit; expect a CHANGELOG conflict if more landed), reopen the release issue, delete the merged release branch, and prepare again;\n- defines \"nothing else queued\" as no other open PR carrying `merge-queue`. The queue keeps that label on every PR it holds, as seen on bryantserver/gitea-mq#19 and #23.\n\nNo tests: docs only. `tests/test_rules_links.py` passes.\n",
+  "closed_at": "2026-12-06T17:27:58-08:00",
+  "comments": [
+   {
+    "body": "<!-- ai-review -->\n**AI review** of `ac78af7aed`: Docs-only correction to releasing.md: the old text wrongly said Publish Release refuses the merge when another PR overtakes a queued release; the new text correctly says the queue still merges and Publish Release then refuses to tag, and gives the recovery (revert the merge commit on main, reopen the issue, re-prepare). CHANGELOG entry added. Small, focused, matches issue #192.\n\nNo findings.\n\nDisagree? Reply on this PR with your reasoning; the reviewer re-reads every reply.\n<!-- ai-review-state W10= -->",
+    "created_at": "2026-12-06T17:26:55-08:00",
+    "id": 75829,
+    "updated_at": "2026-12-06T17:26:55-08:00",
+    "user": "forgejo-actions"
+   }
+  ],
+  "created_at": "2026-12-06T17:24:11-08:00",
+  "head": "refs/pull/194/head",
+  "kind": "pull",
+  "labels": [],
+  "merge_commit_sha": "240af1ef06cab05d17c783230ed999224ebb62dc",
+  "merged": true,
+  "milestone": null,
+  "number": 194,
+  "reviews": [],
+  "state": "closed",
+  "title": "docs(releasing): say how to recover a queued release PR that another PR overtook",
+  "user": "cody"
+ },
+ {
+  "assignees": [],
+  "body": "`packaging/push-tag.sh` takes the release token as a positional argument (`push-tag.sh <tag> <token> …`) and passes it to git through `git -c \"http.extraheader=Authorization: Basic …\"`. Both put the secret on a process command line, where any process on the runner that can read `/proc/*/cmdline` sees it for the life of the call. It also uses the token in curl's `-H` at line 106.\n\nFound by the cx review of bryantserver/amnezia-runtime's release workflow (bryantserver/k8s#3398). The helper is vendored verbatim into every consuming repo (amnezia-runtime, sure-sync, dnsmasq, unifi-backup, gpu-dra-driver, studio-status, …), so the fix belongs here and then propagates via the \"Release helpers in sync\" check.\n\nSuggested fix: read the token from an environment variable or stdin instead of argv. Hand it to git with `GIT_CONFIG_COUNT`/`GIT_CONFIG_KEY_0`/`GIT_CONFIG_VALUE_0` (git ≥ 2.31) or a credential helper that reads the env, and to curl with `-H @file` or `--config` from a 0600 temp file. Keep the usage message and callers' workflow `env:` in step.\n\nSeverity: low. Runners are ephemeral and single-job, and the token is repo-scoped. But it is a needless exposure in a helper every repo copies.\n",
+  "closed_at": null,
+  "comments": [],
+  "created_at": "2026-12-06T21:28:57-08:00",
+  "kind": "issue",
+  "labels": [],
+  "milestone": null,
+  "number": 195,
+  "state": "open",
+  "title": "push-tag.sh passes the release token on the command line (argv and git -c)",
+  "user": "cody"
+ },
+ {
+  "assignees": [],
+  "body": "gate-lint.yml (lines 169-174) pins and downloads `gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz` with one x64 SHA256. When a repo or org sets LIGHT_RUNNER to an arm64 label, the gate runs on arm64 and `CI / Secrets` plus shared-lint fail in about 3 s.\n\nObserved 2026-12-06 about 23:40-23:50 PT: the humblepixels org set LIGHT_RUNNER=ubuntu-arm64, and its project-rules gates failed this way. HP reverted the variable; house repos are unaffected while LIGHT_RUNNER stays x64.\n\nFix: choose the tarball by `uname -m` (x86_64 -> x64, aarch64 -> arm64) and pin both SHA256s, keeping the Renovate comment so both hashes move together. Prove it on an arm64 runner and an x64 runner.",
+  "closed_at": "2026-12-07T00:37:13-08:00",
+  "comments": [
+   {
+    "body": "PR opened to close this: picks the gitleaks tarball by `uname -m` with a pinned hash per architecture; both hashes verified against the v8.28.0 checksums file. Renovate still bumps only the version; the two checksums stay a manual step, and the bump PR's note now says so (known gap, not new).",
+    "created_at": "2026-12-07T00:34:12-08:00",
+    "id": 76962,
+    "updated_at": "2026-12-07T00:34:12-08:00",
+    "user": "cody"
+   }
+  ],
+  "created_at": "2026-12-06T23:54:07-08:00",
+  "kind": "issue",
+  "labels": [
+   "status:ready",
+   "type:bug"
+  ],
+  "milestone": null,
+  "number": 196,
+  "state": "closed",
+  "title": "gate-lint gitleaks download is x64-only, so the shared gates fail on arm64 runners",
+  "user": "cody"
+ },
+ {
+  "assignees": [],
+  "base": "main",
+  "body": "Closes #196\n\nThe `Secrets` job in `gate-lint.yml` downloaded only the linux x64 gitleaks tarball. Go amd64 binaries crash under qemu-user on arm64 runners (`fatal error: lfstack.push`), so the shared CI / Secrets and shared-lint gates failed on ubuntu-arm64.\n\n- The step now picks the tarball by `uname -m` (x86_64 -> x64, aarch64 -> arm64, anything else fails with a clear message) and pins one SHA256 per architecture (`GITLEAKS_SHA256_X64`, `GITLEAKS_SHA256_ARM64`), based on Humble Pixels' proposed patch.\n- Both hashes were checked against the published `gitleaks_8.28.0_checksums.txt` for v8.28.0: x64 `a65b5253...a840eb` and arm64 `eff65261...128356` both match.\n- Renovate only ever bumped `GITLEAKS_VERSION` (the regex manager matches the `# renovate:` line); the checksum was always a manual step, and the version line is unchanged, so the bump still works. Renovate cannot compute two hashes either, so that gap is known and is not new: the bump PR's note now names both variables and says the job proves only the architecture it ran on, so both must be checked against the release's checksums file.\n- `gate-lint.yml` is a called workflow, not a vendored copy, so no copy or lock changes. Tests: 513 passed locally, plus the shell tests.\n- Note: the `Secrets` job on this PR runs main's copy of `gate-lint.yml`, so this PR's CI does not exercise the new step; its first run is after merge.\n",
+  "closed_at": "2026-12-07T00:37:13-08:00",
+  "comments": [
+   {
+    "body": "<!-- ai-review -->\n**AI review** of `835604b330`: The PR correctly fixes the arm64 gitleaks download by selecting the tarball and checksum via `uname -m`, updates the Renovate notes to reference both checksum variables, and adds a changelog entry. The architecture mapping, checksum pinning, error handling, and Renovate regex-manager interaction are all correct; the diff is minimal and scoped to the issue.\n\nNo findings.\n\nDisagree? Reply on this PR with your reasoning; the reviewer re-reads every reply.\n<!-- ai-review-state W10= -->",
+    "created_at": "2026-12-07T00:36:15-08:00",
+    "id": 76966,
+    "updated_at": "2026-12-07T00:36:15-08:00",
+    "user": "forgejo-actions"
+   }
+  ],
+  "created_at": "2026-12-07T00:34:12-08:00",
+  "head": "refs/pull/197/head",
+  "kind": "pull",
+  "labels": [],
+  "merge_commit_sha": "abe0f8f1c3098456384cc21aae1384983e6f1a4b",
+  "merged": true,
+  "milestone": null,
+  "number": 197,
+  "reviews": [],
+  "state": "closed",
+  "title": "fix(gate-lint): pick the gitleaks tarball by architecture (Go amd64 crashes under qemu on arm64 runners)",
+  "user": "cody"
+ },
+ {
+  "assignees": [],
+  "body": "## What\n\n`.forgejo/workflows/archive.yml`, the reusable nightly issue-archive job, hardcodes `runs-on: ubuntu-latest`. Every other shared job (`gate.yml`, `gate-lint.yml`, `review.yml`) already uses `${{ vars.LIGHT_RUNNER || 'ubuntu-latest' }}` (#160), so an owner with a light runner pool cannot move the archive job onto it.\n\n## Plan\n\n- `archive.yml`: `runs-on: ${{ vars.LIGHT_RUNNER || 'ubuntu-latest' }}`. Unchanged while `LIGHT_RUNNER` is unset.\n- Add `archive.yml` to the test that pins the waiting jobs' runner label.\n- Checked every step for architecture-specific binaries: it runs only git, base64, timeout and `python3 -I` on repo scripts, so nothing needs the per-arch handling #196 gave gate-lint.\n\n## Not in scope: the `hygiene` job in `tests.yml`\n\nIt was requested for consistency, but `test_shared_workflows.py` records that `hygiene` deliberately stays off the light pool because its shellcheck runs in a throwaway Docker container, and the light pool is for jobs that need no Docker. Moving it would break this repo's own CI on any owner whose light pool has no Docker. Left on `ubuntu-latest` unless someone shows the pool has Docker. (The pinned shellcheck image is multi-arch, including arm64, so architecture alone would not block it.)",
+  "closed_at": "2026-12-07T01:35:15-08:00",
+  "comments": [],
+  "created_at": "2026-12-07T01:30:38-08:00",
+  "kind": "issue",
+  "labels": [
+   "type:chore"
+  ],
+  "milestone": null,
+  "number": 198,
+  "state": "closed",
+  "title": "archive.yml: pick the runner with LIGHT_RUNNER like the other shared jobs",
+  "user": "cody"
+ },
+ {
+  "assignees": [],
+  "base": "main",
+  "body": "`archive.yml` now picks its runner with `${{ vars.LIGHT_RUNNER || 'ubuntu-latest' }}`, the form every other shared job uses. Unchanged while `LIGHT_RUNNER` is unset.\n\n- Every step of `archive.yml` runs only git, base64, timeout and `python3 -I` on repo scripts: no architecture-specific binary, so no per-arch handling is needed.\n- `hygiene` in `tests.yml` is deliberately left on `ubuntu-latest`: `test_shared_workflows.py` records that its shellcheck runs in a Docker container and the light pool is for jobs needing no Docker. The pinned shellcheck image is multi-arch (arm64 included), so architecture alone would not block it.\n- The runner-label test now covers `archive.yml`; `docs/adopting.md` lists it.\n\nCallers use `@main`, so this PR's CI runs main's copy of `archive.yml`; the edit is checked by the test and the full local suite (516 passed), not by a live archive run.\n\nCloses #198\n",
+  "closed_at": "2026-12-07T01:35:15-08:00",
+  "comments": [
+   {
+    "body": "<!-- ai-review -->\n**AI review** of `ac201b9b97`: Clean, focused change: archive.yml now uses the LIGHT_RUNNER variable like the other shared jobs, with matching test coverage, docs, and changelog updates. No issues found.\n\nNo findings.\n\nDisagree? Reply on this PR with your reasoning; the reviewer re-reads every reply.\n<!-- ai-review-state W10= -->",
+    "created_at": "2026-12-07T01:33:54-08:00",
+    "id": 77093,
+    "updated_at": "2026-12-07T01:33:54-08:00",
+    "user": "forgejo-actions"
+   }
+  ],
+  "created_at": "2026-12-07T01:33:39-08:00",
+  "head": "refs/pull/199/head",
+  "kind": "pull",
+  "labels": [],
+  "merge_commit_sha": "b056d5802793857c2b723770f5a3dbd4fa47df6a",
+  "merged": true,
+  "milestone": null,
+  "number": 199,
+  "reviews": [],
+  "state": "closed",
+  "title": "ci(archive): pick the runner with LIGHT_RUNNER like the other shared jobs",
   "user": "cody"
  }
 ]

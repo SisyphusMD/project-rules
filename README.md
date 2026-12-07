@@ -190,3 +190,16 @@ Generated nightly from the primary Forgejo; do not edit. `json/` holds the full 
 | 184 | issue | open | [Templates: add a machine-checkable acceptance-check line to issue and index templates](items/0184-templates-add-a-machine-checkable-acceptance-check-line-to-i.md) |
 | 185 | issue | closed | [Owners check skips the casa owner](items/0185-owners-check-skips-the-casa-owner.md) |
 | 186 | pull | closed | [fix(owners): check the casa owner](items/0186-fix-owners-check-the-casa-owner.md) |
+| 187 | issue | closed | [Rules: merge through the gitea-mq merge queue on repos that join it](items/0187-rules-merge-through-the-gitea-mq-merge-queue-on-repos-that-j.md) |
+| 188 | issue | open | [Docs disagree on whether a skipped required check blocks a Forgejo merge](items/0188-docs-disagree-on-whether-a-skipped-required-check-blocks-a-f.md) |
+| 189 | pull | closed | [docs(rules): merge through the gitea-mq queue on repos that join it](items/0189-docs-rules-merge-through-the-gitea-mq-queue-on-repos-that-jo.md) |
+| 190 | issue | closed | [releasing.md tells a queued repo to update the release PR, which breaks its qualification](items/0190-releasing-md-tells-a-queued-repo-to-update-the-release-pr-wh.md) |
+| 191 | pull | closed | [docs(releasing): never update a release PR's branch, queued or not](items/0191-docs-releasing-never-update-a-release-pr-s-branch-queued-or-.md) |
+| 192 | issue | closed | [releasing.md: a release merged behind another PR cannot be tagged, and the doc gives no way back](items/0192-releasing-md-a-release-merged-behind-another-pr-cannot-be-ta.md) |
+| 193 | issue | open | [Release: block the queue from merging a release PR whose merge tree is not the qualified candidate](items/0193-release-block-the-queue-from-merging-a-release-pr-whose-merg.md) |
+| 194 | pull | closed | [docs(releasing): say how to recover a queued release PR that another PR overtook](items/0194-docs-releasing-say-how-to-recover-a-queued-release-pr-that-a.md) |
+| 195 | issue | open | [push-tag.sh passes the release token on the command line (argv and git -c)](items/0195-push-tag-sh-passes-the-release-token-on-the-command-line-arg.md) |
+| 196 | issue | closed | [gate-lint gitleaks download is x64-only, so the shared gates fail on arm64 runners](items/0196-gate-lint-gitleaks-download-is-x64-only-so-the-shared-gates-.md) |
+| 197 | pull | closed | [fix(gate-lint): pick the gitleaks tarball by architecture (Go amd64 crashes under qemu on arm64 runners)](items/0197-fix-gate-lint-pick-the-gitleaks-tarball-by-architecture-go-a.md) |
+| 198 | issue | closed | [archive.yml: pick the runner with LIGHT_RUNNER like the other shared jobs](items/0198-archive-yml-pick-the-runner-with-light-runner-like-the-other.md) |
+| 199 | pull | closed | [ci(archive): pick the runner with LIGHT_RUNNER like the other shared jobs](items/0199-ci-archive-pick-the-runner-with-light-runner-like-the-other-.md) |
