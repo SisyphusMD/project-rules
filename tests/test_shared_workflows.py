@@ -59,7 +59,10 @@ def test_the_callers_keep_the_triggers_and_concurrency() -> None:
     ci, review = load("ci.yml"), load("ai-review.yml")
     assert set(ci[True]) == {"pull_request_target"}
     assert set(review[True]) == {"pull_request_target", "issue_comment"}
-    assert ci["concurrency"]["cancel-in-progress"] is True
+    # Queued per PR, never cancelled: a cancelled run's statuses can land after the newer run's on
+    # the same head (#183). The group must not carry the head sha, or same-head runs would overlap.
+    assert ci["concurrency"]["cancel-in-progress"] is False
+    assert ci["concurrency"]["group"] == "ci-${{ github.event_name }}-${{ github.event.pull_request.number }}"
     # A review is never cancelled between saving its findings and its status.
     assert review["concurrency"]["cancel-in-progress"] is False
 
