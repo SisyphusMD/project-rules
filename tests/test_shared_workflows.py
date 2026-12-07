@@ -106,10 +106,10 @@ def test_the_fork_guard_applies_checkouts_rule(head: str, refused: bool) -> None
 LIGHT = "${{ vars.LIGHT_RUNNER || 'ubuntu-latest' }}"
 
 
-@pytest.mark.parametrize("name", ["gate.yml", "gate-lint.yml", "review.yml"])
-def test_the_waiting_jobs_pick_their_runner_label_with_a_fallback(name: str) -> None:
-    # These jobs mostly wait, so an instance with a light runner pool sets LIGHT_RUNNER to its
-    # label. Humble Pixels has no such pool: unset, every job must stay on ubuntu-latest.
+@pytest.mark.parametrize("name", ["gate.yml", "gate-lint.yml", "review.yml", "archive.yml"])
+def test_the_short_no_docker_jobs_pick_their_runner_label_with_a_fallback(name: str) -> None:
+    # These jobs are short and need no Docker, so an instance with a light runner pool sets
+    # LIGHT_RUNNER to its label. Humble Pixels has no such pool: unset, every job must stay on ubuntu-latest.
     jobs = load(name)["jobs"]
     assert jobs
     assert {job["runs-on"] for job in jobs.values()} == {LIGHT}
