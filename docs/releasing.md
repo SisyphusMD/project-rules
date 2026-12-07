@@ -9,8 +9,14 @@ so the merged tree is the candidate's. Never update its branch: that gives it a 
 qualification never saw. If `main` moved first, close it, delete its release branch
 (the maintainer's own, never merged) and run Prepare Release again. On a repo that
 merges through the [merge queue](adopting.md#the-merge-queue), a maintainer adds the
-`merge-queue` label when no other PR is queued, and the queue merges it as it stands;
-if another PR lands first, Publish Release refuses the merge, so prepare again.
+`merge-queue` label when no other open PR carries it (the queue keeps the label on every
+PR it holds), and the queue merges it as it stands. If another PR lands first anyway, the
+queue still merges the release on a merge commit, and Publish Release then refuses to tag
+it ("merged tree differs from the prepared release"). Re-preparing alone cannot help: the
+changelog promotion and version stamps are already on `main`. Revert the merge on `main`
+through a PR (`git revert -m 1 <merge>`; expect a `CHANGELOG.md` conflict if more landed
+since), reopen the release issue, delete the merged release branch, and run Prepare
+Release again.
 
 Record the candidate's full commit SHA after qualification. The trusted Prepare
 Release job that opens the PR writes `Qualified release commit: <sha>` to its log

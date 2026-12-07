@@ -6,6 +6,7 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+- A queued release PR that another PR overtakes is still merged, and Publish Release then refuses to tag it; the merge is reverted on `main` (against its mainline parent), the release issue reopened, and the release prepared again. A release PR is labelled when no other open PR carries `merge-queue` (`docs/releasing.md`, #192).
 - A release PR is merged while `main` has not moved since qualification and its branch is never brought up to date, since that moves its head off the qualified candidate; if `main` moved it is prepared again, and on a queued repo it is labelled when nothing else is queued (`docs/releasing.md`, #190).
 - A repo can merge through the house merge queue (gitea-mq): rules 15, 18, 19 and 20 say what changes for a queued repo (the `gitea-mq` required check, merging by the `merge-queue` label, no up-to-date requirement, and break-glass when the queue is down), and `docs/adopting.md` how a repo joins. The copied callers do not change (#187).
 - The `Owners` workflow checks the new `casa` owner: its manifest, its agreement with the other owners on this git host, and its repos' visibility (#185).
