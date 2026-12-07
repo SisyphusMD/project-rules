@@ -6,6 +6,7 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+- The shared `archive.yml` job runs on `${{ vars.LIGHT_RUNNER || 'ubuntu-latest' }}` like the other shared jobs, so an owner with a light runner pool can run the nightly archive there; with the variable unset nothing changes. It runs no architecture-specific binary. `hygiene` stays on `ubuntu-latest` because its shellcheck needs Docker (#198).
 - The `Secrets` job downloads the gitleaks build for the runner's architecture (`uname -m`: x64 or arm64, anything else fails) with a pinned checksum for each, since the amd64 Go binary crashes under qemu-user on arm64 runners. Renovate still only bumps `GITLEAKS_VERSION`; a person sets both checksums, as the bump PR's note says (#196).
 - A queued release PR that another PR overtakes is still merged, and Publish Release then refuses to tag it; the merge is reverted on `main` (against its mainline parent), the release issue reopened, and the release prepared again. A release PR is labelled when no other open PR carries `merge-queue` (`docs/releasing.md`, #192).
 - A release PR is merged while `main` has not moved since qualification and its branch is never brought up to date, since that moves its head off the qualified candidate; if `main` moved it is prepared again, and on a queued repo it is labelled when nothing else is queued (`docs/releasing.md`, #190).
