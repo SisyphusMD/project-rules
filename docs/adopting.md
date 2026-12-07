@@ -103,7 +103,8 @@
 A git host may run a merge queue: a build of [gitea-mq](https://github.com/Mic92/gitea-mq)
 patched to give the merge branch its own list of required checks, run by the host's
 maintainer. A PR labelled
-`merge-queue` by a maintainer is tested merged onto the current `main` on a `gitea-mq/<n>`
+`merge-queue` by a trusted account (a maintainer, or the Renovate account where the queue
+trusts it; see step 2) is tested merged onto the current `main` on a `gitea-mq/<n>`
 branch, and the queue merges it (always a merge commit) once the checks pass there, one PR at a
 time. On that merge branch the queue drops the PR-only gates (`* (pull_request_target)` and
 `AI review`, which Forgejo still enforces on the PR itself) and reads every other required
@@ -128,11 +129,18 @@ A repo joins in this order, each step only once the one before it holds:
    repo gets the `merge-queue` label and a Forgejo webhook for pull request events to the
    queue's in-cluster address, signed with the queue's webhook secret from where the queue's
    deployment reads it (the bot cannot create the webhook without admin). The repo is added to
-   `GITEA_MQ_REPOS` in the queue's deployment.
+   `GITEA_MQ_REPOS` in the queue's deployment, and the Renovate account is among its trusted
+   labellers (`GITEA_MQ_MERGE_LABEL_TRUSTED`); otherwise the queue ignores the label Renovate
+   adds.
 3. **Protection** (the repo's maintainer). `gitea-mq` joins the required checks, sent with
    the full existing list, and "block outdated branch" goes off (rule 19). From then on every
    open PR, and every tool that merges in the repo, merges by the label, since a direct merge
-   is refused while `gitea-mq` has not passed.
+   is refused while `gitea-mq` has not passed. Renovate takes the place of its old `automerge`
+   with a `packageRules` entry adding `addLabels: ["merge-queue"]` on the same update types,
+   carrying the same exclusions as any rule that holds a dependency back (`automerge: false`
+   further down does not take a label away), so a held update is never queued. A dependency
+   update queued while a release PR waits can overtake it ([releasing](releasing.md)), so
+   prepare a release when no labelled Renovate update is open.
 4. **Prove it** with one PR that is behind `main`: it is tested on `gitea-mq/<n>`, merged by
    `gitea-mq-bot`, and `main` then contains its head.
 
