@@ -56,3 +56,7 @@ GPL-3.0-or-later. A vendored file has to sit under either licence without changi
 permissive licence does that; MIT matches the majority of the consumers. Anyone adopting these
 rules for their own project copies them the same way, so the same reasoning holds for them. No
 third-party code ships here: CI only runs third-party tools and images, pinned, and links none.
+
+## Merging
+
+Pull requests merge through the merge queue: label a green PR `merge-queue` and the queue tests it on top of `main` and merges it.
