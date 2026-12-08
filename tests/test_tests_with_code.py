@@ -60,6 +60,30 @@ class TestsWithCodeTest(unittest.TestCase):
         self.write("tests/test_app.py", "x = 1\n")
         self.run_main(self.commit())
 
+    def test_a_swift_package_tests_directory_counts_as_tests(self):
+        self.write("Sources/Kit/Upload.swift", "let x = 1\n")
+        self.assert_needs_tests("Sources/Kit/Upload.swift")
+        self.write("Tests/KitTests/Helpers.swift", "let y = 1\n")
+        self.run_main(self.commit())
+
+    def test_an_xcode_test_file_counts_as_a_test(self):
+        self.write("App/Model.swift", "let x = 1\n")
+        self.write("AppTests/ModelTests.swift", "let y = 1\n")
+        self.run_main(self.commit())
+
+    def test_a_singular_swift_test_file_counts_as_a_test(self):
+        self.write("App/Model.swift", "let x = 1\n")
+        self.write("AppTests/ModelTest.swift", "let y = 1\n")
+        self.run_main(self.commit())
+
+    def test_directories_that_only_start_with_test_are_still_code(self):
+        for path in ("Testing/main.swift", "TestKit/Kit.swift", "Test/app.py"):
+            with self.subTest(path=path):
+                self.write(path, "x = 1\n")
+                self.assert_needs_tests(path)
+                git(self.repo, "rm", "-q", path)
+                self.base = self.commit()
+
     def test_extensionless_executable_needs_a_test(self):
         self.write("launch tool", "#!/bin/sh\n", 0o755)
         self.assert_needs_tests("launch tool")
