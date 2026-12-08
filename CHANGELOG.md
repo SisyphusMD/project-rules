@@ -6,6 +6,8 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.3.2] - 2026-12-07
+
 - The shell scripts no longer pipe into `grep -q`, which ShellCheck 0.12.0 flags as SC2337 (under `pipefail` grep exits early and the upstream command can die of SIGPIPE, so the test can misreport): the vendored `build-bottles.sh`, `check-rc-install-matrix.sh`, `prune-rcs.sh`, `publish-registry.sh` and `wait-for-release.sh` and this repo's own shell tests read from a here-string or process substitution instead. `shellcheck-all.sh` now pins 0.12.0, the release macOS jobs install from Homebrew, so the Linux gate fails on what macOS fails on. Every consumer revendors (#203).
 - CI queues a PR's runs instead of cancelling the older one (`cancel-in-progress: false`, same group). Forgejo re-posts a cancelled job's `Has been cancelled` failure each time its runner reports, onto the same head the newer run reports on, so two quick events on a PR (two description edits, or a label and a push) could leave it red after the newer run passed, and a queued PR stalled. Queued runs finish oldest first, so the newest run's statuses are the last word; the cost is that a superseded run finishes instead of stopping. Every repo re-copies `ci.yml` (#183).
 - A repo joining the merge queue replaces Renovate's `automerge` with an `addLabels: ["merge-queue"]` rule on the same update types and exclusions, and the queue trusts the Renovate account as a labeller, so dependency updates still merge with no person adding the label; rule 18 says so (`docs/adopting.md`, #200).
@@ -136,7 +138,8 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - AGit pull requests no longer run on the self-hosted runner: they report this repository as
   their head, so the fork gate let them through (#46).
 
-[Unreleased]: https://forgejo.bryantserver.com/SisyphusMD/project-rules/compare/v0.3.1...main
+[Unreleased]: https://forgejo.bryantserver.com/SisyphusMD/project-rules/compare/v0.3.2...main
+[0.3.2]: https://forgejo.bryantserver.com/SisyphusMD/project-rules/compare/v0.3.1...v0.3.2
 [0.3.1]: https://forgejo.bryantserver.com/SisyphusMD/project-rules/compare/v0.3.0...v0.3.1
 [0.3.0]: https://forgejo.bryantserver.com/SisyphusMD/project-rules/compare/v0.2.0...v0.3.0
 [0.2.0]: https://forgejo.bryantserver.com/SisyphusMD/project-rules/src/tag/v0.2.0
