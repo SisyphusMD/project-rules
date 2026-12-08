@@ -4,9 +4,10 @@
 Usage: tests-with-code.py <base-sha> <head-sha>
 Env: GITHUB_EVENT_PATH (or PR_BODY).
 Code is any source file or tracked executable outside a test path and outside .forgejo/ (CI
-tooling, proven by live runs). A test path is a `tests/` or `test/` directory, or a `test_*` / `*_test.*` / `*.test.*`
-file. An escape hatch, `No tests: <reason>` in the PR description, lets docs-shaped or
-generated-code PRs through; the AI review judges the reason.
+tooling, proven by live runs). A test path is a `tests/`, `test/`, `__tests__/` or Swift package
+`Tests/` directory, or a `test_*` / `*_test.*` / `*.test.*` / `*.spec.*` / Swift `*Test.swift` or
+`*Tests.swift` file. Names match exactly as written, case included. An escape hatch, `No tests: <reason>` in the PR description, lets docs-shaped or generated-code
+PRs through; the AI review judges the reason.
 """
 import json
 import os
@@ -36,8 +37,8 @@ def pr_body():
 def is_test(path):
     parts = path.split("/")
     name = parts[-1]
-    return (any(p in ("tests", "test", "__tests__") for p in parts[:-1])
-            or name.startswith("test_") or re.search(r"(_test|\.test|\.spec)\.[^.]+$", name) is not None)
+    return (any(p in ("tests", "test", "__tests__", "Tests") for p in parts[:-1])
+            or name.startswith("test_") or re.search(r"(_test|\.test|\.spec)\.[^.]+$|Tests?\.swift$", name) is not None)
 
 
 def is_code(path, modes):

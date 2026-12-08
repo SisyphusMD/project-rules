@@ -6,6 +6,8 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+- `Tests with code` counts Swift tests: a Swift package's `Tests/` directory, and a `*Tests.swift` or `*Test.swift` file as an Xcode test target keeps them. Directory and file names still match exactly, case included, so `Testing/` or `TestKit/` stay code. An iOS change shipping its tests was reported as "Code changed without tests", with the test files listed as code (#207).
+
 ## [0.3.2] - 2026-12-07
 
 - The shell scripts no longer pipe into `grep -q`, which ShellCheck 0.12.0 flags as SC2337 (under `pipefail` grep exits early and the upstream command can die of SIGPIPE, so the test can misreport): the vendored `build-bottles.sh`, `check-rc-install-matrix.sh`, `prune-rcs.sh`, `publish-registry.sh` and `wait-for-release.sh` and this repo's own shell tests read from a here-string or process substitution instead. `shellcheck-all.sh` now pins 0.12.0, the release macOS jobs install from Homebrew, so the Linux gate fails on what macOS fails on. Every consumer revendors (#203).
