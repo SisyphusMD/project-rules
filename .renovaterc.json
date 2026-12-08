@@ -16,7 +16,7 @@
     {
       "description": "Queue patch, minor and digest updates for the merge queue, which merges each once CI is green on the merge branch. Nothing here reaches a user until it is vendored into a consumer and passes that consumer's release path, so a green run is a stronger signal here than in a consumer. The two pins below are held for a person, so they never get the label.",
       "matchUpdateTypes": ["patch", "minor", "digest"],
-      "matchDepNames": ["!koalaman/shellcheck", "!gitleaks/gitleaks"],
+      "excludeDepNames": ["koalaman/shellcheck", "gitleaks/gitleaks"],
       "addLabels": ["merge-queue"]
     },
     {
