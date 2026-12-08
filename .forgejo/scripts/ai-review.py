@@ -21,6 +21,7 @@ fails the check, and the comment names what was wrong. Anything that prevents a 
 (model unreachable, diff too large) fails closed: the gate never passes by accident.
 """
 import base64
+import codecs
 import errno
 import http.client
 import json
@@ -154,7 +155,43 @@ def changed_files(diff):
     files = set(re.findall(r"^(?:\+\+\+ b|--- a)/(.+)$", diff, re.M))
     for a, b in re.findall(r"^diff --git a/(\S+) b/(\S+)$", diff, re.M):
         files |= {a, b}
+    # A deletion stub has only the Git header for the path, including spaces or Git quoting.
+    files.update(re.findall(r"^diff --git a/(.+) b/\1$", diff, re.M))
+    for path in re.findall(r'^diff --git "a/(.+)" "b/\1"$', diff, re.M):
+        files.add(os.fsdecode(codecs.escape_decode(path.encode())[0]))
     return files
+
+
+def stub_deletions(diff):
+    """Keep the path, mode and blob ID of each whole-file deletion."""
+    sections = re.split(r"(?=^diff --git )", diff, flags=re.M)
+    for i, section in enumerate(sections):
+        header, _, body = section.partition("\n")
+        if not header.startswith("diff --git ") or not body.startswith("deleted file mode "):
+            continue
+        mode, _, rest = body.partition("\n")
+        index, _, patch = rest.partition("\n")
+        metadata = f"{header}\n{mode}\n"
+        if index.startswith("index "):
+            metadata += index + "\n"
+        else:
+            patch = rest
+        if patch.startswith(("Binary files ", "GIT binary patch")):
+            if re.search(r"^\+", patch, re.M):
+                continue
+            summary = "binary contents omitted"
+        else:
+            # Start at the first hunk so --- a/path is excluded even when removed text starts with ---.
+            preamble, sep, rest_hunk = patch.partition("\n@@ ")
+            hunks = rest_hunk.partition("\n")[2]
+            if re.search(r"^\+", hunks, re.M) or re.search(
+                r"^\+(?!\+\+ /dev/null$)" if sep else r"^\+", preamble, re.M
+            ):
+                continue
+            removed = sum(1 for _ in re.finditer(r"^-", hunks, re.M))
+            summary = f"{removed} lines removed, contents omitted"
+        sections[i] = f"{metadata}[deleted file: {summary}]\n"
+    return "".join(sections)
 
 
 REF = re.compile(r"(?i)\b(?:close[sd]?|fix(?:e[sd])?|resolve[sd]?|refs?):?\s+(?:([\w.-]+/[\w.-]+))?#(\d+)\b")
@@ -835,7 +872,7 @@ def main():
     signal.alarm(max(1, int(MODEL_DEADLINE - (time.monotonic() - STARTED))))
     try:
         try:
-            diff = api("GET", f"/pulls/{n}.diff", raw=True)
+            diff = stub_deletions(api("GET", f"/pulls/{n}.diff", raw=True))
             comments = list(pages(f"/issues/{n}/comments"))
             marker = next((c for c in comments if c["user"]["login"] == BOT and MARKER in c["body"]), None)
             prior = []

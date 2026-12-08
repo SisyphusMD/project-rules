@@ -3,7 +3,8 @@
 
 Usage: diff-size.py <base-sha> <head-sha>
 Env: GITHUB_EVENT_PATH (or PR_BODY), optional DIFF_LIMIT (default 400).
-Counts added plus deleted lines from `git diff --numstat base...head`; binary files count 0.
+Whole-file deletions count as one summary line each. Other changes count added plus deleted lines
+from `git diff --numstat base...head`; other binary changes count 0.
 Test paths match tests-with-code.py. `Large diff: <reason>` in the PR description lets a PR
 through; the AI review judges the reason.
 """
@@ -65,14 +66,20 @@ def changed_lines(base, head):
             ["git", "checkout-index", "-z", "--stdin"], cwd=worktree, env=env,
             input=attributes, check=True,
         )
+        diff = ["git", "-c", "core.attributesFile=/dev/null", "diff",
+                "--no-textconv", "--no-ext-diff", "-M", "-z"]
+        revisions = f"{base}...{head}"
+        # Ask Git for deletion status so a kept file with only removed lines still counts in full.
+        deleted_files = subprocess.check_output(
+            [*diff, "--name-only", "--diff-filter=D", revisions], cwd=worktree, env=env,
+        )
         out = subprocess.check_output(
-            ["git", "-c", "core.attributesFile=/dev/null", "diff", "--no-textconv", "--no-ext-diff", "--numstat", "-M", "-z",
-             f"{base}...{head}"],
-            cwd=worktree, env=env, text=True,
+            [*diff, "--numstat", "--diff-filter=d", revisions], cwd=worktree, env=env,
         )
     # -z: "added\tdeleted\tpath\0", or for a rename "added\tdeleted\t\0old\0new\0".
-    fields = out.split("\0")
-    total, i = 0, 0
+    fields = os.fsdecode(out).split("\0")
+    total = sum(counted(path) for path in os.fsdecode(deleted_files).split("\0") if path)
+    i = 0
     while i < len(fields) and fields[i]:
         added, deleted, path = fields[i].split("\t", 2)
         if path:
