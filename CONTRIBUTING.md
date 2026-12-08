@@ -31,6 +31,12 @@ Every repo runs the gate from this `main`, so a branch pull request with a faili
 merges (#132); an AGit or fork pull request skips all six, so it goes through
 the maintainer flow above.
 
+The `Tests` workflow also runs on pushes to `gitea-mq/**`, where the merge queue requires its four
+jobs under `(push)` (the `Owners` and `CI` checks are pull-request-only and not required there).
+Renovate does not merge its own pull requests here: it puts the `merge-queue` label on its patch,
+minor and digest updates, except the held shellcheck and gitleaks pins, and the queue merges each
+once every check and the AI review pass.
+
 ## Releases
 
 Consumers pin a tag (`STANDARD.lock`, `release-pins.env`), so a release is a tag on `main`. In the
