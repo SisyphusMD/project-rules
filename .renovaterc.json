@@ -14,9 +14,10 @@
   },
   "packageRules": [
     {
-      "description": "Automerge patch, minor and digest updates once CI is green. Nothing here reaches a user until it is vendored into a consumer and passes that consumer's release path, so a green run is a stronger signal here than in a consumer.",
+      "description": "Queue patch, minor and digest updates for the merge queue, which merges each once CI is green on the merge branch. Nothing here reaches a user until it is vendored into a consumer and passes that consumer's release path, so a green run is a stronger signal here than in a consumer. The two pins below are held for a person, so they never get the label.",
       "matchUpdateTypes": ["patch", "minor", "digest"],
-      "automerge": true
+      "excludeDepNames": ["koalaman/shellcheck", "gitleaks/gitleaks"],
+      "addLabels": ["merge-queue"]
     },
     {
       "description": "The shellcheck image is the one pin in a code file (shared/packaging/shellcheck-all.sh), so its PR needs the tests-with-code escape hatch. The job that runs the new image (Tests / Shell scripts) is not a required check, so a person merges it after reading that job.",

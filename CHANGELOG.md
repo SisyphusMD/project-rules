@@ -7,6 +7,7 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 ## [Unreleased]
 
 - `Tests with code` counts Swift tests: a Swift package's `Tests/` directory, and a `*Tests.swift` or `*Test.swift` file as an Xcode test target keeps them. Directory and file names still match exactly, case included, so `Testing/` or `TestKit/` stay code. An iOS change shipping its tests was reported as "Code changed without tests", with the test files listed as code (#207).
+- Ready for the gitea-mq merge queue: `tests.yml` also runs on pushes to `gitea-mq/**`, where the queue requires its jobs under `(push)`, and Renovate labels its patch, minor and digest updates `merge-queue` instead of merging them itself, leaving the held shellcheck and gitleaks pins unlabelled (#209).
 
 ## [0.3.2] - 2026-12-07
 

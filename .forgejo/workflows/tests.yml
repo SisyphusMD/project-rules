@@ -2,7 +2,9 @@ name: Tests
 
 on:
   push:
-    branches: [main]
+    # gitea-mq/**: the merge queue tests each PR merged onto main on gitea-mq/<n> and requires these
+    # jobs there under the push event. Their `if:` already passes for any event but a pull request.
+    branches: [main, "gitea-mq/**"]
     tags: ["v*.*.*"]
   pull_request:
     branches: [main]
