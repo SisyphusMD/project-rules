@@ -57,12 +57,16 @@ class DiffSizeTest(unittest.TestCase):
         head = self.commit()
         self.assertEqual(diff_size.changed_lines(self.base, head), 10)
 
-    def test_counts_deleted_lines(self):
-        self.write("app/main.py", self.lines(30))
+    def test_large_whole_file_deletions_count_one_line_each(self):
+        self.write("app/retired patch.py", self.lines(20_000))
+        self.write("tests/test_retired.py", self.lines(500))
+        self.write("package-lock.json", self.lines(500))
         self.base = self.commit()
-        os.remove(pathlib.Path(self.repo, "app/main.py"))
+        git(self.repo, "rm", "app/retired patch.py", "tests/test_retired.py", "package-lock.json")
+        self.write("README", "x\nsmall edit\n")
         head = self.commit()
-        self.assertEqual(diff_size.changed_lines(self.base, head), 30)
+        self.run_main(head)
+        self.assertEqual(diff_size.changed_lines(self.base, head), 2)
 
     def test_pure_rename_counts_nothing_but_rename_into_tests_counts(self):
         self.write("app/main.py", self.lines(50))
@@ -80,6 +84,13 @@ class DiffSizeTest(unittest.TestCase):
         pathlib.Path(self.repo, "logo.png").write_bytes(bytes(range(256)) * 10)
         head = self.commit()
         self.assertEqual(diff_size.changed_lines(self.base, head), 0)
+
+    def test_empty_and_binary_deletions_still_count_as_stubs(self):
+        self.write("empty", "")
+        pathlib.Path(self.repo, "logo.png").write_bytes(bytes(range(256)))
+        self.base = self.commit()
+        git(self.repo, "rm", "empty", "logo.png")
+        self.assertEqual(diff_size.changed_lines(self.base, self.commit()), 2)
 
     def test_attributes_added_by_the_change_do_not_hide_its_lines(self):
         self.write(".gitattributes", "large.py -diff\n")
@@ -114,6 +125,14 @@ class DiffSizeTest(unittest.TestCase):
             self.run_main(head)
         self.assertIn("401 changed lines", str(e.exception.code))
 
+    def test_removing_most_lines_from_a_kept_file_still_fails(self):
+        self.write("app/main.py", self.lines(402))
+        self.base = self.commit()
+        self.write("app/main.py", self.lines(1))
+        head = self.commit()
+        with self.assertRaisesRegex(SystemExit, "401 changed lines"):
+            self.run_main(head)
+
     def test_over_limit_passes_with_reason(self):
         self.write("app/main.py", self.lines(401))
         head = self.commit()
@@ -124,6 +143,28 @@ class DiffSizeTest(unittest.TestCase):
         head = self.commit()
         with self.assertRaises(SystemExit):
             self.run_main(head, body="Large diff:\n")
+
+    def test_symlink_replaced_by_oversized_regular_file_fails(self):
+        path = pathlib.Path(self.repo, "app/target.py")
+        path.parent.mkdir(parents=True, exist_ok=True)
+        os.symlink("other.py", path)
+        self.base = self.commit()
+        os.unlink(path)
+        self.write("app/target.py", self.lines(401))
+        head = self.commit()
+        self.assertEqual(diff_size.changed_lines(self.base, head), 402)
+        with self.assertRaisesRegex(SystemExit, "402 changed lines"):
+            self.run_main(head)
+
+    def test_heavy_rewrite_rename_counts_new_file_in_full(self):
+        self.write("app/old.py", self.lines(401))
+        self.base = self.commit()
+        git(self.repo, "rm", "app/old.py")
+        self.write("app/new.py", "".join(f"rewritten {i}\n" for i in range(401)))
+        head = self.commit()
+        self.assertEqual(diff_size.changed_lines(self.base, head), 402)
+        with self.assertRaisesRegex(SystemExit, "402 changed lines"):
+            self.run_main(head)
 
 
 if __name__ == "__main__":

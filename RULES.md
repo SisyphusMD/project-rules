@@ -42,9 +42,11 @@ and nowhere else. How code, tests and docs are written is in [conventions/][conv
    touch the same file. A list of audit findings is not one PR.
 8. **The smallest correct diff.** Keep added and deleted lines both small: no unrelated
    cleanup, renaming, reformatting, new abstractions or drive-by refactors. Follow the repo's
-   existing patterns over personal style. A PR over 400 changed lines, not counting tests
-   and lockfiles, fails `Diff size` unless its description says `Large diff: <reason>`
-   (generated code, for one), which the AI review judges.
+   existing patterns over personal style. A PR over 400 changed lines, excluding tests
+   and lockfiles and counting each whole-file deletion as one line, fails `Diff size` unless
+   its description says `Large diff: <reason>` (generated code, for one), which the AI review
+   judges. The AI review's own diff limit also counts the deletion summary in place of the
+   file's contents.
 9. **Describe the actual change.** Lead with the trigger, what went wrong and what happens
    now; say what the new test rejects, not how many tests passed. No stock intros, summaries
    or claims like "improves reliability" without the specific behaviour. **No AI attribution**:
