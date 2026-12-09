@@ -186,7 +186,7 @@ Generated nightly from the primary Forgejo; do not edit. `json/` holds the full 
 | 180 | issue | open | [PRs racing to merge rerun every check, the AI review included, each time main moves](items/0180-prs-racing-to-merge-rerun-every-check-the-ai-review-included.md) |
 | 181 | issue | closed | [ai-review and issue-archive infinite loop and OOM on issues with 50+ comments](items/0181-ai-review-and-issue-archive-infinite-loop-and-oom-on-issues-.md) |
 | 182 | pull | closed | [fix(ai-review): stop paginating when Forgejo returns unpaginated comments](items/0182-fix-ai-review-stop-paginating-when-forgejo-returns-unpaginat.md) |
-| 183 | issue | open | [CI: a cancelled run posts failure statuses that overwrite the newer green run](items/0183-ci-a-cancelled-run-posts-failure-statuses-that-overwrite-the.md) |
+| 183 | issue | closed | [CI: a cancelled run posts failure statuses that overwrite the newer green run](items/0183-ci-a-cancelled-run-posts-failure-statuses-that-overwrite-the.md) |
 | 184 | issue | open | [Templates: add a machine-checkable acceptance-check line to issue and index templates](items/0184-templates-add-a-machine-checkable-acceptance-check-line-to-i.md) |
 | 185 | issue | closed | [Owners check skips the casa owner](items/0185-owners-check-skips-the-casa-owner.md) |
 | 186 | pull | closed | [fix(owners): check the casa owner](items/0186-fix-owners-check-the-casa-owner.md) |
@@ -196,10 +196,27 @@ Generated nightly from the primary Forgejo; do not edit. `json/` holds the full 
 | 190 | issue | closed | [releasing.md tells a queued repo to update the release PR, which breaks its qualification](items/0190-releasing-md-tells-a-queued-repo-to-update-the-release-pr-wh.md) |
 | 191 | pull | closed | [docs(releasing): never update a release PR's branch, queued or not](items/0191-docs-releasing-never-update-a-release-pr-s-branch-queued-or-.md) |
 | 192 | issue | closed | [releasing.md: a release merged behind another PR cannot be tagged, and the doc gives no way back](items/0192-releasing-md-a-release-merged-behind-another-pr-cannot-be-ta.md) |
-| 193 | issue | open | [Release: block the queue from merging a release PR whose merge tree is not the qualified candidate](items/0193-release-block-the-queue-from-merging-a-release-pr-whose-merg.md) |
+| 193 | issue | closed | [Release: block the queue from merging a release PR whose merge tree is not the qualified candidate](items/0193-release-block-the-queue-from-merging-a-release-pr-whose-merg.md) |
 | 194 | pull | closed | [docs(releasing): say how to recover a queued release PR that another PR overtook](items/0194-docs-releasing-say-how-to-recover-a-queued-release-pr-that-a.md) |
 | 195 | issue | open | [push-tag.sh passes the release token on the command line (argv and git -c)](items/0195-push-tag-sh-passes-the-release-token-on-the-command-line-arg.md) |
 | 196 | issue | closed | [gate-lint gitleaks download is x64-only, so the shared gates fail on arm64 runners](items/0196-gate-lint-gitleaks-download-is-x64-only-so-the-shared-gates-.md) |
 | 197 | pull | closed | [fix(gate-lint): pick the gitleaks tarball by architecture (Go amd64 crashes under qemu on arm64 runners)](items/0197-fix-gate-lint-pick-the-gitleaks-tarball-by-architecture-go-a.md) |
 | 198 | issue | closed | [archive.yml: pick the runner with LIGHT_RUNNER like the other shared jobs](items/0198-archive-yml-pick-the-runner-with-light-runner-like-the-other.md) |
 | 199 | pull | closed | [ci(archive): pick the runner with LIGHT_RUNNER like the other shared jobs](items/0199-ci-archive-pick-the-runner-with-light-runner-like-the-other-.md) |
+| 200 | issue | closed | [docs(adopting): say how Renovate updates merge once a repo joins the queue](items/0200-docs-adopting-say-how-renovate-updates-merge-once-a-repo-joi.md) |
+| 201 | pull | closed | [docs(adopting): queue Renovate updates by label once a repo joins the merge queue](items/0201-docs-adopting-queue-renovate-updates-by-label-once-a-repo-jo.md) |
+| 202 | pull | closed | [fix(ci): queue a PR's CI runs instead of cancelling them](items/0202-fix-ci-queue-a-pr-s-ci-runs-instead-of-cancelling-them.md) |
+| 203 | issue | closed | [ShellCheck 0.12.0 SC2337 fails vendored scripts on macOS; Linux gate pins 0.11.0](items/0203-shellcheck-0-12-0-sc2337-fails-vendored-scripts-on-macos-lin.md) |
+| 204 | pull | closed | [fix(shell): read grep -q input from here-strings, pin ShellCheck 0.12.0](items/0204-fix-shell-read-grep-q-input-from-here-strings-pin-shellcheck.md) |
+| 205 | issue | closed | [Release v0.3.2: SC2337 fixes and ShellCheck 0.12.0 pin for the consumers](items/0205-release-v0-3-2-sc2337-fixes-and-shellcheck-0-12-0-pin-for-th.md) |
+| 206 | pull | closed | [chore(release): prepare v0.3.2](items/0206-chore-release-prepare-v0-3-2.md) |
+| 207 | issue | closed | [Tests with code: Swift tests (Tests/…/*Tests.swift) are counted as code](items/0207-tests-with-code-swift-tests-tests-tests-swift-are-counted-as.md) |
+| 208 | pull | closed | [Tests with code: count Swift tests](items/0208-tests-with-code-count-swift-tests.md) |
+| 209 | issue | closed | [Run the PR checks on merge-queue branches](items/0209-run-the-pr-checks-on-merge-queue-branches.md) |
+| 210 | pull | closed | [ci: run tests on gitea-mq merge branches and queue Renovate updates](items/0210-ci-run-tests-on-gitea-mq-merge-branches-and-queue-renovate-u.md) |
+| 211 | issue | open | [adopting.md: the merge-queue label goes only on in-repo heads](items/0211-adopting-md-the-merge-queue-label-goes-only-on-in-repo-heads.md) |
+| 212 | issue | closed | [AI review and Diff size: count a whole-file deletion as a stub, not its contents](items/0212-ai-review-and-diff-size-count-a-whole-file-deletion-as-a-stu.md) |
+| 213 | pull | closed | [feat(review): count whole-file deletions as a stub in the size limits](items/0213-feat-review-count-whole-file-deletions-as-a-stub-in-the-size.md) |
+| 214 | issue | closed | [Merge through the merge queue](items/0214-merge-through-the-merge-queue.md) |
+| 215 | pull | closed | [docs: say pull requests merge through the merge queue](items/0215-docs-say-pull-requests-merge-through-the-merge-queue.md) |
+| 216 | issue | open | [Renovate held-ShellCheck rule: say label merge-queue, not merge](items/0216-renovate-held-shellcheck-rule-say-label-merge-queue-not-merg.md) |

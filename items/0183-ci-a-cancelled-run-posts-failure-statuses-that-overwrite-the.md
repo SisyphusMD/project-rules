@@ -1,6 +1,6 @@
 # #183 CI: a cancelled run posts failure statuses that overwrite the newer green run
 
-- Kind: issue, state: open, by cody, created 2026-12-04T11:59:10-08:00
+- Kind: issue, state: closed, by cody, created 2026-12-04T11:59:10-08:00
 - Labels: type:bug; milestone: none
 
 Seen 2026-12-04 on bryantserver/k8s PR #3293 (head ec4f44fff357). Cody asked for it to be tracked.
@@ -32,3 +32,15 @@ Correction to my comment above: "Renovate rebases whenever main moves" was a gue
 - ci.yml cancelled 75, and its cancelled statuses landed on the new head after 77's successes.
 
 So this case was a label plus a push one second apart. A new Renovate PR carries the label in its create call (one event), so how often this recurs is unknown. Fixing it still matters, because any PR updated twice in quick succession hits it.
+
+## cody, 2026-12-07T11:42:21-08:00
+
+Status: fix in PR #202 (queue CI runs instead of cancelling them), head a450bbc. CI is green and the AI review found nothing. The PR is not merged; the merge-queue orchestrator (cody/agents#720) holds it for the re-copy window.
+
+Cause: a cancelled job's runner keeps reporting. On each report Forgejo re-posts "Has been cancelled" to the run's fixed payload head, the same head the newer run reports on. The only duplicate check is against the latest status for that context. So the two runs alternate every second, and whichever reports last owns the context. Source references are in the PR.
+
+Proof on cody/mq-spike:
+- Before the fix, cancelled run 120 posted after run 121's Lint success.
+- After the fix, runs 122-127 were all queued and none was cancelled. The last word for every context is the newest run on each head.
+
+Correction to the gitea-mq#24 note: run 75 did not start on the old head. Its payload already held 6851b18.

@@ -5373,7 +5373,7 @@
  {
   "assignees": [],
   "body": "Seen 2026-12-04 on bryantserver/k8s PR #3293 (head ec4f44fff357). Cody asked for it to be tracked.\n\nWhat happened: two PR-body edits a minute apart. ci.yml's `concurrency: cancel-in-progress: true` (group `ci-pull_request_target-<PR>`) cancelled the first run (64869). The second run (64871) finished `success`, but the cancelled run's jobs posted `failure` for the same contexts (`CI / Diff size`, `Lint`, `Secrets`, `Copies match`, `Tests with code`, `shared-gate`, `shared-lint`) after it. The commit's combined state read `failure` while the newest run was green. The job logs of the cancelled run end in `context canceled` during checkout, not a check failure. A third edit (one fresh run, no overlap) turned the PR green.\n\nImpact: a PR edited twice in quick succession looks red. The babysitter, the merge skill and people read the commit status, so it blocks or misleads merges. It also invites \"re-run until green\".\n\nFix options to weigh:\n- Make a cancelled job not post a terminal status for the shared contexts (or post nothing), so only a run that finishes reports.\n- Or drop cancel-in-progress for `edited` events and let both runs finish (the later one posts last).\n- Add a regression check on a throwaway repo: two quick edits must end with the newer run's status.",
-  "closed_at": null,
+  "closed_at": "2026-12-07T13:49:38-08:00",
   "comments": [
    {
     "body": "Seen again 2026-12-06 on bryantserver/gitea-mq#24, a Renovate digest PR. With the merge queue, this bug now stalls unattended merges.\n\nRenovate rebased the PR (head a64332d, then 6851b18) and labelled it `merge-queue`. ci.yml's cancel-in-progress cancelled run 75. Its jobs then kept posting `failure` (\"Has been cancelled\") on the new head, interleaved with run 77's `success` for the same contexts, and a cancelled status was the last word for every `pull_request_target` CI context. Statuses 101 and 106 are run 77 success; 102 and 111 are run 75 failure, on Lint alone.\n\nThe queue correctly would not merge a red PR. It sat in `mq/waiting` for over two hours with nobody told. A PR-body edit (one fresh run) is the workaround and is running now.\n\nWhy it matters more now: on a queued repo, Renovate rebases its PRs whenever main moves, so its labelled updates will hit this race often. That undoes the point of cody/agents#769 (unattended patch and digest merges). This should be fixed before the queue rolls out to more repos (cody/agents#720).",
@@ -5388,6 +5388,13 @@
     "id": 77028,
     "updated_at": "2026-12-07T01:18:05-08:00",
     "user": "cody"
+   },
+   {
+    "body": "Status: fix in PR #202 (queue CI runs instead of cancelling them), head a450bbc. CI is green and the AI review found nothing. The PR is not merged; the merge-queue orchestrator (cody/agents#720) holds it for the re-copy window.\n\nCause: a cancelled job's runner keeps reporting. On each report Forgejo re-posts \"Has been cancelled\" to the run's fixed payload head, the same head the newer run reports on. The only duplicate check is against the latest status for that context. So the two runs alternate every second, and whichever reports last owns the context. Source references are in the PR.\n\nProof on cody/mq-spike:\n- Before the fix, cancelled run 120 posted after run 121's Lint success.\n- After the fix, runs 122-127 were all queued and none was cancelled. The last word for every context is the newest run on each head.\n\nCorrection to the gitea-mq#24 note: run 75 did not start on the old head. Its payload already held 6851b18.",
+    "created_at": "2026-12-07T11:42:21-08:00",
+    "id": 78534,
+    "updated_at": "2026-12-07T11:42:21-08:00",
+    "user": "cody"
    }
   ],
   "created_at": "2026-12-04T11:59:10-08:00",
@@ -5397,7 +5404,7 @@
   ],
   "milestone": null,
   "number": 183,
-  "state": "open",
+  "state": "closed",
   "title": "CI: a cancelled run posts failure statuses that overwrite the newer green run",
   "user": "cody"
  },
@@ -5628,8 +5635,16 @@
  {
   "assignees": [],
   "body": "Idea from the review of bryantserver/gitea-mq#20. On a queued repo, a release PR that another PR overtook is still merged, and Publish Release then refuses to tag it (the manual rule is in docs/releasing.md). A required job on `gitea-mq/**` pushes could fail when the merge branch belongs to a `release/*` PR and its tree differs from the commit that carries `Release / Qualified candidate`, so the queue ejects it instead. Caveat: it would be required on every merge branch, so it must pass trivially for non-release heads, or a bug there stalls every queue.",
-  "closed_at": null,
-  "comments": [],
+  "closed_at": "2026-12-07T13:50:51-08:00",
+  "comments": [
+   {
+    "body": "Technical call: Not building the release-tree check; close as won't do. Why: The failure it targets already fails safe: Publish Release refuses to tag an overtaken release PR, and docs/releasing.md says to queue a release PR only when nothing else is queued, with a recovery for the overtaken case (#194). A new job required on every gitea-mq merge branch in every queued repo would put a stall risk on every queue to save a rare manual recovery.\n\nDecided by: Claude, 2026-12-07.",
+    "created_at": "2026-12-07T13:50:50-08:00",
+    "id": 79180,
+    "updated_at": "2026-12-07T13:50:50-08:00",
+    "user": "cody"
+   }
+  ],
   "created_at": "2026-12-06T16:44:03-08:00",
   "kind": "issue",
   "labels": [
@@ -5637,7 +5652,7 @@
   ],
   "milestone": null,
   "number": 193,
-  "state": "open",
+  "state": "closed",
   "title": "Release: block the queue from merging a release PR whose merge tree is not the qualified candidate",
   "user": "cody"
  },
@@ -5775,6 +5790,383 @@
   "reviews": [],
   "state": "closed",
   "title": "ci(archive): pick the runner with LIGHT_RUNNER like the other shared jobs",
+  "user": "cody"
+ },
+ {
+  "assignees": [],
+  "body": "docs/adopting.md step 1 tells a joining repo to stop Renovate's own `automerge`, but says nothing about how Renovate updates then reach `main`. Left as is, every Renovate PR on a queued repo waits for someone to add the `merge-queue` label by hand.\n\nThe house answer (decided on cody/agents#769, proven on bryantserver/gitea-mq#24): Renovate adds the label itself through `addLabels` on the update types the repo used to automerge, and the queue trusts the Renovate account as a labeller.\n\nPlan: in step 1, replace \"no automerge\" with that replacement, and add to step 2 that the queue's maintainer adds the Renovate account to the queue's trusted labellers. Keep it generic (no host or account names beyond what the doc already uses).",
+  "closed_at": "2026-12-07T07:36:23-08:00",
+  "comments": [],
+  "created_at": "2026-12-07T07:06:45-08:00",
+  "kind": "issue",
+  "labels": [
+   "type:chore"
+  ],
+  "milestone": null,
+  "number": 200,
+  "state": "closed",
+  "title": "docs(adopting): say how Renovate updates merge once a repo joins the queue",
+  "user": "cody"
+ },
+ {
+  "assignees": [],
+  "base": "main",
+  "body": "Closes #200\n\nOnce a repo joins the merge queue, Renovate can no longer merge its own updates. adopting.md now says what replaces that. In step 3, Renovate's `automerge` gives way to an `addLabels: [\"merge-queue\"]` rule, scoped to the same update types and exclusions so a held dependency is never queued. In step 2, the queue's maintainer adds the Renovate account to the trusted labellers. Rule 18 and the merge-queue intro now say that a trusted Renovate account can add the label too.\n\nStep 3 also notes that a labelled Renovate update can overtake a waiting release PR, linking to releasing.md, so prepare a release only when no labelled update is open.\n\nNo tests: documentation and rule prose only. Locally, test_rules_links, test_ai_review_context and test_ai_review_route pass; test_no_instance_hosts needs pytest, which this machine lacks, so CI runs it.\n",
+  "closed_at": "2026-12-07T07:36:23-08:00",
+  "comments": [
+   {
+    "body": "<!-- ai-review -->\n**AI review** of `b5d7f5416e`: Clean, focused documentation change that explains how Renovate updates merge via the merge queue label, closing #200. The diff is minimal, links are valid, and the content is consistent across RULES.md, adopting.md, and the changelog.\n\nNo findings.\n\nDisagree? Reply on this PR with your reasoning; the reviewer re-reads every reply.\n<!-- ai-review-state W10= -->",
+    "created_at": "2026-12-07T07:26:19-08:00",
+    "id": 77616,
+    "updated_at": "2026-12-07T07:26:19-08:00",
+    "user": "forgejo-actions"
+   }
+  ],
+  "created_at": "2026-12-07T07:25:21-08:00",
+  "head": "refs/pull/201/head",
+  "kind": "pull",
+  "labels": [],
+  "merge_commit_sha": "e5e2f7be562bfd1b3ba969f38cb4a0bf7661a94f",
+  "merged": true,
+  "milestone": null,
+  "number": 201,
+  "reviews": [],
+  "state": "closed",
+  "title": "docs(adopting): queue Renovate updates by label once a repo joins the merge queue",
+  "user": "cody"
+ },
+ {
+  "assignees": [],
+  "base": "main",
+  "body": "Closes #183\n\n## Root cause (Forgejo 17.0.2)\n\n- A `pull_request_target` job's status goes to `payload.PullRequest.Head.Sha` of the run's stored event payload (`services/actions/commit_status.go:71-80`). That sha is fixed when the run is created: it is the head branch tip when the notifier builds the payload (`services/convert/pull.go:221-229`). Edited and label events do not pin it (`services/actions/notifier.go:88-98`), so on bryantserver/gitea-mq#24 the label event read the tip after Renovate's push. Run 75 posted every status on 6851b18 from its first \"Waiting to run\". It was not posting to a moving head.\n- A cancelled job posts `failure` \"Has been cancelled\" at cancellation (`services/actions/run.go:128-147`, `commit_status.go:95-96,159`). It then posts the same failure again on every later `UpdateTask` from its runner: `UpdateTaskByState` returns a finished task unchanged (`services/actions/task.go:332-335`), but the handler still calls `CreateCommitStatus` (`routers/api/actions/runner/runner.go:317-320`).\n- The duplicate check compares only against the latest status for that context (`commit_status.go:115-126`). Once the newer run has posted anything, each report from the old runner writes a fresh failure. The newer run's own reports write back, so the two runs alternate every second. Whichever reports last owns the context.\n\n## Change\n\n`cancel-in-progress: false`, same per-PR group. Forgejo turns that into `QueueBehind` (`services/actions/workflows.go:292-299`): a run waits until every older run in the group has finished, oldest first (`models/actions/task.go:265-300`). The queue is on by default (`CONCURRENCY_GROUP_QUEUE_ENABLED`, `modules/setting/actions.go:38`), and the house config does not override it. Nothing is cancelled, so nothing posts \"Has been cancelled\", and the newest run finishes last.\n\nRejected:\n- Adding the head sha to the group does not fix the case in this issue. Two edits on one head share a group and still cancel.\n- Dropping `edited` loses the issue-link re-check.\n- Removing `cancel-in-progress` falls into Forgejo's legacy branch, which still cancels on synchronize and runs edits in parallel.\n\nCost: a superseded run finishes instead of stopping. These jobs take seconds.\n\n`ai-review.yml` already uses `false` with a group, so it was never exposed. `tests.yml` and `owners.yml` cancel, but on `pull_request` / `pull_request_target` without `edited`, so their overlaps are almost always across different heads.\n\n## Proof on cody/mq-spike\n\nThe runs used a throwaway side base branch carrying this caller with `branches:` widened. `main` and its protection were untouched.\n\n- Before, with `cancel-in-progress: true` (PR 36):\n  - Two edits, then a push: runs 117, 118 and 119. The Lint context alternated between cancelled run 117 and running run 118 once a second (status ids 44-87).\n  - Two more edits 1.5 s apart on the head: runs 120 and 121. Run 121 posted Lint success (ids 95, 98), then cancelled run 120 posted failure after it (id 99). The last word on Lint is the cancelled run.\n- After, with `cancel-in-progress: false` (PR 37):\n  - Opened, two edits, then a push: runs 122-124 on 6f830f1 and 125 on 1531895.\n  - Two more edits 1.5 s apart: runs 126 and 127.\n  - No run was cancelled and no \"Has been cancelled\" was posted (0, against 20 and 34 before). The last word for every context is the newest run on that head: 124 and 127.\n\n`Copies match` failed on the canary only because its caller differs from canonical, as expected.\n\n## Known limits\n\n- While a newer run is queued, the older run's results replace the newer run's \"Waiting to run\" until the newer run starts. A same-head PR can briefly show the older description's verdict, typically for seconds. The AI review caller already behaves this way.\n- If an older run's job is never picked up (for example, a retired runner label), newer runs for that PR wait behind it. Cancel the stuck run by hand. The house abandoned-job timeout is 720h.\n\n## Tests\n\n`tests/test_shared_workflows.py` asserts `cancel-in-progress` is false and pins the per-PR group without a sha. It fails against main's `ci.yml` and passes with this one (`pytest tests/test_shared_workflows.py`: 27 passed).\n\n## Rollout\n\nEvery repo re-copies `ci.yml` (`Copies match`). The merge-queue orchestrator holds the merge for a window with the bench orchestrator.\n",
+  "closed_at": "2026-12-07T13:49:38-08:00",
+  "comments": [
+   {
+    "body": "<!-- ai-review -->\n**AI review** of `a450bbc44a`: Clean, well-analyzed fix: `cancel-in-progress: false` prevents Forgejo from re-posting cancelled-run failure statuses that overwrite the newer green run's statuses (#183). The test pins both the flag and the group format, the CHANGELOG is updated, and the diff is minimal and focused.\n\nNo findings.\n\nDisagree? Reply on this PR with your reasoning; the reviewer re-reads every reply.\n<!-- ai-review-state W10= -->",
+    "created_at": "2026-12-07T11:42:01-08:00",
+    "id": 78530,
+    "updated_at": "2026-12-07T11:42:01-08:00",
+    "user": "forgejo-actions"
+   }
+  ],
+  "created_at": "2026-12-07T11:40:32-08:00",
+  "head": "refs/pull/202/head",
+  "kind": "pull",
+  "labels": [],
+  "merge_commit_sha": "15f87b128dccdbedb031e6d1ff33e20e973327d2",
+  "merged": true,
+  "milestone": null,
+  "number": 202,
+  "reviews": [],
+  "state": "closed",
+  "title": "fix(ci): queue a PR's CI runs instead of cancelling them",
+  "user": "cody"
+ },
+ {
+  "assignees": [],
+  "body": "ShellCheck 0.12.0 adds SC2337: under `pipefail`, `cmd | grep -q ...` can report failure when grep exits early and the upstream command dies of SIGPIPE. The macOS jobs in the consumers install the latest ShellCheck from Homebrew and now fail on 10 vendored lines in `shared/packaging` (`build-bottles.sh`, `check-rc-install-matrix.sh`, `prune-rcs.sh`, `publish-registry.sh`, `wait-for-release.sh`) and on 5 lines in this repo's own `tests/*.sh`.\n\nThe Linux gate (`shared/packaging/shellcheck-all.sh`) pins ShellCheck 0.11.0, which does not have the check, so the two sides disagree and the drift went unnoticed.\n\nPlan:\n- Fix every flagged line with a here-string or process substitution instead of a pipe into `grep -q`, without disabling the check.\n- Bump the pin in `shellcheck-all.sh` to 0.12.0 so the Linux gate enforces the same check the macOS runners get.\n- Revendor into each consumer afterwards.",
+  "closed_at": "2026-12-07T16:12:20-08:00",
+  "comments": [],
+  "created_at": "2026-12-07T14:22:07-08:00",
+  "kind": "issue",
+  "labels": [
+   "type:bug"
+  ],
+  "milestone": null,
+  "number": 203,
+  "state": "closed",
+  "title": "ShellCheck 0.12.0 SC2337 fails vendored scripts on macOS; Linux gate pins 0.11.0",
+  "user": "cody"
+ },
+ {
+  "assignees": [],
+  "base": "main",
+  "body": "Closes #203\n\nShellCheck 0.12.0 reports SC2337 for `cmd | grep -q ...` under `pipefail`. The macOS jobs install the latest ShellCheck, so they failed on these lines, while the Linux gate pinned 0.11.0 and passed.\n\n- Every flagged line in the vendored `shared/packaging` scripts and this repo's shell tests now reads from a here-string or process substitution. The check stays on. In `check-rc-install-matrix.sh` the tag listing is captured and checked first, so a listing that fails part-way still stops the preflight.\n- `shellcheck-all.sh` pins 0.12.0 (digest checked against the registry), so the Linux gate fails on what macOS fails on. The macOS jobs install ShellCheck unpinned from Homebrew, so a newer release still reaches them first; the pin comment says so.\n- Verified: ShellCheck 0.12.0 over every tracked script is clean, the shell tests and the full pytest suite pass.\n\nThe consumers need a standard release after this merges to pick the fixed copies up.\n",
+  "closed_at": "2026-12-07T16:12:20-08:00",
+  "comments": [
+   {
+    "body": "<!-- ai-review -->\n**AI review** of `36767c0c3c`: Clean, focused fix: every `cmd | grep -q` pipe is replaced with a here-string or process substitution to satisfy ShellCheck 0.12.0's SC2337, the Linux gate pin is bumped to match macOS, and the one behavioral addition in check-rc-install-matrix.sh (checking git tag's exit status) is a necessary consequence of capturing the output to eliminate the pipe. No correctness, security, or test-coverage issues found.\n\nNo findings.\n\nDisagree? Reply on this PR with your reasoning; the reviewer re-reads every reply.\n<!-- ai-review-state W10= -->",
+    "created_at": "2026-12-07T15:30:35-08:00",
+    "id": 79814,
+    "updated_at": "2026-12-07T15:30:35-08:00",
+    "user": "forgejo-actions"
+   }
+  ],
+  "created_at": "2026-12-07T15:26:13-08:00",
+  "head": "refs/pull/204/head",
+  "kind": "pull",
+  "labels": [],
+  "merge_commit_sha": "1411f6d3208bc601985623cfd5f196631fd2a571",
+  "merged": true,
+  "milestone": null,
+  "number": 204,
+  "reviews": [],
+  "state": "closed",
+  "title": "fix(shell): read grep -q input from here-strings, pin ShellCheck 0.12.0",
+  "user": "cody"
+ },
+ {
+  "assignees": [],
+  "body": "Cut v0.3.2 so the consumers can revendor the fixed shared scripts and the ShellCheck 0.12.0 pin (merged in #204). Their macOS jobs fail on the old copies. The Unreleased entries also carry the CI queueing change, the Renovate queue-label docs, the archive runner variable and the gitleaks architecture fix.",
+  "closed_at": "2026-12-07T16:39:53-08:00",
+  "comments": [],
+  "created_at": "2026-12-07T16:14:29-08:00",
+  "kind": "issue",
+  "labels": [
+   "type:chore"
+  ],
+  "milestone": null,
+  "number": 205,
+  "state": "closed",
+  "title": "Release v0.3.2: SC2337 fixes and ShellCheck 0.12.0 pin for the consumers",
+  "user": "cody"
+ },
+ {
+  "assignees": [],
+  "base": "main",
+  "body": "Closes #205\n\nPromotes the Unreleased changelog entries to 0.3.2 and sets the same version in `pyproject.toml`. Tag `v0.3.2` once this merges so the consumers can revendor the ShellCheck 0.12.0 fixes from #204.\n",
+  "closed_at": "2026-12-07T16:39:53-08:00",
+  "comments": [
+   {
+    "body": "<!-- ai-review -->\n**AI review** of `6d8b259499`: Standard release-prep PR: moves Unreleased changelog entries under a 0.3.2 heading, updates link references, and bumps pyproject.toml to 0.3.2, exactly as CONTRIBUTING.md prescribes. The diff is minimal, focused, and correctly linked to #205.\n\nNo findings.\n\nDisagree? Reply on this PR with your reasoning; the reviewer re-reads every reply.\n<!-- ai-review-state W10= -->",
+    "created_at": "2026-12-07T16:18:52-08:00",
+    "id": 79979,
+    "updated_at": "2026-12-07T16:18:52-08:00",
+    "user": "forgejo-actions"
+   }
+  ],
+  "created_at": "2026-12-07T16:15:15-08:00",
+  "head": "refs/pull/206/head",
+  "kind": "pull",
+  "labels": [],
+  "merge_commit_sha": "755955464230e0aa5ffc72c8bbfe71a4400b64a8",
+  "merged": true,
+  "milestone": null,
+  "number": 206,
+  "reviews": [],
+  "state": "closed",
+  "title": "chore(release): prepare v0.3.2",
+  "user": "cody"
+ },
+ {
+  "assignees": [],
+  "body": "`Tests with code` does not recognise Swift tests. A Swift package keeps them under `Tests/<Target>Tests/` with a capital T, and the files are named `*Tests.swift`; `is_test` only matches lowercase `tests`, `test` and `__tests__` directories and `test_*`, `*_test.*`, `*.test.*` or `*.spec.*` names. So an iOS change that ships its tests is reported as \"Code changed without tests\", and the test files themselves are listed as code.\n\nSeen on bryantserver/progress#485 (iOS sign-in backoff fix, ten files with tests in ProgressKit/Tests/ProgressKitTests). Earlier progress iOS PRs passed only because they also touched web tests.\n\nFix: match test directory names case-insensitively, and treat `*Tests.swift` / `*Test.swift` as test files (the XCTest and Swift Testing convention, which also covers Xcode test targets such as `AppTests/`).",
+  "closed_at": "2026-12-07T21:12:28-08:00",
+  "comments": [
+   {
+    "body": "Claude (session \"Progress sync backoff fix\") has this; it blocks bryantserver/progress#485.",
+    "created_at": "2026-12-07T16:55:32-08:00",
+    "id": 80110,
+    "updated_at": "2026-12-07T16:55:32-08:00",
+    "user": "cody"
+   },
+   {
+    "body": "PR #208 is green with no AI review findings. Merging it was refused by the session permission classifier (it changes a gate every repo relies on), so it waits for Cody.",
+    "created_at": "2026-12-07T17:38:21-08:00",
+    "id": 80354,
+    "updated_at": "2026-12-07T17:38:21-08:00",
+    "user": "cody"
+   },
+   {
+    "body": "Fixed by #208, merged as 00c1aa1 and verified on main; branch deleted. Progress #485 is re-running its gate against it.",
+    "created_at": "2026-12-07T21:13:00-08:00",
+    "id": 81266,
+    "updated_at": "2026-12-07T21:13:00-08:00",
+    "user": "cody"
+   }
+  ],
+  "created_at": "2026-12-07T16:55:28-08:00",
+  "kind": "issue",
+  "labels": [
+   "status:in-progress",
+   "type:bug"
+  ],
+  "milestone": null,
+  "number": 207,
+  "state": "closed",
+  "title": "Tests with code: Swift tests (Tests/…/*Tests.swift) are counted as code",
+  "user": "cody"
+ },
+ {
+  "assignees": [],
+  "base": "main",
+  "body": "Closes #207\n\n`Tests with code` failed bryantserver/progress#485, an iOS fix that ships ten test changes, with \"Code changed without tests\" and its own test files listed as code. `is_test` knew only lowercase `tests/`, `test/` and `__tests__/` directories and `test_*`, `*_test.*`, `*.test.*` or `*.spec.*` names. A Swift package keeps its tests in `Tests/<Target>Tests/`, and XCTest and Swift Testing files are named `*Tests.swift`.\n\nNow a `Tests/` directory and a `*Test.swift` or `*Tests.swift` file are test paths. Names still match exactly, case included, so `Testing/`, `TestKit/` or `Test/` stay code.\n\nNew tests: a Swift package's `Tests/` directory, an Xcode `AppTests/ModelTests.swift` and a singular `ModelTest.swift` each satisfy the gate; all three fail on main (code reported without tests). `Testing/main.swift`, `TestKit/Kit.swift` and `Test/app.py` still need tests, which an any-case directory match would have let through.\n",
+  "closed_at": "2026-12-07T21:12:27-08:00",
+  "comments": [
+   {
+    "body": "<!-- ai-review -->\n**AI review** of `2f4981eafb`: Clean, well-scoped fix that adds Swift test recognition (Tests/ directory and *Tests.swift / *Test.swift file names) to the Tests-with-code gate, with positive and negative tests covering all new code paths. No issues found.\n\nNo findings.\n\nDisagree? Reply on this PR with your reasoning; the reviewer re-reads every reply.\n<!-- ai-review-state W10= -->",
+    "created_at": "2026-12-07T17:26:36-08:00",
+    "id": 80325,
+    "updated_at": "2026-12-07T21:10:48-08:00",
+    "user": "forgejo-actions"
+   }
+  ],
+  "created_at": "2026-12-07T17:25:28-08:00",
+  "head": "refs/pull/208/head",
+  "kind": "pull",
+  "labels": [],
+  "merge_commit_sha": "00c1aa1b1435ca3e5b14a70833164b0ed924aa80",
+  "merged": true,
+  "milestone": null,
+  "number": 208,
+  "reviews": [],
+  "state": "closed",
+  "title": "Tests with code: count Swift tests",
+  "user": "cody"
+ },
+ {
+  "assignees": [],
+  "body": "The repo is joining the house merge queue (cody/agents#826, step 1 of \"The merge queue\" in docs/adopting.md).\n\nOn a `gitea-mq/<n>` merge branch the queue requires every non-PR-only check under the `push` event, so the four `Tests / ... (pull_request)` jobs must run and pass on `push` to `gitea-mq/**`. Today `tests.yml` triggers only on main and tags, so those jobs would never report there.\n\nPlan:\n- `tests.yml` also runs on push to `gitea-mq/**` (the jobs' `if:` already passes for a push; nothing publishes, since the release steps key on tags).\n- `.renovaterc.json`: the automerge rule becomes `addLabels: [\"merge-queue\"]` on the same update types, excluding the held shellcheck and gitleaks pins.\n- CONTRIBUTING and CHANGELOG say so.\n- Prove it on a `gitea-mq/proof-<n>` push.\n",
+  "closed_at": "2026-12-07T20:58:52-08:00",
+  "comments": [],
+  "created_at": "2026-12-07T20:18:06-08:00",
+  "kind": "issue",
+  "labels": [],
+  "milestone": null,
+  "number": 209,
+  "state": "closed",
+  "title": "Run the PR checks on merge-queue branches",
+  "user": "cody"
+ },
+ {
+  "assignees": [],
+  "base": "main",
+  "body": "Closes #209\n\nStep 1 of the merge queue (docs/adopting.md): the standard's own `Tests` workflow also runs on push to `gitea-mq/**`, so its four required jobs report `(push)` on the queue's merge branch. Their `if:` already passes for a push and nothing publishes (release steps key on tags). Renovate's `automerge` becomes `addLabels: [\"merge-queue\"]` on the same update types, excluding the held shellcheck and gitleaks pins. CONTRIBUTING and CHANGELOG updated.\n",
+  "closed_at": "2026-12-07T20:58:52-08:00",
+  "comments": [
+   {
+    "body": "<!-- ai-review -->\n**AI review** of `e8d95c792a`: The PR correctly adds `gitea-mq/**` to the Tests workflow push triggers and replaces Renovate's `automerge` with `excludeDepNames` + `addLabels: [\"merge-queue\"]`, which is valid Renovate syntax. The earlier finding about `!` negation in `matchDepNames` is resolved by the switch to `excludeDepNames`. No new issues found.\n\n### Resolved\n\n- **F1** (blocking, `.renovaterc.json:19`) `!` negation is not valid in `matchDepNames`; rule is a no-op: The code now uses `excludeDepNames: [\"koalaman/shellcheck\", \"gitleaks/gitleaks\"]`, which is the correct Renovate field for excluding specific dependency names from a package rule. The rule will match all patch/minor/digest updates except those two pins and apply `addLabels: [\"merge-queue\"]`.\n  - Reviewer: Resolved — the diff uses `excludeDepNames` as suggested.\n\n\nDisagree? Reply on this PR with your reasoning; the reviewer re-reads every reply.\n<!-- ai-review-state W3siaWQiOiAiRjEiLCAiZmlsZSI6ICIucmVub3ZhdGVyYy5qc29uIiwgImxpbmUiOiAxOSwgInNldmVyaXR5IjogImJsb2NraW5nIiwgInN0YXR1cyI6ICJyZXNvbHZlZCIsICJ0aXRsZSI6ICJgIWAgbmVnYXRpb24gaXMgbm90IHZhbGlkIGluIGBtYXRjaERlcE5hbWVzYDsgcnVsZSBpcyBhIG5vLW9wIiwgImRldGFpbCI6ICJUaGUgY29kZSBub3cgdXNlcyBgZXhjbHVkZURlcE5hbWVzOiBbXCJrb2FsYW1hbi9zaGVsbGNoZWNrXCIsIFwiZ2l0bGVha3MvZ2l0bGVha3NcIl1gLCB3aGljaCBpcyB0aGUgY29ycmVjdCBSZW5vdmF0ZSBmaWVsZCBmb3IgZXhjbHVkaW5nIHNwZWNpZmljIGRlcGVuZGVuY3kgbmFtZXMgZnJvbSBhIHBhY2thZ2UgcnVsZS4gVGhlIHJ1bGUgd2lsbCBtYXRjaCBhbGwgcGF0Y2gvbWlub3IvZGlnZXN0IHVwZGF0ZXMgZXhjZXB0IHRob3NlIHR3byBwaW5zIGFuZCBhcHBseSBgYWRkTGFiZWxzOiBbXCJtZXJnZS1xdWV1ZVwiXWAuIiwgInJlc3BvbnNlIjogIlJlc29sdmVkIFx1MjAxNCB0aGUgZGlmZiB1c2VzIGBleGNsdWRlRGVwTmFtZXNgIGFzIHN1Z2dlc3RlZC4ifV0= -->",
+    "created_at": "2026-12-07T20:36:15-08:00",
+    "id": 81101,
+    "updated_at": "2026-12-07T20:51:35-08:00",
+    "user": "forgejo-actions"
+   }
+  ],
+  "created_at": "2026-12-07T20:34:34-08:00",
+  "head": "refs/pull/210/head",
+  "kind": "pull",
+  "labels": [],
+  "merge_commit_sha": "0a32d67b1f155661ef8cf91272d51d6b699afb55",
+  "merged": true,
+  "milestone": null,
+  "number": 210,
+  "reviews": [],
+  "state": "closed",
+  "title": "ci: run tests on gitea-mq merge branches and queue Renovate updates",
+  "user": "cody"
+ },
+ {
+  "assignees": [],
+  "body": "Found while adding the merge-branch trigger here (#209, PR #210): on `gitea-mq/<n>` the repo's own tests run as a `push`, so the fork and AGit guard on `pull_request` jobs does not apply there. A fork-head PR that gets the `merge-queue` label runs its code on the runner as an in-repo push.\n\nOnly the accounts in the queue's `GITEA_MQ_MERGE_LABEL_TRUSTED` can queue a PR, so this needs a trusted person to label a fork PR. `docs/adopting.md` (\"The merge queue\") should still say it in one line: the label goes only on PRs whose head is in the repo; a fork PR is first pushed to an in-repo branch by a maintainer.",
+  "closed_at": null,
+  "comments": [],
+  "created_at": "2026-12-07T20:53:40-08:00",
+  "kind": "issue",
+  "labels": [
+   "type:chore"
+  ],
+  "milestone": null,
+  "number": 211,
+  "state": "open",
+  "title": "adopting.md: the merge-queue label goes only on in-repo heads",
+  "user": "cody"
+ },
+ {
+  "assignees": [],
+  "body": "Cody, 12/8, on casa/household#138 (a PR deleting a 282 KB retired patch file, 296,000 diff chars, refused as \"over 120000: split the PR\"): \"Can't expand to tolerate the full file diff?\", then yes to making the review deletion-aware.\n\nPlan: a whole-file deletion counts against MAX_DIFF_CHARS as a short stub, not its full contents. The reviewer gets the path, the deleted line count and the old blob SHA in place of every removed line. The rules still let it raise a finding against the deletion. The same counting applies to the gate's \"Diff size\" job, so both checks agree. Modified, added and renamed files count in full as today. A PR whose remaining diff is still over the limit fails as now.\n\nTest: a PR diff with one huge deleted file plus a small change passes both size checks and sends the stub; a huge added or modified file still fails.",
+  "closed_at": "2026-12-08T08:13:26-08:00",
+  "comments": [],
+  "created_at": "2026-12-08T07:57:38-08:00",
+  "kind": "issue",
+  "labels": [],
+  "milestone": null,
+  "number": 212,
+  "state": "closed",
+  "title": "AI review and Diff size: count a whole-file deletion as a stub, not its contents",
+  "user": "cody"
+ },
+ {
+  "assignees": [],
+  "base": "main",
+  "body": "Closes #212\n\nA whole-file deletion now counts against the diff-size limit as a short stub, not its full removed contents. The AI review sends the stub (path, mode, index line and the removed-line count) in place of the deleted lines, and a finding can still anchor to the deleted path. The Diff size gate counts a deleted file as one line, using Git's own deletion status. Added, modified, renamed, mode-changed and typechanged files count in full, as before. A deleted-file section containing any `+` line is never stubbed (defense in depth).\n\nAn independent review checked it for bypasses (crafted diff text, renames, mode changes, typechanges, binaries) and found none. The hardening check and tests for each of those cases are included.\n\nTests: `pytest -q tests/`: 530 passed, 1 skipped. The new deletion tests fail without the fix.\n",
+  "closed_at": "2026-12-08T08:13:26-08:00",
+  "comments": [
+   {
+    "body": "<!-- ai-review -->\n**AI review** of `3c20be54e4`: The deletion-stubbing logic in both ai-review.py and diff-size.py is correct and well-tested; the only issue is AI attribution in the PR description, which violates rule 9.\n\n### Open\n\n- **F1** (suggestion, `.forgejo/scripts/ai-review.py:1`) AI attribution in PR description violates rule 9: The PR description states \"Written by Codex. Antigravity reviewed it for bypasses …\" Rule 9 prohibits naming an AI tool as author in PR descriptions (\"no AI tool named as an author\"). Remove the attribution paragraph; the submitter is the author and answers for every line.\n\n\nDisagree? Reply on this PR with your reasoning; the reviewer re-reads every reply.\n<!-- ai-review-state W3siaWQiOiAiRjEiLCAiZmlsZSI6ICIuZm9yZ2Vqby9zY3JpcHRzL2FpLXJldmlldy5weSIsICJsaW5lIjogMSwgInNldmVyaXR5IjogInN1Z2dlc3Rpb24iLCAic3RhdHVzIjogIm9wZW4iLCAidGl0bGUiOiAiQUkgYXR0cmlidXRpb24gaW4gUFIgZGVzY3JpcHRpb24gdmlvbGF0ZXMgcnVsZSA5IiwgImRldGFpbCI6ICJUaGUgUFIgZGVzY3JpcHRpb24gc3RhdGVzIFwiV3JpdHRlbiBieSBDb2RleC4gQW50aWdyYXZpdHkgcmV2aWV3ZWQgaXQgZm9yIGJ5cGFzc2VzIFx1MjAyNlwiIFJ1bGUgOSBwcm9oaWJpdHMgbmFtaW5nIGFuIEFJIHRvb2wgYXMgYXV0aG9yIGluIFBSIGRlc2NyaXB0aW9ucyAoXCJubyBBSSB0b29sIG5hbWVkIGFzIGFuIGF1dGhvclwiKS4gUmVtb3ZlIHRoZSBhdHRyaWJ1dGlvbiBwYXJhZ3JhcGg7IHRoZSBzdWJtaXR0ZXIgaXMgdGhlIGF1dGhvciBhbmQgYW5zd2VycyBmb3IgZXZlcnkgbGluZS4iLCAicmVzcG9uc2UiOiAiIn1d -->",
+    "created_at": "2026-12-08T08:12:54-08:00",
+    "id": 81874,
+    "updated_at": "2026-12-08T08:12:54-08:00",
+    "user": "forgejo-actions"
+   }
+  ],
+  "created_at": "2026-12-08T08:08:14-08:00",
+  "head": "refs/pull/213/head",
+  "kind": "pull",
+  "labels": [],
+  "merge_commit_sha": "611e756354e5322770e375b7b9bc590f2ddf8b7e",
+  "merged": true,
+  "milestone": null,
+  "number": 213,
+  "reviews": [],
+  "state": "closed",
+  "title": "feat(review): count whole-file deletions as a stub in the size limits",
+  "user": "cody"
+ },
+ {
+  "assignees": [],
+  "body": "PRs here now merge through the merge queue: required check `gitea-mq`, merged by the queue bot. This issue tracks the one-PR proof (a PR behind `main`, tested on `gitea-mq/<n>`, merged by the bot, `main` then contains its head).",
+  "closed_at": "2026-12-08T10:12:40-08:00",
+  "comments": [],
+  "created_at": "2026-12-08T09:59:02-08:00",
+  "kind": "issue",
+  "labels": [],
+  "milestone": null,
+  "number": 214,
+  "state": "closed",
+  "title": "Merge through the merge queue",
+  "user": "cody"
+ },
+ {
+  "assignees": [],
+  "base": "main",
+  "body": "Closes #214\n\nOne line in `CONTRIBUTING.md`. Branched one commit behind `main` on purpose: this PR is the proof that the queue tests a behind PR on `gitea-mq/<n>` and merges it.\n\nNo tests: documentation only.",
+  "closed_at": "2026-12-08T10:12:39-08:00",
+  "comments": [
+   {
+    "body": "<!-- ai-review -->\n**AI review** of `d4aaf1e591`: Minimal documentation-only addition to CONTRIBUTING.md describing the merge queue process, consistent with RULES.md rule 18 and serving issue #214. No issues found.\n\nNo findings.\n\nDisagree? Reply on this PR with your reasoning; the reviewer re-reads every reply.\n<!-- ai-review-state W10= -->",
+    "created_at": "2026-12-08T10:11:17-08:00",
+    "id": 82023,
+    "updated_at": "2026-12-08T10:11:17-08:00",
+    "user": "forgejo-actions"
+   }
+  ],
+  "created_at": "2026-12-08T10:10:09-08:00",
+  "head": "chore/mq-proof",
+  "kind": "pull",
+  "labels": [
+   "merge-queue"
+  ],
+  "merge_commit_sha": "3d68ac6ac7e6e60c90e8666bdbf553cb5bb7dda1",
+  "merged": true,
+  "milestone": null,
+  "number": 215,
+  "reviews": [],
+  "state": "closed",
+  "title": "docs: say pull requests merge through the merge queue",
+  "user": "cody"
+ },
+ {
+  "assignees": [],
+  "body": "Found 12/8 during merge-queue batch 2 (cody/agents#826). This repo now merges through gitea-mq: a direct merge is refused until the `gitea-mq` check passes. The held ShellCheck rule in `.renovaterc.json` still says \"a person merges it after reading that job\". On a queued repo a person labels it `merge-queue` instead. Update the wording.",
+  "closed_at": null,
+  "comments": [],
+  "created_at": "2026-12-08T11:24:42-08:00",
+  "kind": "issue",
+  "labels": [],
+  "milestone": null,
+  "number": 216,
+  "state": "open",
+  "title": "Renovate held-ShellCheck rule: say label merge-queue, not merge",
   "user": "cody"
  }
 ]
