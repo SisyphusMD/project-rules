@@ -220,3 +220,5 @@ Generated nightly from the primary Forgejo; do not edit. `json/` holds the full 
 | 214 | issue | closed | [Merge through the merge queue](items/0214-merge-through-the-merge-queue.md) |
 | 215 | pull | closed | [docs: say pull requests merge through the merge queue](items/0215-docs-say-pull-requests-merge-through-the-merge-queue.md) |
 | 216 | issue | open | [Renovate held-ShellCheck rule: say label merge-queue, not merge](items/0216-renovate-held-shellcheck-rule-say-label-merge-queue-not-merg.md) |
+| 217 | issue | open | [tests-with-code: a hyphenated test-*.py file is classified as code](items/0217-tests-with-code-a-hyphenated-test-py-file-is-classified-as-c.md) |
+| 218 | issue | open | [Gate: refuse services, container and Docker in jobs on LIGHT_RUNNER](items/0218-gate-refuse-services-container-and-docker-in-jobs-on-light-r.md) |

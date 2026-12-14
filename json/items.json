@@ -6168,5 +6168,36 @@
   "state": "open",
   "title": "Renovate held-ShellCheck rule: say label merge-queue, not merge",
   "user": "cody"
+ },
+ {
+  "assignees": [],
+  "body": "`.forgejo/scripts/tests-with-code.py` `is_test()` accepts `test_*`, `*_test.*`, `*.test.*`, `*.spec.*` and test directories, but not a hyphenated `test-*` file. bryantserver/k8s keeps many of its regression suites under that name in `scripts/` (for example `scripts/test-select-ci.py`, `scripts/test-verify-render.py`), so a PR that changes only such a test is reported as \"Code changed without tests\" for the test file itself, and the author has to add a `No tests:` line that is untrue (seen on bryantserver/k8s PRs #4048 and #4053, 2026-12-11).\n\nFix: treat a `test-` prefix like `test_` in `is_test()`, with a case in `tests/test_tests_with_code.py`.",
+  "closed_at": null,
+  "comments": [],
+  "created_at": "2026-12-11T19:37:19-08:00",
+  "kind": "issue",
+  "labels": [
+   "status:ready",
+   "type:bug"
+  ],
+  "milestone": null,
+  "number": 217,
+  "state": "open",
+  "title": "tests-with-code: a hyphenated test-*.py file is classified as code",
+  "user": "cody"
+ },
+ {
+  "assignees": [],
+  "body": "Agreed on bryantserver/k8s#2955 (Cody, 2026-11-28: \"yes to everything in the plan\"): a workflow that runs on `LIGHT_RUNNER` must not use `services:`, `container:`, or Docker/Buildx, because the light pool gives jobs no Docker endpoint and caps each job container at 640 MiB and 0.4 CPU. The runner side lands in bryantserver/k8s (#2955). A mislabeled job still gets services and a custom container from the runner itself, outside the per-job cap, so a gate check here is the part that stops it.\n\nPlan: add a check to the shared gate (alongside the existing workflow lint) that fails when a job whose `runs-on` resolves to the light label declares `services:` or `container:`, or runs `docker`/`buildx` in a step, with a short message pointing at the heavy runner. Include a fixture test for each case.",
+  "closed_at": null,
+  "comments": [],
+  "created_at": "2026-12-12T00:05:22-08:00",
+  "kind": "issue",
+  "labels": [],
+  "milestone": null,
+  "number": 218,
+  "state": "open",
+  "title": "Gate: refuse services, container and Docker in jobs on LIGHT_RUNNER",
+  "user": "cody"
  }
 ]
