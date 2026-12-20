@@ -49,7 +49,7 @@ jobs:
           # renovate: datasource=pypi depName=pytest
           PYTEST: "9.2.0"
           # renovate: datasource=pypi depName=pyyaml
-          PYYAML: "6.0.3"
+          PYYAML: "6.0.5"
         run: python3 -m pip install --upgrade "ruff==$RUFF" "pytest==$PYTEST" "pyyaml==$PYYAML"
       - name: Ruff
         # The rules here are the UNION of both consumers', because a vendored file has to pass in
