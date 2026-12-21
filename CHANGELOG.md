@@ -6,6 +6,7 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+- `Tests with code` and `Diff size` count a `test-*` file as a test, as they count `test_*`. Changing an alert rule with its `scripts/test-*.py` test was reported as "Code changed without tests", with the test listed as code. `Diff size` also gets the Swift test paths `Tests with code` already had, and a test holds the two lists together (#225).
 - Whole-file deletions count as one summary line in `Diff size`. AI review uses a short deletion summary with the path, mode, old blob ID and removed line count when available, so a large deletion can pass both checks and still receive a finding (#212).
 - `Tests with code` counts Swift tests: a Swift package's `Tests/` directory, and a `*Tests.swift` or `*Test.swift` file as an Xcode test target keeps them. Directory and file names still match exactly, case included, so `Testing/` or `TestKit/` stay code. An iOS change shipping its tests was reported as "Code changed without tests", with the test files listed as code (#207).
 - Ready for the gitea-mq merge queue: `tests.yml` also runs on pushes to `gitea-mq/**`, where the queue requires its jobs under `(push)`, and Renovate labels its patch, minor and digest updates `merge-queue` instead of merging them itself, leaving the held shellcheck and gitleaks pins unlabelled (#209).

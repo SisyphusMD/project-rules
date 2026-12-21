@@ -57,6 +57,25 @@ class DiffSizeTest(unittest.TestCase):
         head = self.commit()
         self.assertEqual(diff_size.changed_lines(self.base, head), 10)
 
+    def test_hyphenated_test_scripts_and_swift_tests_do_not_count(self):
+        self.write("app/main.py", self.lines(10))
+        self.write("scripts/test-alerts.py", self.lines(500))
+        self.write("Tests/KitTests/Helpers.swift", self.lines(500))
+        self.write("AppTests/ModelTests.swift", self.lines(500))
+        head = self.commit()
+        self.assertEqual(diff_size.changed_lines(self.base, head), 10)
+
+    def test_test_paths_match_tests_with_code(self):
+        spec = importlib.util.spec_from_file_location("tests_with_code", SCRIPT.with_name("tests-with-code.py"))
+        tests_with_code = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(tests_with_code)
+        for path in ("scripts/test-alerts.py", "tests/a.py", "test_a.py", "a_test.go", "a.test.ts", "a.spec.js",
+                     "Tests/Kit/A.swift", "App/ModelTests.swift", "App/ModelTest.swift", "Testing/main.swift",
+                     "TestKit/Kit.swift", "test/a.py", "__tests__/a.js", "Test/app.py", "contest.py", "app/main.py",
+                     "testing.py"):
+            with self.subTest(path=path):
+                self.assertEqual(diff_size.is_test(path), tests_with_code.is_test(path))
+
     def test_large_whole_file_deletions_count_one_line_each(self):
         self.write("app/retired patch.py", self.lines(20_000))
         self.write("tests/test_retired.py", self.lines(500))

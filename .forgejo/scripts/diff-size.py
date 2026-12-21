@@ -39,8 +39,8 @@ def pr_body():
 def is_test(path):
     parts = path.split("/")
     name = parts[-1]
-    return (any(p in ("tests", "test", "__tests__") for p in parts[:-1])
-            or name.startswith("test_") or re.search(r"(_test|\.test|\.spec)\.[^.]+$", name) is not None)
+    return (any(p in ("tests", "test", "__tests__", "Tests") for p in parts[:-1])
+            or name.startswith(("test_", "test-")) or re.search(r"(_test|\.test|\.spec)\.[^.]+$|Tests?\.swift$", name) is not None)
 
 
 def counted(path):

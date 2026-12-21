@@ -76,6 +76,12 @@ class TestsWithCodeTest(unittest.TestCase):
         self.write("AppTests/ModelTest.swift", "let y = 1\n")
         self.run_main(self.commit())
 
+    def test_a_hyphenated_test_script_counts_as_a_test(self):
+        self.write("scripts/loki_alerts.py", "x = 1\n")
+        self.assert_needs_tests("scripts/loki_alerts.py")
+        self.write("scripts/test-loki-alerts.py", "x = 1\n")
+        self.run_main(self.commit())
+
     def test_directories_that_only_start_with_test_are_still_code(self):
         for path in ("Testing/main.swift", "TestKit/Kit.swift", "Test/app.py"):
             with self.subTest(path=path):
