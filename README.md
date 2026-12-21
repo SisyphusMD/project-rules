@@ -222,3 +222,9 @@ Generated nightly from the primary Forgejo; do not edit. `json/` holds the full 
 | 216 | issue | open | [Renovate held-ShellCheck rule: say label merge-queue, not merge](items/0216-renovate-held-shellcheck-rule-say-label-merge-queue-not-merg.md) |
 | 217 | issue | open | [tests-with-code: a hyphenated test-*.py file is classified as code](items/0217-tests-with-code-a-hyphenated-test-py-file-is-classified-as-c.md) |
 | 218 | issue | open | [Gate: refuse services, container and Docker in jobs on LIGHT_RUNNER](items/0218-gate-refuse-services-container-and-docker-in-jobs-on-light-r.md) |
+| 219 | pull | closed | [chore(deps): update dependency python to v3.15.3](items/0219-chore-deps-update-dependency-python-to-v3-15-3.md) |
+| 220 | pull | closed | [chore(deps): update dependency pyyaml to v6.0.5](items/0220-chore-deps-update-dependency-pyyaml-to-v6-0-5.md) |
+| 221 | pull | closed | [chore(deps): update dependency ruff to v0.17.8](items/0221-chore-deps-update-dependency-ruff-to-v0-17-8.md) |
+| 222 | pull | open | [chore(deps): update dependency gitleaks/gitleaks to v8.30.1](items/0222-chore-deps-update-dependency-gitleaks-gitleaks-to-v8-30-1.md) |
+| 223 | pull | closed | [chore(deps): update dependency yamllint to v1.38.0](items/0223-chore-deps-update-dependency-yamllint-to-v1-38-0.md) |
+| 224 | issue | open | [Dependency Dashboard](items/0224-dependency-dashboard.md) |

@@ -12,6 +12,11 @@
  {
   "color": "0e8a16",
   "description": "",
+  "name": "mq/queued"
+ },
+ {
+  "color": "0e8a16",
+  "description": "",
   "name": "mq/testing"
  },
  {
