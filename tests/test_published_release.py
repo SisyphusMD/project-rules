@@ -173,12 +173,13 @@ class RegistryTest(unittest.TestCase):
             self.assertNotIn("secret-token", str(caught.exception))
 
 
-class MainTest(unittest.TestCase):
-    env = {"REGISTRY_HOST": "git.example.com", "REPOSITORY": "owner/app", "PACKAGE_TOKEN": "t"}
+ENV = {"REGISTRY_HOST": "git.example.com", "REPOSITORY": "owner/app", "PACKAGE_TOKEN": "t"}
 
+
+class MainTest(unittest.TestCase):
     def run_main(self, result):
         out = io.StringIO()
-        with mock.patch.dict(pr.os.environ, self.env, clear=True), \
+        with mock.patch.dict(pr.os.environ, ENV, clear=True), \
                 mock.patch.object(pr, "plan", side_effect=[result]), contextlib.redirect_stdout(out):
             pr.main(["x", "0.1.0"])
         return out.getvalue()
@@ -188,7 +189,7 @@ class MainTest(unittest.TestCase):
 
     def test_failure_prints_no_digest_line(self):
         out = io.StringIO()
-        with mock.patch.dict(pr.os.environ, self.env, clear=True), \
+        with mock.patch.dict(pr.os.environ, ENV, clear=True), \
                 mock.patch.object(pr, "plan", side_effect=RuntimeError("no")), \
                 contextlib.redirect_stdout(out), self.assertRaises(SystemExit) as caught:
             pr.main(["x", "0.1.0"])
