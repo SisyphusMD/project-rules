@@ -103,9 +103,9 @@ class Registry:
                                             "page": page, "limit": 50})
             status, body, _ = self.get(f"/api/v1/packages/{self.owner}?{query}",
                                        "token " + self.token, "application/json")
-            rows = json.loads(body) if status == 200 else None
-            if not isinstance(rows, list):
+            if status != 200 or not body.lstrip().startswith(b"["):
                 raise RuntimeError(f"package inventory page {page} is unreadable (HTTP {status})")
+            rows = json.loads(body)
             if not rows:
                 return versions
             for row in rows:
