@@ -228,3 +228,11 @@ Generated nightly from the primary Forgejo; do not edit. `json/` holds the full 
 | 222 | pull | open | [chore(deps): update dependency gitleaks/gitleaks to v8.30.1](items/0222-chore-deps-update-dependency-gitleaks-gitleaks-to-v8-30-1.md) |
 | 223 | pull | closed | [chore(deps): update dependency yamllint to v1.38.0](items/0223-chore-deps-update-dependency-yamllint-to-v1-38-0.md) |
 | 224 | issue | open | [Dependency Dashboard](items/0224-dependency-dashboard.md) |
+| 225 | issue | closed | [Tests with code: count test-* scripts as tests](items/0225-tests-with-code-count-test-scripts-as-tests.md) |
+| 226 | pull | closed | [fix(gates): count test-* files as tests](items/0226-fix-gates-count-test-files-as-tests.md) |
+| 227 | issue | closed | [Shared helper: a publish rerun must not rebuild a published version](items/0227-shared-helper-a-publish-rerun-must-not-rebuild-a-published-v.md) |
+| 228 | pull | closed | [feat: add a shared guard against publish reruns rebuilding a release (a rerun is still a tag push and gave one version two digests)](items/0228-feat-add-a-shared-guard-against-publish-reruns-rebuilding-a-.md) |
+| 229 | issue | closed | [published-release.py fails lint in the consumers that vendor it](items/0229-published-release-py-fails-lint-in-the-consumers-that-vendor.md) |
+| 230 | pull | closed | [fix(lint): make the publish guard pass its consumers' ruff rules (ten vendored copies failed TRY004)](items/0230-fix-lint-make-the-publish-guard-pass-its-consumers-ruff-rule.md) |
+| 231 | issue | closed | [AI review: a finding about another check's status blocks a PR for good](items/0231-ai-review-a-finding-about-another-check-s-status-blocks-a-pr.md) |
+| 232 | pull | closed | [fix(review): never report the state of another check as a finding](items/0232-fix-review-never-report-the-state-of-another-check-as-a-find.md) |

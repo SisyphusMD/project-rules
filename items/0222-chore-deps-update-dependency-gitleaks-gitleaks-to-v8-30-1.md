@@ -96,7 +96,7 @@ Refs #67: the standing issue for dependency updates, which the issue-link check 
 ## forgejo-actions, 2026-12-20T09:17:03-08:00
 
 <!-- ai-review -->
-**AI review** of `ee84b5aead`: The gitleaks version is bumped to 8.30.1 but the SHA-256 checksums for both architectures are unchanged from 8.28.0, which will break the Secrets job's download verification. The PR description itself flags this as a required pre-merge step.
+**AI review** of `fafd47e4f0`: The gitleaks version is bumped to 8.30.1 but both SHA-256 checksums remain at the 8.28.0 values, which will cause the Secrets job to fail checksum verification. The PR description itself calls out that both must be updated before merging.
 
 ### Open
 

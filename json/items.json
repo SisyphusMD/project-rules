@@ -6294,10 +6294,10 @@
   "closed_at": null,
   "comments": [
    {
-    "body": "<!-- ai-review -->\n**AI review** of `ee84b5aead`: The gitleaks version is bumped to 8.30.1 but the SHA-256 checksums for both architectures are unchanged from 8.28.0, which will break the Secrets job's download verification. The PR description itself flags this as a required pre-merge step.\n\n### Open\n\n- **F1** (**blocking**, `.forgejo/workflows/gate-lint.yml:171`) SHA-256 checksums not updated for new gitleaks version: GITLEAKS_VERSION is bumped to 8.30.1 but GITLEAKS_SHA256_X64 (line 171) and GITLEAKS_SHA256_ARM64 (line 172) still hold the 8.28.0 checksums. The download step will fail checksum verification, breaking the Secrets job. The PR description explicitly says to set both values from the release's checksums file before merging. Update both to the values from https://github.com/gitleaks/gitleaks/releases/tag/v8.30.1.\n  - Reviewer: Still open: the diff shows no change to either checksum line. Both must be updated to the 8.30.1 values from the release's gitleaks_8.30.1_checksums.txt before this can merge.\n\n\nDisagree? Reply on this PR with your reasoning; the reviewer re-reads every reply.\n<!-- ai-review-state W3siaWQiOiAiRjEiLCAiZmlsZSI6ICIuZm9yZ2Vqby93b3JrZmxvd3MvZ2F0ZS1saW50LnltbCIsICJsaW5lIjogMTcxLCAic2V2ZXJpdHkiOiAiYmxvY2tpbmciLCAic3RhdHVzIjogIm9wZW4iLCAidGl0bGUiOiAiU0hBLTI1NiBjaGVja3N1bXMgbm90IHVwZGF0ZWQgZm9yIG5ldyBnaXRsZWFrcyB2ZXJzaW9uIiwgImRldGFpbCI6ICJHSVRMRUFLU19WRVJTSU9OIGlzIGJ1bXBlZCB0byA4LjMwLjEgYnV0IEdJVExFQUtTX1NIQTI1Nl9YNjQgKGxpbmUgMTcxKSBhbmQgR0lUTEVBS1NfU0hBMjU2X0FSTTY0IChsaW5lIDE3Mikgc3RpbGwgaG9sZCB0aGUgOC4yOC4wIGNoZWNrc3Vtcy4gVGhlIGRvd25sb2FkIHN0ZXAgd2lsbCBmYWlsIGNoZWNrc3VtIHZlcmlmaWNhdGlvbiwgYnJlYWtpbmcgdGhlIFNlY3JldHMgam9iLiBUaGUgUFIgZGVzY3JpcHRpb24gZXhwbGljaXRseSBzYXlzIHRvIHNldCBib3RoIHZhbHVlcyBmcm9tIHRoZSByZWxlYXNlJ3MgY2hlY2tzdW1zIGZpbGUgYmVmb3JlIG1lcmdpbmcuIFVwZGF0ZSBib3RoIHRvIHRoZSB2YWx1ZXMgZnJvbSBodHRwczovL2dpdGh1Yi5jb20vZ2l0bGVha3MvZ2l0bGVha3MvcmVsZWFzZXMvdGFnL3Y4LjMwLjEuIiwgInJlc3BvbnNlIjogIlN0aWxsIG9wZW46IHRoZSBkaWZmIHNob3dzIG5vIGNoYW5nZSB0byBlaXRoZXIgY2hlY2tzdW0gbGluZS4gQm90aCBtdXN0IGJlIHVwZGF0ZWQgdG8gdGhlIDguMzAuMSB2YWx1ZXMgZnJvbSB0aGUgcmVsZWFzZSdzIGdpdGxlYWtzXzguMzAuMV9jaGVja3N1bXMudHh0IGJlZm9yZSB0aGlzIGNhbiBtZXJnZS4ifV0= -->",
+    "body": "<!-- ai-review -->\n**AI review** of `fafd47e4f0`: The gitleaks version is bumped to 8.30.1 but both SHA-256 checksums remain at the 8.28.0 values, which will cause the Secrets job to fail checksum verification. The PR description itself calls out that both must be updated before merging.\n\n### Open\n\n- **F1** (**blocking**, `.forgejo/workflows/gate-lint.yml:171`) SHA-256 checksums not updated for new gitleaks version: GITLEAKS_VERSION is bumped to 8.30.1 but GITLEAKS_SHA256_X64 (line 171) and GITLEAKS_SHA256_ARM64 (line 172) still hold the 8.28.0 checksums. The download step will fail checksum verification, breaking the Secrets job. The PR description explicitly says to set both values from the release's checksums file before merging. Update both to the values from https://github.com/gitleaks/gitleaks/releases/tag/v8.30.1.\n  - Reviewer: Still open: the diff shows no change to either checksum line. Both must be updated to the 8.30.1 values from the release's gitleaks_8.30.1_checksums.txt before this can merge.\n\n\nDisagree? Reply on this PR with your reasoning; the reviewer re-reads every reply.\n<!-- ai-review-state W3siaWQiOiAiRjEiLCAiZmlsZSI6ICIuZm9yZ2Vqby93b3JrZmxvd3MvZ2F0ZS1saW50LnltbCIsICJsaW5lIjogMTcxLCAic2V2ZXJpdHkiOiAiYmxvY2tpbmciLCAic3RhdHVzIjogIm9wZW4iLCAidGl0bGUiOiAiU0hBLTI1NiBjaGVja3N1bXMgbm90IHVwZGF0ZWQgZm9yIG5ldyBnaXRsZWFrcyB2ZXJzaW9uIiwgImRldGFpbCI6ICJHSVRMRUFLU19WRVJTSU9OIGlzIGJ1bXBlZCB0byA4LjMwLjEgYnV0IEdJVExFQUtTX1NIQTI1Nl9YNjQgKGxpbmUgMTcxKSBhbmQgR0lUTEVBS1NfU0hBMjU2X0FSTTY0IChsaW5lIDE3Mikgc3RpbGwgaG9sZCB0aGUgOC4yOC4wIGNoZWNrc3Vtcy4gVGhlIGRvd25sb2FkIHN0ZXAgd2lsbCBmYWlsIGNoZWNrc3VtIHZlcmlmaWNhdGlvbiwgYnJlYWtpbmcgdGhlIFNlY3JldHMgam9iLiBUaGUgUFIgZGVzY3JpcHRpb24gZXhwbGljaXRseSBzYXlzIHRvIHNldCBib3RoIHZhbHVlcyBmcm9tIHRoZSByZWxlYXNlJ3MgY2hlY2tzdW1zIGZpbGUgYmVmb3JlIG1lcmdpbmcuIFVwZGF0ZSBib3RoIHRvIHRoZSB2YWx1ZXMgZnJvbSBodHRwczovL2dpdGh1Yi5jb20vZ2l0bGVha3MvZ2l0bGVha3MvcmVsZWFzZXMvdGFnL3Y4LjMwLjEuIiwgInJlc3BvbnNlIjogIlN0aWxsIG9wZW46IHRoZSBkaWZmIHNob3dzIG5vIGNoYW5nZSB0byBlaXRoZXIgY2hlY2tzdW0gbGluZS4gQm90aCBtdXN0IGJlIHVwZGF0ZWQgdG8gdGhlIDguMzAuMSB2YWx1ZXMgZnJvbSB0aGUgcmVsZWFzZSdzIGdpdGxlYWtzXzguMzAuMV9jaGVja3N1bXMudHh0IGJlZm9yZSB0aGlzIGNhbiBtZXJnZS4ifV0= -->",
     "created_at": "2026-12-20T09:17:03-08:00",
     "id": 120799,
-    "updated_at": "2026-12-20T10:15:06-08:00",
+    "updated_at": "2026-12-21T18:25:25-08:00",
     "user": "forgejo-actions"
    }
   ],
@@ -6356,5 +6356,177 @@
   "state": "open",
   "title": "Dependency Dashboard",
   "user": "renovate"
+ },
+ {
+  "assignees": [],
+  "body": "`Tests with code` does not count a `test-*` script as a test. A PR that changes a rule and its `scripts/test-*.py` test fails with \"Code changed without tests\" and lists the test file as code.\n\nOn Dec 21 this happened to two bryantserver/k8s PRs, 5006 and 5008. Each changed an alert rule together with its promtool test (`scripts/test-loki-read-alerts.py`, `scripts/test-archiver-capacity-alerts.py`). Both needed a `No tests:` line to merge. bryantserver/k8s has dozens of `scripts/test-*.py` alert tests, so the next change to any of them fails the same way.\n\n`is_test` in `tests-with-code.py` accepts `test_*` but not `test-*`. `diff-size.py` keeps the same check and counts those files toward the size limit as code.\n\nFix: accept a `test-` prefix wherever `test_` is accepted, in both scripts, with a regression test.\n",
+  "closed_at": "2026-12-21T15:21:24-08:00",
+  "comments": [],
+  "created_at": "2026-12-21T11:28:01-08:00",
+  "kind": "issue",
+  "labels": [],
+  "milestone": null,
+  "number": 225,
+  "state": "closed",
+  "title": "Tests with code: count test-* scripts as tests",
+  "user": "cody"
+ },
+ {
+  "assignees": [],
+  "base": "main",
+  "body": "Closes #225\n\n`Tests with code` counted a `test-*` file as code. A PR that changed an alert rule along with its `scripts/test-*.py` promtool test failed with \"Code changed without tests\", and the test was listed as code. Two bryantserver/k8s PRs hit this on Dec 21, and both needed a `No tests:` line to merge.\n\n- `is_test` accepts a `test-` prefix alongside `test_`, in `tests-with-code.py` and `diff-size.py`.\n- The copy in `diff-size.py` had drifted and lacked the Swift test paths that #207 added. It now matches, so Swift tests no longer count toward the size limit.\n- `test_test_paths_match_tests_with_code` holds the two copies to the same answers over a set of paths.\n\nWithout the script changes, the new tests fail on the hyphenated script and on the three Swift paths. With them, `pytest -q tests/` passes (535 tests, 1 skipped), and the pinned ruff is clean.\n\nA file named `test-*` now counts as a test, the way a `test_*` file already does.\n",
+  "closed_at": "2026-12-21T15:21:24-08:00",
+  "comments": [
+   {
+    "body": "<!-- ai-review -->\n**AI review** of `e15b760331`: Clean, minimal fix: adds `test-` prefix recognition to both gate scripts, repairs the Swift-path drift in `diff-size.py`, and adds a cross-validation test that pins the two `is_test` implementations together. Tests cover the new behaviour and the regression paths; no issues found.\n\nNo findings.\n\nDisagree? Reply on this PR with your reasoning; the reviewer re-reads every reply.\n<!-- ai-review-state W10= -->",
+    "created_at": "2026-12-21T11:33:57-08:00",
+    "id": 125320,
+    "updated_at": "2026-12-21T11:33:57-08:00",
+    "user": "forgejo-actions"
+   }
+  ],
+  "created_at": "2026-12-21T11:33:27-08:00",
+  "head": "fix/hyphenated-test-scripts",
+  "kind": "pull",
+  "labels": [
+   "merge-queue"
+  ],
+  "merge_commit_sha": "3fffb3a4faef8ce9da134cc264f6174a3332c486",
+  "merged": true,
+  "milestone": null,
+  "number": 226,
+  "reviews": [],
+  "state": "closed",
+  "title": "fix(gates): count test-* files as tests",
+  "user": "cody"
+ },
+ {
+  "assignees": [],
+  "body": "**Problem:** rerunning a release's image publish job rebuilds the image and pushes it over the same version, because a rerun is still a tag push. A numbered release can silently get a second digest. About 18 repos have their own copy of a workflow with this flaw.\n\n**Plan:** add `shared/packaging/published-release.py`, a small standard-library helper that a publish job runs before building.\n- It prints the digest if the version is already published, plus any rolling tags the rerun should repair. The job then skips the build.\n- It refuses a version that retention removed, an unreadable inventory, and an inventory that disagrees with the registry.\n- The registry host comes from the environment, so nothing about one instance is in this repo.\n\nConsumers opt in through `STANDARD_FILES` and keep their own build arguments, mirror step and cleanup.\n\n**Done when:** the helper is released here with tests, and the first consumer uses it.\n\n**Requested by:** Cody, in the infrastructure repo's publish-workflow issue: \"Stop deferring work. Do it now and continue through the massive remaining work of this audit\".\n",
+  "closed_at": "2026-12-21T15:48:06-08:00",
+  "comments": [],
+  "created_at": "2026-12-21T15:31:17-08:00",
+  "kind": "issue",
+  "labels": [],
+  "milestone": null,
+  "number": 227,
+  "state": "closed",
+  "title": "Shared helper: a publish rerun must not rebuild a published version",
+  "user": "cody"
+ },
+ {
+  "assignees": [],
+  "base": "main",
+  "body": "Closes #227\n\nA publish job runs `published-release.py` before it builds. If the version is already published, the job gets that digest and skips the build, so a rerun can no longer push a second image over a numbered release.\n\nAn empty digest means \"build and push\", so the helper only prints one when absence is certain. It exits with an error when:\n- the package inventory is unreadable, repeats itself or never ends\n- the inventory and the registry disagree\n- a 404 does not carry the registry's own unknown-manifest error\n- a newer release exists, or a rolling tag shows that this version or a newer one was once published\n\nRequests never follow redirects, so the token stays with the registry it was meant for. A malformed token is refused without being printed.\n\n**Tests:** 22 unit tests pass. Run read-only against 13 live image packages, it recognises each current release, allows the next patch and minor, and refuses versions that retention removed.\n\n**Not in this PR:** no consumer uses it yet. They opt in through `STANDARD_FILES`, starting with one pilot repo.\n",
+  "closed_at": "2026-12-21T15:48:06-08:00",
+  "comments": [
+   {
+    "body": "<!-- ai-review -->\n**AI review** of `c2ea343776`: Well-structured helper with solid security practices (no-redirect opener, token validation, size limits) and thorough tests covering the main decision paths. One untested guard branch remains from the earlier review.\n\n### Open\n\n- **F1** (suggestion, `shared/packaging/published-release.py:82`) Untested MAX_BYTES branch in get(): The `if len(body) > MAX_BYTES: raise RuntimeError(...)` branch in `get()` still has no test. A small test that makes `OPENER.open` return a response whose `read` yields `MAX_BYTES + 1` bytes would cover it and keep the branch-coverage margin comfortable.\n\n\nDisagree? Reply on this PR with your reasoning; the reviewer re-reads every reply.\n<!-- ai-review-state W3siaWQiOiAiRjEiLCAiZmlsZSI6ICJzaGFyZWQvcGFja2FnaW5nL3B1Ymxpc2hlZC1yZWxlYXNlLnB5IiwgImxpbmUiOiA4MiwgInNldmVyaXR5IjogInN1Z2dlc3Rpb24iLCAic3RhdHVzIjogIm9wZW4iLCAidGl0bGUiOiAiVW50ZXN0ZWQgTUFYX0JZVEVTIGJyYW5jaCBpbiBnZXQoKSIsICJkZXRhaWwiOiAiVGhlIGBpZiBsZW4oYm9keSkgPiBNQVhfQllURVM6IHJhaXNlIFJ1bnRpbWVFcnJvciguLi4pYCBicmFuY2ggaW4gYGdldCgpYCBzdGlsbCBoYXMgbm8gdGVzdC4gQSBzbWFsbCB0ZXN0IHRoYXQgbWFrZXMgYE9QRU5FUi5vcGVuYCByZXR1cm4gYSByZXNwb25zZSB3aG9zZSBgcmVhZGAgeWllbGRzIGBNQVhfQllURVMgKyAxYCBieXRlcyB3b3VsZCBjb3ZlciBpdCBhbmQga2VlcCB0aGUgYnJhbmNoLWNvdmVyYWdlIG1hcmdpbiBjb21mb3J0YWJsZS4iLCAicmVzcG9uc2UiOiAiIn1d -->",
+    "created_at": "2026-12-21T15:43:05-08:00",
+    "id": 125980,
+    "updated_at": "2026-12-21T15:47:35-08:00",
+    "user": "forgejo-actions"
+   }
+  ],
+  "created_at": "2026-12-21T15:36:47-08:00",
+  "head": "refs/pull/228/head",
+  "kind": "pull",
+  "labels": [
+   "merge-queue"
+  ],
+  "merge_commit_sha": "c3711fb43fedcb59d11482be49b602f41d2db760",
+  "merged": true,
+  "milestone": null,
+  "number": 228,
+  "reviews": [],
+  "state": "closed",
+  "title": "feat: add a shared guard against publish reruns rebuilding a release (a rerun is still a tag push and gave one version two digests)",
+  "user": "cody"
+ },
+ {
+  "assignees": [],
+  "body": "**Problem:** `published-release.py` passes lint here but fails it in ten consumers. Their ruff rules include TRY004 and this repo's don't, although the rules here are meant to be the union of the consumers'.\n\n**Plan:** check the inventory response's shape without tripping TRY004, and add TRY004 to the rules here, so a shared file that would fail in a consumer fails here first.\n\n**Done when:** the helper lints clean with the consumers' rules, and the ten open pull requests pass with the new copy.\n\n**Requested by:** Cody, through the k8s audit: \"Stop deferring work. Do it now and continue through the massive remaining work of this audit\".\n",
+  "closed_at": "2026-12-21T16:33:32-08:00",
+  "comments": [],
+  "created_at": "2026-12-21T16:09:24-08:00",
+  "kind": "issue",
+  "labels": [],
+  "milestone": null,
+  "number": 229,
+  "state": "closed",
+  "title": "published-release.py fails lint in the consumers that vendor it",
+  "user": "cody"
+ },
+ {
+  "assignees": [],
+  "base": "main",
+  "body": "Closes #229\n\n`published-release.py` failed lint in all but one of the ten repos taking it, because their ruff rules include TRY004 and this repo's did not.\n\n- The helper checks the package list's shape in a way that rule accepts. Behaviour is the same: anything but a readable list stops the job.\n- This repo now enforces TRY004, so a shared file that breaks it fails here first. The CI-only gate scripts are exempt, because they are never vendored.\n\n**Tests:** the full suite passes, including the helper's unreadable-inventory cases. The new copy lints clean in four of the consumers.\n",
+  "closed_at": "2026-12-21T16:33:32-08:00",
+  "comments": [
+   {
+    "body": "<!-- ai-review -->\n**AI review** of `63893416aa`: The change replaces an `isinstance(rows, list)` check with a `body.lstrip().startswith(b\"[\")` guard to satisfy TRY004, adds TRY004 to this repo's ruff select (exempting CI-only gate scripts), and adds a regression test for truncated JSON. The behaviour is equivalent for all practical inputs; the diff is minimal and serves #229.\n\nNo findings.\n\nDisagree? Reply on this PR with your reasoning; the reviewer re-reads every reply.\n<!-- ai-review-state W10= -->",
+    "created_at": "2026-12-21T16:21:09-08:00",
+    "id": 126213,
+    "updated_at": "2026-12-21T16:28:15-08:00",
+    "user": "forgejo-actions"
+   }
+  ],
+  "created_at": "2026-12-21T16:09:56-08:00",
+  "head": "refs/pull/230/head",
+  "kind": "pull",
+  "labels": [
+   "merge-queue"
+  ],
+  "merge_commit_sha": "ed4ee4a1cdbc2ef8773459e44b18a146368906f8",
+  "merged": true,
+  "milestone": null,
+  "number": 230,
+  "reviews": [],
+  "state": "closed",
+  "title": "fix(lint): make the publish guard pass its consumers' ruff rules (ten vendored copies failed TRY004)",
+  "user": "cody"
+ },
+ {
+  "assignees": [],
+  "body": "The AI review reads every PR comment, including status notes from CI, a merge queue or an update bot. It can turn one of those into a blocking finding, such as \"a required check failed, so this cannot merge\".\n\nThat finding can never clear:\n- The check it is about already blocks the merge by itself.\n- The review's own failed check then shows up in the next status note, and the review cites that as well.\n- The code has nothing wrong with it, so no commit can fix it.\n\nSeen on a one-line image bump whose merge queue run hit an unrelated test timeout. The review kept its finding after the check had passed on the new head.\n\nWanted: a finding is about the change. The state of other checks, the merge queue or the review itself is never one, and an earlier finding of that kind is withdrawn. A fault in the change that a failed check points to is still a finding, for what is wrong in the code.\n",
+  "closed_at": "2026-12-21T18:14:16-08:00",
+  "comments": [],
+  "created_at": "2026-12-21T17:44:21-08:00",
+  "kind": "issue",
+  "labels": [],
+  "milestone": null,
+  "number": 231,
+  "state": "closed",
+  "title": "AI review: a finding about another check's status blocks a PR for good",
+  "user": "cody"
+ },
+ {
+  "assignees": [],
+  "base": "main",
+  "body": "Closes #231\n\nThe AI review could turn a comment about a failed check into a blocking finding. No commit can clear that, and the review's own failed check then counted against the PR as well. It now judges only the change, and withdraws an earlier finding of that kind. A fault in the code that a failed check points to is still a finding.\n\nChecked by replaying a stuck one-line version bump on the review model:\n- With the old instructions the finding stays open and blocking. With the new ones it is withdrawn.\n- With the same bump changed to an unsafe major version, the new instructions still block it, for the right reason.\n",
+  "closed_at": "2026-12-21T18:14:15-08:00",
+  "comments": [
+   {
+    "body": "<!-- ai-review -->\n**AI review** of `0ae17ef2b3`: The PR adds clear instructions to the AI review system prompt that the state of CI, required checks, merge queues, or the review itself is never a finding, and that earlier findings of that kind should be withdrawn. The change is small, focused on issue #231, includes a CHANGELOG entry, and ships a test verifying the prompt contains the new guidance.\n\nNo findings.\n\nDisagree? Reply on this PR with your reasoning; the reviewer re-reads every reply.\n<!-- ai-review-state W10= -->",
+    "created_at": "2026-12-21T18:10:08-08:00",
+    "id": 126908,
+    "updated_at": "2026-12-21T18:10:08-08:00",
+    "user": "forgejo-actions"
+   }
+  ],
+  "created_at": "2026-12-21T18:07:35-08:00",
+  "head": "fix/231-review-other-checks",
+  "kind": "pull",
+  "labels": [
+   "merge-queue"
+  ],
+  "merge_commit_sha": "b89332cd2d390257a39ab750104ae69983440fa4",
+  "merged": true,
+  "milestone": null,
+  "number": 232,
+  "reviews": [],
+  "state": "closed",
+  "title": "fix(review): never report the state of another check as a finding",
+  "user": "cody"
  }
 ]
