@@ -54,6 +54,14 @@ def fake_server(calls, own_private):
     return urlopen
 
 
+class SystemPromptTest(unittest.TestCase):
+    def test_the_state_of_other_checks_is_never_a_finding(self):
+        prompt = " ".join(ai_review.SYSTEM.split())
+        self.assertIn("The state of CI, another required check, a merge queue or this review is never a finding", prompt)
+        self.assertIn("If a failed check points to a fault in the change, report that fault", prompt)
+        self.assertIn("only about the state of a check, a merge queue or this review needs no reply: withdraw it", prompt)
+
+
 class RepoRulesTest(unittest.TestCase):
     def setUp(self):
         self.cwd = pathlib.Path.cwd()

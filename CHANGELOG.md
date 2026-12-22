@@ -6,6 +6,7 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+- AI review no longer reports the state of CI, a merge queue or its own check as a finding, and withdraws one it made earlier. Such a finding blocked a PR for good, because no commit could clear it (#231).
 - `published-release.py` lints clean in consumers that enable ruff's TRY004, and this repo now enforces that rule on shared files (#229).
 - New shared helper `published-release.py`: a publish job runs it before building, so rerunning the job for a version that is already published reuses that image instead of pushing a second one over it (#227).
 - `Tests with code` and `Diff size` count a `test-*` file as a test, as they count `test_*`. Changing an alert rule with its `scripts/test-*.py` test was reported as "Code changed without tests", with the test listed as code. `Diff size` also gets the Swift test paths `Tests with code` already had, and a test holds the two lists together (#225).
