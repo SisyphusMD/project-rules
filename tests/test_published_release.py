@@ -126,6 +126,14 @@ class RegistryTest(unittest.TestCase):
                 self.registry.inventory()
             self.assertNotIn("secret-token", str(caught.exception))
 
+    def test_a_cut_off_inventory_never_reads_as_a_first_publication(self):
+        out = io.StringIO()
+        with mock.patch.dict(pr.os.environ, ENV, clear=True), self.answers(reply(b'[{"name": "app"')), \
+                contextlib.redirect_stdout(out), self.assertRaises(SystemExit) as caught:
+            pr.main(["x", "0.1.0"])
+        self.assertEqual(out.getvalue(), "")
+        self.assertTrue(str(caught.exception).startswith("published-release: "))
+
     def test_server_errors_are_retried_then_raised(self):
         with self.answers(self.error(502), OSError(), reply(b"[]")):
             self.assertEqual(self.registry.inventory(), set())
