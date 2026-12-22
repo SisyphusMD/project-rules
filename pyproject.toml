@@ -33,6 +33,7 @@ select = [
     "I",
     "B", "C4", "FLY", "ISC", "PERF", "PIE", "PTH", "RET", "RUF", "SIM", "UP",
     "PLC", "PLE", "PLW",
+    "TRY004",
 ]
 
 # Matches dreame-valetudo's exemption for the same file. The import is deferred on purpose, and the
@@ -42,5 +43,5 @@ select = [
 "shared/packaging/check-glibc-floor.py" = ["PLC0415"]
 # The gate scripts and their tests run only in this repo's CI and are never vendored as shared
 # files, so they keep plain os/open rather than take on the pathlib rewrite the union set asks for.
-".forgejo/scripts/*.py" = ["PTH"]
+".forgejo/scripts/*.py" = ["PTH", "TRY004"]
 "tests/test_diff_size.py" = ["PTH"]

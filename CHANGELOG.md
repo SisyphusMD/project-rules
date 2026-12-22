@@ -6,6 +6,7 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+- `published-release.py` lints clean in consumers that enable ruff's TRY004, and this repo now enforces that rule on shared files (#229).
 - New shared helper `published-release.py`: a publish job runs it before building, so rerunning the job for a version that is already published reuses that image instead of pushing a second one over it (#227).
 - `Tests with code` and `Diff size` count a `test-*` file as a test, as they count `test_*`. Changing an alert rule with its `scripts/test-*.py` test was reported as "Code changed without tests", with the test listed as code. `Diff size` also gets the Swift test paths `Tests with code` already had, and a test holds the two lists together (#225).
 - Whole-file deletions count as one summary line in `Diff size`. AI review uses a short deletion summary with the path, mode, old blob ID and removed line count when available, so a large deletion can pass both checks and still receive a finding (#212).
