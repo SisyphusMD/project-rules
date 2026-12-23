@@ -6,6 +6,7 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+- The nightly issue archive no longer loses a night to one server error: each API read is retried on a 5xx, a 429, a timeout or a dropped connection, with growing waits over about a minute. Each run also waits a per-repo offset of up to 10 minutes before exporting, because every repo starting in the same minute ran the git host out of database connections, and the job's time limit is 30 minutes to match (#233).
 - AI review no longer reports the state of CI, a merge queue or its own check as a finding, and withdraws one it made earlier. Such a finding blocked a PR for good, because no commit could clear it (#231).
 - `published-release.py` lints clean in consumers that enable ruff's TRY004, and this repo now enforces that rule on shared files (#229).
 - New shared helper `published-release.py`: a publish job runs it before building, so rerunning the job for a version that is already published reuses that image instead of pushing a second one over it (#227).

@@ -8,7 +8,8 @@ jobs:
   archive:
     name: Archive
     runs-on: ${{ vars.LIGHT_RUNNER || 'ubuntu-latest' }}
-    timeout-minutes: 15
+    # The delay below is up to 10 minutes, and the largest export takes about 15.
+    timeout-minutes: 30
     steps:
       - name: Fetch the gate scripts
         env:
@@ -60,6 +61,17 @@ jobs:
           fi
           git -C /tmp/manifest log -1 --format="owner manifest: $OWNER/.project-rules %H"
           python3 -I /tmp/gate/.forgejo/scripts/manifest.py env /tmp/manifest/env.json >> "$GITHUB_ENV"
+      # Every caller is scheduled for the same minute, and that many exports at once left the git
+      # host unable to open database connections (#233). Each repo waits its own fixed share of 10
+      # minutes, manual runs included: a called workflow cannot tell them apart by event name.
+      - name: Spread the start times
+        env:
+          REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          delay=$(( $(printf %s "$REPO" | cksum | cut -d' ' -f1) % 600 ))
+          echo "Waiting ${delay}s before the export."
+          sleep "$delay"
       - name: Export to the issue-archive branch
         env:
           TOKEN: ${{ secrets.GITHUB_TOKEN }}

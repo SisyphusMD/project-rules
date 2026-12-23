@@ -8,22 +8,44 @@ Forgejo push mirrors carry git only, so this export, committed to an `issue-arch
 is how issue history reaches the backup mirror. The output is deterministic (sorted, no fetch
 timestamps) so an unchanged tracker produces no commit.
 """
+import http.client
 import json
 import os
+import random
 import re
 import shutil
 import sys
+import time
+import urllib.error
 import urllib.request
 
 BASE = f"{os.environ['FORGEJO_URL'].rstrip('/')}/api/v1/repos/{os.environ['REPO']}"
 HEADERS = {"Authorization": f"token {os.environ['TOKEN']}"}
 PAGE = 50
+# Seconds before each further attempt. Together they pass a minute, the time a git host that has
+# run out of ports for database connections takes to get them back.
+RETRY_WAITS = (5, 15, 45)
 
 
 def get(path):
+    """One API read, retried on a 5xx, a 429, a timeout or a dropped connection."""
     req = urllib.request.Request(BASE + path, headers=HEADERS)
-    with urllib.request.urlopen(req, timeout=60) as r:
-        return json.loads(r.read() or b"null")
+    waits = iter(RETRY_WAITS)
+    while True:
+        try:
+            with urllib.request.urlopen(req, timeout=60) as r:
+                return json.loads(r.read() or b"null")
+        # OSError covers HTTPError, URLError, timeouts and resets; a body cut short is not one.
+        except (OSError, http.client.HTTPException) as e:
+            refused = isinstance(e, urllib.error.HTTPError) and e.code < 500 and e.code != 429
+            wait = next(waits, None)
+            if refused or wait is None:
+                print(f"GET {path} failed: {e}", file=sys.stderr)
+                raise
+            # Jitter: the other repos' archives fail at the same moment and must not return at once.
+            pause = wait * (1 + random.random() / 2)
+            print(f"GET {path} failed: {e}; retrying in {pause:.0f}s", file=sys.stderr)
+            time.sleep(pause)
 
 
 def pages(path):
