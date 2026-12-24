@@ -236,3 +236,8 @@ Generated nightly from the primary Forgejo; do not edit. `json/` holds the full 
 | 230 | pull | closed | [fix(lint): make the publish guard pass its consumers' ruff rules (ten vendored copies failed TRY004)](items/0230-fix-lint-make-the-publish-guard-pass-its-consumers-ruff-rule.md) |
 | 231 | issue | closed | [AI review: a finding about another check's status blocks a PR for good](items/0231-ai-review-a-finding-about-another-check-s-status-blocks-a-pr.md) |
 | 232 | pull | closed | [fix(review): never report the state of another check as a finding](items/0232-fix-review-never-report-the-state-of-another-check-as-a-find.md) |
+| 233 | issue | closed | [Issue archive loses the whole night on one server error (no retry)](items/0233-issue-archive-loses-the-whole-night-on-one-server-error-no-r.md) |
+| 234 | pull | closed | [fix(archive): retry failed reads and spread the nightly exports](items/0234-fix-archive-retry-failed-reads-and-spread-the-nightly-export.md) |
+| 235 | issue | open | [Issue archive trusts a 200 answer with parts missing](items/0235-issue-archive-trusts-a-200-answer-with-parts-missing.md) |
+| 236 | issue | closed | [AI review: a blocking finding must quote the code it is about, and the script checks the quote](items/0236-ai-review-a-blocking-finding-must-quote-the-code-it-is-about.md) |
+| 237 | pull | closed | [feat(review): check that a blocking finding quotes code that is really there](items/0237-feat-review-check-that-a-blocking-finding-quotes-code-that-i.md) |

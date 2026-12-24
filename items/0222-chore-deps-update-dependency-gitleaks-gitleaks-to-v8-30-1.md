@@ -79,7 +79,7 @@ Set `GITLEAKS_SHA256_X64` and `GITLEAKS_SHA256_ARM64` in `.forgejo/workflows/gat
 
 🚦 **Automerge**: Disabled by config. Please merge this manually once you are satisfied.
 
-♻ **Rebasing**: Whenever PR is behind base branch, or you tick the rebase/retry checkbox.
+♻ **Rebasing**: Whenever PR becomes conflicted, or you tick the rebase/retry checkbox.
 
 🔕 **Ignore**: Close this PR and you won't be reminded about this update again.
 
@@ -90,13 +90,13 @@ Set `GITLEAKS_SHA256_X64` and `GITLEAKS_SHA256_ARM64` in `.forgejo/workflows/gat
 ---
 
 Refs #67: the standing issue for dependency updates, which the issue-link check requires every pull request to name.
-<!--renovate-debug:eyJjcmVhdGVkSW5WZXIiOiI0NS40NC40IiwibGFiZWxzIjpbXSwidGFyZ2V0QnJhbmNoIjoibWFpbiIsInVwZGF0ZWRJblZlciI6IjQ1LjQ0LjQifQ==-->
+<!--renovate-debug:eyJjcmVhdGVkSW5WZXIiOiI0NS40NC40IiwibGFiZWxzIjpbXSwidGFyZ2V0QnJhbmNoIjoibWFpbiIsInVwZGF0ZWRJblZlciI6IjQ1LjQ4LjUifQ==-->
 
 
 ## forgejo-actions, 2026-12-20T09:17:03-08:00
 
 <!-- ai-review -->
-**AI review** of `fafd47e4f0`: The gitleaks version is bumped to 8.30.1 but both SHA-256 checksums remain at the 8.28.0 values, which will cause the Secrets job to fail checksum verification. The PR description itself calls out that both must be updated before merging.
+**AI review** of `fafd47e4f0`: The gitleaks version is bumped to 8.30.1 but both SHA-256 checksums remain at the 8.28.0 values, so the download step will fail checksum verification and break the Secrets job. The PR description itself calls this out as a required pre-merge step.
 
 ### Open
 
