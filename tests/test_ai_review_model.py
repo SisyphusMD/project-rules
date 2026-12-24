@@ -7,6 +7,7 @@ import json
 import os
 import pathlib
 import re
+import runpy
 import signal
 import time
 import unittest
@@ -217,7 +218,7 @@ class AskModel(unittest.TestCase):
         self.assertEqual(module.MAX_OUTPUT_TOKENS, 1234)
 
 
-PR = {"head": {"sha": "abc123"}, "state": "open", "title": "t", "body": ""}
+PR = {"head": {"sha": "abc123"}, "merge_base": "def456", "state": "open", "title": "t", "body": ""}
 
 
 class MainCutOff(unittest.TestCase):
@@ -409,8 +410,7 @@ class MainFailsClosed(unittest.TestCase):
             return "diff --git a/x b/x\n" if raw else PR
 
         self.run_main(lambda *a: statuses.append(a), MODEL_DEADLINE=9000, api=api,
-                      ask_model=mock.Mock(return_value={"findings": []}),
-                      validate=lambda result, files, prior: result, render=lambda result, sha: "body")
+                      ask_model=mock.Mock(return_value=answer()))
         self.assertIn("deadline", statuses[-1][2])
 
     def test_bad_comment_response_sets_an_error_status(self):
@@ -422,8 +422,7 @@ class MainFailsClosed(unittest.TestCase):
             return "diff --git a/x b/x\n" if raw else PR
 
         self.run_main(lambda *a: statuses.append(a), api=api,
-                      ask_model=mock.Mock(return_value={"findings": []}),
-                      validate=lambda result, files, prior: result, render=lambda result, sha: "body")
+                      ask_model=mock.Mock(return_value=answer()))
         self.assertEqual(statuses[-1][1:], ("error", "Review ran but its comment could not be saved; re-run"))
 
     def test_unexpected_error_still_sets_an_error_status(self):
@@ -437,9 +436,7 @@ class MainFailsClosed(unittest.TestCase):
             if state != "pending":
                 raise OSError("forgejo down")
 
-        exit_ = self.run_main(set_status, ask_model=mock.Mock(return_value={"findings": []}),
-                              validate=lambda result, files, prior: result,
-                              render=lambda result, sha: "body")
+        exit_ = self.run_main(set_status, ask_model=mock.Mock(return_value=answer()))
         self.assertIn("status could not be set", str(exit_.code))
 
 
@@ -456,8 +453,9 @@ def answer(*findings):
 class MainReasks(unittest.TestCase):
     """A malformed answer is put back to the model once; a second one fails the check but is shown."""
 
-    def run_main(self, answers, prior=None, comments=None, diff="diff --git a/x b/x\n"):
+    def run_main(self, answers, prior=None, comments=None, diff="diff --git a/x b/x\n", sources=None):
         posted, statuses, asked = [], [], []
+        self.reads = []
         self.schemas = []
         replies = iter(answers)
 
@@ -473,6 +471,16 @@ class MainReasks(unittest.TestCase):
             if method != "GET":
                 posted.append(data["body"])
                 return {}
+            if path.startswith("/contents/"):
+                self.reads.append(path)
+                source = (sources or {}).get(path, OSError("unavailable"))
+                if isinstance(source, Exception):
+                    raise source
+                if not isinstance(source, str):
+                    return source
+                data = source.encode()
+                return {"type": "file", "encoding": "base64", "size": len(data),
+                        "content": base64.b64encode(data).decode()}
             return diff if raw else PR
 
         comments = comments or []
@@ -693,6 +701,270 @@ class MainReasks(unittest.TestCase):
         return code, statuses, posted, None
 
 
+class QuotedFindings(unittest.TestCase):
+    run_main = MainReasks.run_main
+    head = "/contents/x?ref=abc123"
+    old = "/contents/x?ref=def456"
+    code = "def first(text):\n    # keep the first field\n    return text.split(',')[0]\n"
+
+    def setUp(self):
+        self.blocker = dict(GOOD, severity="blocking", quote="text.split(',')[1]")
+
+    def both(self, source):
+        return {self.head: source, self.old: source}
+
+    def test_wrong_index_twice_is_visible_but_does_not_block(self):
+        wrong = self.blocker
+        code, statuses, posted, asked = self.run_main(
+            [answer(wrong.copy()), answer(wrong.copy())], sources=self.both(self.code))
+        self.assertEqual((code, statuses[-1][1]), (0, "success"))
+        self.assertEqual(self.schemas, [None, ai_review.ANSWER_SCHEMA])
+        self.assertEqual(self.reads, [self.head, self.old])
+        retry = asked[1][-1]["content"]
+        self.assertIn("return text.split(',')[0]", retry)
+        self.assertIn("keep the first field", retry)
+        self.assertIn("text.split(',')[1]", retry)
+        self.assertNotIn("keep the first field", posted[0])
+        self.assertIn("(suggestion, `x:3`)", posted[0])
+        self.assertIn("Not blocking: the quote", posted[0])
+
+    def test_a_corrected_quote_still_blocks(self):
+        fixed = dict(self.blocker, quote="text.split(',')[0]", response="Corrected index")
+        code, statuses, posted, asked = self.run_main(
+            [answer(self.blocker.copy()), answer(fixed)], sources=self.both(self.code))
+        self.assertEqual((code, len(asked), statuses[-1][2]), (1, 2, "1 blocking: F1"))
+        self.assertIn("Reviewer: Corrected index", posted[0])
+
+    def test_a_downgraded_quote_must_be_verified_to_block_again(self):
+        _, _, posted, _ = self.run_main([answer(self.blocker.copy()), answer()], sources=self.both(self.code))
+        prior = json.loads(base64.b64decode(ai_review.STATE_RE.findall(posted[0])[-1]))
+        self.assertEqual(prior[0]["severity"], "suggestion")
+        code, _, posted, asked = self.run_main([answer(self.blocker.copy()), answer(self.blocker.copy())],
+                                               prior=prior, sources=self.both(self.code))
+        self.assertEqual((code, len(asked), self.reads), (0, 2, [self.head, self.old]))
+        self.assertIn("Not blocking: the quote", posted[0])
+        fixed = dict(self.blocker, quote="text.split(',')[0]")
+        code, _, _, asked = self.run_main([answer(fixed)], prior=prior, sources=self.both(self.code))
+        self.assertEqual((code, len(asked), self.reads), (1, 1, [self.head]))
+
+    def test_a_refused_quote_retry_fails_without_a_third_call(self):
+        refused = urllib.error.HTTPError("u", 400, "bad", {}, io.BytesIO(b"schema unsupported"))
+        code, statuses, _, asked = self.run_main([answer(self.blocker), refused], sources=self.both(self.code))
+        self.assertNotEqual(code, 0)
+        self.assertEqual((len(asked), statuses[-1][1]), (2, "error"))
+        self.assertIn("400", statuses[-1][2])
+
+    def test_schema_and_quote_share_one_retry_even_if_the_blocker_is_omitted(self):
+        code, _, posted, asked = self.run_main([answer(BAD, self.blocker), answer()], sources=self.both(self.code))
+        self.assertEqual((code, len(asked)), (0, 2))
+        self.assertIn("invalid severity", asked[1][-1]["content"])
+        self.assertIn("return text.split(',')[0]", asked[1][-1]["content"])
+        self.assertIn("Not blocking: the quote", posted[0])
+
+    def test_quote_retry_cannot_weaken_a_different_blocker(self):
+        diff = "diff --git a/x b/x\ndiff --git a/y b/y\n"
+        for other in ("other code", TimeoutError()):
+            with self.subTest(other=other):
+                blocker = dict(GOOD, id="F2", file="y", severity="blocking", quote="other code")
+                code, statuses, posted, asked = self.run_main(
+                    [answer(self.blocker.copy(), blocker), answer(dict(blocker, severity="suggestion"))],
+                    diff=diff, sources={**self.both(self.code), "/contents/y?ref=abc123": other})
+                self.assertEqual((code, len(asked), statuses[-1][2]), (1, 2, "1 blocking: F2"))
+                self.assertIn("Not blocking: the quote", posted[0])
+
+    def test_omitted_quote_and_multiple_mismatches_share_one_bounded_retry(self):
+        blockers = [dict(GOOD, id=f"F{i}", severity="blocking", quote=q)
+                    for i, q in enumerate(("", "  ", "splat", "()[9]", None, 123, "!!!!!!!!!!!"))]
+        blockers.append(dict(GOOD, id="F9", severity="blocking"))
+        source = self.code + "z" * 30000
+        code, _, posted, asked = self.run_main([answer(*blockers), answer()], sources=self.both(source))
+        self.assertEqual((code, len(asked)), (0, 2))
+        self.assertEqual(posted[0].count("Not blocking: the quote"), len(blockers))
+        self.assertLess(len(asked[1][-1]["content"]), ai_review.RESTATE_CONTENT_CHARS + 1200)
+
+    def test_whitespace_and_line_drift_preserve_a_blocker(self):
+        for source, quote, actual in (
+            (self.code, "def  first( text ):\n\t# keep the first field", 1),
+            (self.code, "text . split( ',' ) [ 0 ]", 3),
+            ("\n" * 100 + self.code, "text.split(',')[0]", 103),
+            ("x = 1\n", "x=1", 1), ("  }\n", "}", 1),
+            ("return field\n\n\nreturn field", "return field", 4),
+        ):
+            with self.subTest(source=source):
+                f = dict(self.blocker, quote=quote)
+                code, _, posted, asked = self.run_main([answer(f)], sources={self.head: source})
+                self.assertEqual((code, len(asked)), (1, 1))
+                self.assertIn(f"**blocking**, `x:{actual}`", posted[0])
+
+    def test_a_short_quote_found_anywhere_keeps_blocking(self):
+        for quote, source, expected in (("a = 0\nb = 1", "a=0\n\n  b=1", 1), ("});\n});\n});", "  });\n });\n});", 1),
+                                        ("a = 0", "aa=0", 1), ("a = 0\nb = 1", "a=0\nx\nb=1", 0), ("", "a=0", 0)):
+            with self.subTest(quote=quote, source=source):
+                f = dict(self.blocker, quote=quote)
+                code, _, _, asked = self.run_main([answer(f.copy()), answer(f.copy())], sources=self.both(source))
+                self.assertEqual((code, len(asked)), (expected, 1 if expected else 2))
+
+    def test_a_change_without_hunks_still_checks_the_old_version(self):
+        diff = "diff --git a/x b/x\nindex 1..2 100644\nBinary files a/x and b/x differ\n"
+        for old in (self.blocker["quote"], "binary\0"):
+            with self.subTest(old=old):
+                code, _, _, asked = self.run_main([answer(self.blocker.copy())], diff=diff,
+                                                  sources={self.head: self.code, self.old: old})
+                self.assertEqual((code, len(asked)), (1, 1))
+
+    def test_an_unknown_merge_base_keeps_the_blocker(self):
+        with mock.patch.dict(PR, {"merge_base": "", "base": {"sha": "def456"}}):
+            code, _, _, asked = self.run_main([answer(self.blocker.copy())], sources=self.both(self.code))
+        self.assertEqual((code, len(asked), self.reads), (1, 1, [self.head]))
+
+    def test_a_detail_that_is_not_text_still_gets_the_note(self):
+        f = dict(self.blocker, detail=["wrong index"])
+        code, _, posted, _ = self.run_main([answer(f), answer()], sources=self.both(self.code))
+        self.assertEqual(code, 0)
+        self.assertIn("Not blocking: the quote", posted[0])
+
+    def test_literal_reasoning_tags_in_a_source_quote_survive_parsing(self):
+        quote = 'prompt = "<think>working</think>"'
+        raw = '<think>draft {"summary":"ignore me"}</think>\n' + json.dumps(answer(dict(self.blocker, quote=quote)))
+        with (mock.patch.dict(os.environ, {**ENV, "MODEL": "m"}),
+              mock.patch.object(ai_review.urllib.request, "urlopen", return_value=reply("stop", raw)),
+              mock.patch.object(ai_review, "file_lines", return_value=[quote])):
+            result = ai_review.get_result([], "diff --git a/x b/x\n", [], PR)
+        self.assertEqual(result["findings"], [dict(self.blocker, quote=quote, line=1)])
+
+    def test_rename_checks_each_revision_under_its_own_name(self):
+        diff = ("diff --git a/old.py b/new.py\nsimilarity index 90%\nrename from old.py\nrename to new.py\n"
+                "--- a/old.py\n+++ b/new.py\n@@ -3 +3 @@\n-return old_value\n+return new_value\n")
+        sources = {"/contents/new.py?ref=abc123": "return new_value", "/contents/old.py?ref=def456": "return old_value"}
+        for path in ("old.py", "new.py"):
+            with self.subTest(path=path):
+                f = dict(self.blocker, file=path)
+                code, _, posted, asked = self.run_main([answer(f.copy()), answer(f.copy())], diff=diff, sources=sources)
+                self.assertEqual((code, len(asked), self.reads), (0, 2, list(sources)))
+                self.assertIn("Not blocking: the quote", posted[0])
+                code, _, _, asked = self.run_main([answer(dict(f, quote="return old_value"))], diff=diff, sources=sources)
+                self.assertEqual((code, len(asked), self.reads), (1, 1, list(sources)))
+
+    def test_renamed_paths_use_git_names_without_patch_separators(self):
+        diff = ('diff --git a/old name "b/new\\tname"\nrename from old name\nrename to "new\\tname"\n'
+                '--- a/old name\t\n+++ "b/new\\tname"\n@@ -1 +1 @@\n-old\n+new\n')
+        sources = {"/contents/new%09name?ref=abc123": "new", "/contents/old%20name?ref=def456": "old"}
+        f = dict(self.blocker, file="new\tname", quote="old")
+        code, _, _, asked = self.run_main([answer(f)], diff=diff, sources=sources)
+        self.assertEqual((code, len(asked), self.reads), (1, 1, list(sources)))
+
+    def test_insertions_can_split_an_old_multiline_quote(self):
+        diff = "diff --git a/x b/x\n--- a/x\n+++ b/x\n@@ -1,2 +1,3 @@\n a=0\n+z=2\n b=1\n"
+        sources = {self.head: "a=0\nz=2\nb=1", self.old: "a=0\nb=1"}
+        f = dict(self.blocker, quote="a=0\nb=1")
+        code, _, _, asked = self.run_main([answer(f.copy()), answer(f.copy())], diff=diff, sources=sources)
+        self.assertEqual((code, len(asked), self.reads), (1, 1, [self.head, self.old]))
+
+    def test_new_file_has_no_old_version_to_read(self):
+        diff = "diff --git a/x b/x\nnew file mode 100644\n--- /dev/null\n+++ b/x\n@@ -0,0 +1 @@\n+new\n"
+        code, _, _, asked = self.run_main([answer(self.blocker), answer(self.blocker.copy())],
+                                          diff=diff, sources={self.head: "new"})
+        self.assertEqual((code, len(asked), self.reads), (0, 2, [self.head]))
+
+    def test_removed_line_and_deleted_file_use_the_old_text(self):
+        diff = "diff --git a/x b/x\n--- a/x\n+++ b/x\n@@ -3 +2,0 @@\n-return text.split(',')[1]\n"
+        code, _, _, asked = self.run_main([answer(self.blocker.copy())], diff=diff,
+                                          sources={self.head: self.code, self.old: self.blocker["quote"]})
+        self.assertEqual((code, len(asked)), (1, 1))
+        self.assertIn(self.old, self.reads)
+        diff = ("diff --git a/x #1 b/x #1\ndeleted file mode 100644\nindex 123abcd..0000000\n"
+                "--- a/x #1\t\n+++ /dev/null\n@@ -1 +0,0 @@\n-old text\n")
+        wrong = dict(self.blocker, file="x #1")
+        old = "/contents/x%20%231?ref=def456"
+        code, _, _, asked = self.run_main([answer(wrong), answer(dict(wrong, quote="old text"))],
+                                          diff=diff, sources={old: "old text\n"})
+        self.assertEqual((code, len(asked), self.reads), (1, 2, [old]))
+        self.assertNotIn("old text", asked[0][-1]["content"])
+        self.assertIn("old text", asked[1][-1]["content"])
+
+    def test_repeated_distant_matches_cannot_prove_absence_or_correct_the_line(self):
+        source = "\n" * 60 + self.blocker["quote"] + "\n" + self.blocker["quote"]
+        code, _, posted, asked = self.run_main([answer(self.blocker), answer(self.blocker.copy())],
+                                               sources={self.head: source})
+        self.assertEqual((code, len(asked)), (1, 2))
+        self.assertIn("**blocking**, `x:3`", posted[0])
+
+    def test_retry_cannot_erase_an_ambiguous_match_by_omitting_the_quote(self):
+        source = "\n" * 60 + (self.blocker["quote"] + "\n") * 2
+        code, _, posted, asked = self.run_main([answer(self.blocker), answer(dict(GOOD, severity="blocking"))],
+                                               sources={self.head: source})
+        self.assertEqual((code, len(asked)), (1, 2))
+        state = json.loads(base64.b64decode(ai_review.STATE_RE.findall(posted[0])[-1]))
+        self.assertEqual(state, [self.blocker])
+        corrected = dict(self.blocker, line=62)
+        code, _, posted, _ = self.run_main([answer(self.blocker), answer(corrected)], sources={self.head: source})
+        self.assertEqual(code, 1)
+        self.assertIn("**blocking**, `x:62`", posted[0])
+
+    def test_an_unreadable_old_file_keeps_the_blocker_even_when_the_head_does_not_match(self):
+        diff = "diff --git a/x b/x\n--- a/x\n+++ b/x\n@@ -3 +3 @@\n-removed line\n+replacement\n"
+        code, statuses, _, asked = self.run_main([answer(self.blocker)], diff=diff, sources={self.head: self.code})
+        self.assertEqual((code, len(asked), statuses[-1][2]), (1, 1, "1 blocking: F1"))
+        self.assertEqual(self.reads, [self.head, self.old])
+
+    def test_no_lookup_with_an_unknown_revision_or_outside_the_repo(self):
+        with mock.patch.object(ai_review, "api") as api:
+            self.assertIsNone(ai_review.file_lines("x", None))
+            self.assertIsNone(ai_review.file_lines("../x", "abc123"))
+        api.assert_not_called()
+
+    def test_unreadable_or_incomplete_text_never_downgrades(self):
+        file = {"type": "file", "encoding": "base64", "content": "eA==", "size": 1}
+        for response in (urllib.error.HTTPError("u", 404, "gone", {}, None), TimeoutError(), {}, None,
+                         dict(file, size=40), dict(file, truncated=True), dict(file, type="symlink"),
+                         dict(file, content="/w=="), dict(file, content="???"), "binary\0"):
+            with self.subTest(response=response):
+                code, statuses, _, asked = self.run_main([answer(self.blocker.copy())], sources={self.head: response})
+                self.assertEqual((code, len(asked), statuses[-1][2]), (1, 1, "1 blocking: F1"))
+
+    def test_earlier_blockers_with_or_without_quotes_are_never_rechecked(self):
+        saved = [dict(GOOD, severity="blocking"), dict(self.blocker, id="F2")]
+        code, statuses, _, asked = self.run_main([answer(saved[1])], prior=saved, sources=self.both(self.code))
+        self.assertEqual((code, len(asked), self.reads), (1, 1, []))
+        self.assertIn("2 blocking", statuses[-1][2])
+
+    def test_a_retry_about_another_quote_cannot_weaken_an_earlier_blocker(self):
+        saved = dict(GOOD, id="F2", severity="blocking")
+        for second in (dict(saved, line=None), dict(saved, severity="suggestion")):
+            with self.subTest(second=second):
+                code, statuses, _, asked = self.run_main(
+                    [answer(self.blocker.copy(), saved.copy()), answer(self.blocker.copy(), second)],
+                    prior=[saved], sources=self.both(self.code))
+                self.assertEqual((code, len(asked), statuses[-1][2]), (1, 2, "1 blocking: F2"))
+
+    def test_a_reopened_blocker_survives_a_retry_that_omits_it(self):
+        saved = dict(GOOD, id="F2", severity="blocking", status="resolved")
+        code, statuses, _, asked = self.run_main(
+            [answer(self.blocker.copy(), dict(saved, status="open")), answer(self.blocker.copy())],
+            prior=[saved], sources=self.both(self.code))
+        self.assertEqual((code, len(asked), statuses[-1][2]), (1, 2, "1 blocking: F2"))
+
+    def test_a_blank_file_has_nothing_to_quote_so_its_blocker_stays(self):
+        diff = "diff --git a/x b/x\ndeleted file mode 100644\n--- a/x\n+++ /dev/null\n@@ -1 +0,0 @@\n-\n"
+        code, _, _, asked = self.run_main([answer(dict(self.blocker, quote="\n"))], diff=diff, sources={self.old: "\n"})
+        self.assertEqual((code, len(asked)), (1, 1))
+
+    def test_closed_pr_skips_the_review_including_all_source_reads(self):
+        get = mock.Mock(return_value=io.BytesIO(json.dumps({**PR, "state": "closed"}).encode()))
+        with (mock.patch.dict(os.environ, {**ENV, "PR": "7"}),
+              mock.patch.object(ai_review.urllib.request, "urlopen", get)):
+            runpy.run_path(str(SCRIPT), run_name="__main__")
+        get.assert_called_once()
+        self.assertTrue(get.call_args.args[0].full_url.endswith("/pulls/7"))
+
+    def test_overlapping_comment_pages_carry_each_prior_comment_only_once(self):
+        pages = [[{"id": 1}, {"id": 2}], [{"id": 2}, {"id": 1}]]
+        with mock.patch.object(ai_review, "MAX_PAGES", 2):
+            self.assertEqual(list(ai_review._iter_pages(lambda i: pages[i - 1], 2)), pages[0])
+        with mock.patch.object(ai_review, "MAX_PAGES", 1):
+            self.assertEqual(list(ai_review._iter_pages(lambda i: pages[i - 1], 2)), pages[0])
+
+
 class Restate(unittest.TestCase):
     """The retry restates the first answer under ANSWER_SCHEMA, so its shape cannot be wrong."""
 
@@ -813,6 +1085,7 @@ class Restate(unittest.TestCase):
         item = ai_review.ANSWER_SCHEMA["properties"]["findings"]["items"]
         self.assertEqual(set(item["properties"]["severity"]["enum"]), {"blocking", "suggestion"})
         self.assertEqual(set(item["properties"]["status"]["enum"]), {"open", "resolved", "withdrawn"})
+        self.assertEqual(item["properties"]["quote"], {"type": "string"})
         self.assertIn("id", item["required"])
         pattern = item["properties"]["id"]["pattern"]
         self.assertIsNone(re.search(pattern, "   "))

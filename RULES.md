@@ -92,7 +92,18 @@ and nowhere else. How code, tests and docs are written is in [conventions/][conv
     own commit); an author who cannot set labels names the risk in the description, and a
     maintainer sets the label before merging. A label added once the review has started, even while it
     runs, needs a reply on the PR to re-route it.
-16. **AI review findings**: fix what is real and push. When a finding is wrong, reply on the PR
+16. **AI review findings** need a changed file and line to block. Each new
+    blocker must include a `quote` copied from the file, using the old
+    version for deletions. For a missing test or check, quote the changed
+    line that needs it. The reviewer ignores whitespace and corrects the
+    line for a nearby or unique match. A mismatch gets one retry with
+    nearby source lines, shared with the retry for malformed answers.
+    Only a quote absent from all relevant versions becomes a suggestion
+    with a note in the comment. Ambiguous matches and unreadable files
+    keep the finding blocking. Earlier blockers skip the quote check.
+    A suggestion must pass it to become a blocker.
+
+    Fix what is real and push. When a finding is wrong, reply on the PR
     with the reason (the code is correct, the case cannot occur, a decision requires it, or
     the cost outweighs the risk); it re-reviews. Taste and "temporary" are not reasons. A
     blocking finding it keeps goes to the maintainer; never route around it.
