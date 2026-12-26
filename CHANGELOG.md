@@ -6,6 +6,9 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+- The Lint job and this repo's tests install their tools from hash-locked lists in
+  `.forgejo/requirements`, dependencies included. This repo's tests install the pull request's
+  list, so an update is tried here before every repo gets it (#238).
 - AI review checks new blockers against the code they quote. If the reviewer
   misreads an index and still quotes it incorrectly after one retry, the
   finding stays visible as a suggestion. Earlier blockers, ambiguous

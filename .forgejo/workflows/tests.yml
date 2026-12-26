@@ -40,17 +40,28 @@ jobs:
         with:
           python-version: "3.15.3"
       - name: Install the toolchain
-        # One annotation per pin, each directly above its OWN value. Stacked above a single install
-        # line they pair up wrongly: the pattern takes the last annotation and the first version
-        # after it, so Renovate bumps one dependency's pin under the other's name.
+        # The same list the Lint job in every repo installs, so an update to it is tried here first.
+        run: >-
+          python3 -m pip install --require-hashes --only-binary :all:
+          -r .forgejo/requirements/lint.txt -r .forgejo/requirements/tests.txt
+      - name: The Lint job can install its list everywhere
+        # It runs on the runner's own Python in every repo, from the host's package index, so each
+        # supported version and processor has to find its files there with a hash in the list.
         env:
-          # renovate: datasource=pypi depName=ruff
-          RUFF: "0.17.8"
-          # renovate: datasource=pypi depName=pytest
-          PYTEST: "9.2.0"
-          # renovate: datasource=pypi depName=pyyaml
-          PYYAML: "6.0.5"
-        run: python3 -m pip install --upgrade "ruff==$RUFF" "pytest==$PYTEST" "pyyaml==$PYYAML"
+          PACKAGE_INDEX: ${{ vars.PACKAGE_INDEX }}
+        run: |
+          set -eu
+          for python in 3.11 3.12 3.13 3.14 3.15; do
+            for cpu in x86_64 aarch64; do
+              echo "Python $python on $cpu"
+              python3 -m pip download -q --index-url "${PACKAGE_INDEX:?the Actions variable is not set}" \
+                --require-hashes --only-binary :all: --python-version "$python" \
+                --platform "manylinux_2_28_$cpu" --platform "manylinux_2_17_$cpu" --platform "manylinux2014_$cpu" \
+                -d "$(mktemp -d)" -r .forgejo/requirements/lint.txt
+            done
+          done
+      - name: yamllint
+        run: "yamllint -s -d '{extends: relaxed, rules: {line-length: disable}}' .forgejo"
       - name: Ruff
         # The rules here are the UNION of both consumers', because a vendored file has to pass in
         # whichever repo it lands in. Linting the standard with anything weaker just moves the

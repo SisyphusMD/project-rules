@@ -8,7 +8,10 @@
   "separateMinorPatch": true,
   "fetchChangeLogs": "pr",
   "prFooter": "Refs #67: the standing issue for dependency updates, which the issue-link check requires every pull request to name.",
-  "enabledManagers": ["github-actions", "custom.regex"],
+  "enabledManagers": ["github-actions", "custom.regex", "pip-compile"],
+  "pip-compile": {
+    "managerFilePatterns": ["/^\\.forgejo/requirements/[a-z]+\\.txt$/"]
+  },
   "github-actions": {
     "managerFilePatterns": ["/(\\.github|\\.forgejo)/workflows/.+\\.ya?ml$/"]
   },
@@ -31,6 +34,11 @@
       "matchDepNames": ["python"],
       "minimumReleaseAge": "3 days",
       "prBodyNotes": ["Held three days after the CPython release, so setup-python's manifest lists it before this runs."]
+    },
+    {
+      "description": "Every repo's Lint job installs these from main, so a new version waits a day first.",
+      "matchManagers": ["pip-compile"],
+      "minimumReleaseAge": "1 day"
     },
     {
       "description": "The gitleaks download is checked against GITLEAKS_SHA256_X64 or GITLEAKS_SHA256_ARM64 beside it (by runner architecture), which Renovate cannot compute, so the bump PR fails the Secrets job until a person updates both checksums. Never automerge it.",

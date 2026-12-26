@@ -12,9 +12,12 @@ gate when a pull request carries a different workflow.
 
 ## Tests
 
-- **Run them**: Install pytest and PyYAML at the versions in
-  [tests.yml](.forgejo/workflows/tests.yml), then run
-  `python3 -m pytest tests/` and `for t in tests/test-*.sh; do bash "$t"; done`.
+- **Run them**: Install the two lists in [.forgejo/requirements](.forgejo/requirements) with
+  `python3 -m pip install --require-hashes --only-binary :all: -r .forgejo/requirements/lint.txt -r .forgejo/requirements/tests.txt`,
+  then run `python3 -m pytest tests/` and `for t in tests/test-*.sh; do bash "$t"; done`.
+- **Change a tool's version**: Renovate does it. By hand, edit the `.in` file, then run in that folder
+  `uv pip compile --generate-hashes --universal --python-version=3.11 lint.in --output-file=lint.txt`
+  (or the same with `tests`). `lint.txt` is what the Lint job in every repo installs.
 - **Safety-critical code** (100% coverage): the gate scripts in `.forgejo/scripts/`, because a
   bug there lets a pull request past a rule in every repo, and `tools/vendor.py` and
   `tools/check.py`, because a bug there lets a vendored copy drift unnoticed.

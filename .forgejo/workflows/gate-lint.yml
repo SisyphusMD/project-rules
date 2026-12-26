@@ -76,16 +76,13 @@ jobs:
           persist-credentials: false
       # -I everywhere: the checkout is the PR's, so Python must not import modules from it.
       - name: Install linters
-        env:
-          # renovate: datasource=pypi depName=ruff
-          RUFF: "0.17.8"
-          # renovate: datasource=pypi depName=yamllint
-          YAMLLINT: "1.38.0"
+        # From the gate's own list, never the PR's. Every file has to match a hash in it, and wheels
+        # only, because a source package runs code of its own while it installs.
         run: |
           set -eu
           python3 -I -m venv /tmp/lint
           /tmp/lint/bin/pip install -q --index-url "${PACKAGE_INDEX:?from the owner Actions variable}" \
-            "ruff==$RUFF" "yamllint==$YAMLLINT"
+            --require-hashes --only-binary :all: -r /tmp/gate/.forgejo/requirements/lint.txt
       - name: Python
         run: |
           /tmp/lint/bin/ruff check .
