@@ -35,7 +35,8 @@ server="${FORGEJO_CI_SERVER:-${GITHUB_SERVER_URL:-https://forgejo.bryantserver.c
 timeout="${FORGEJO_CI_TIMEOUT:-2400}"
 interval="${FORGEJO_CI_INTERVAL:-30}"
 
-api="${server}/api/v1/repos/${repo}/actions/runs?workflow_id=${workflow}&head_sha=${sha}&limit=50"
+# Without a page, Forgejo ignores the limit and loads every run into memory.
+api="${server}/api/v1/repos/${repo}/actions/runs?workflow_id=${workflow}&head_sha=${sha}&page=1&limit=50"
 auth=()
 [ -z "${FORGEJO_CI_TOKEN:-}" ] || auth=(-H "Authorization: token ${FORGEJO_CI_TOKEN}")
 deadline=$(( $(date +%s) + timeout ))

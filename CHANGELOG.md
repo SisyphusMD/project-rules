@@ -6,6 +6,7 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+- `check-forgejo-ci.sh` and `check-rc-install-matrix.sh` ask for one page of runs. Without a page Forgejo ignores the limit and loads every run of the repository into memory, which can take the server down (#240).
 - The Lint job and this repo's tests install their tools from hash-locked lists in
   `.forgejo/requirements`, dependencies included. This repo's tests install the pull request's
   list, so an update is tried here before every repo gets it (#238).

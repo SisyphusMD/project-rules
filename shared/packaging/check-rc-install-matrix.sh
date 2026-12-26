@@ -102,8 +102,9 @@ for workflow in $WORKFLOWS; do
   [[ "$workflow" =~ ^[A-Za-z0-9._-]+\.ya?ml$ ]] || {
     echo "::error::INSTALL_MATRIX_WORKFLOWS names '$workflow', which is not a workflow file name" >&2; exit 1; }
   # Scoped to this workflow server-side: the repo-wide listing is every run there
-  # has ever been, and stops containing the one being asked about.
-  runs="$(get "$API/actions/runs?workflow_id=$workflow&limit=50")" || {
+  # has ever been, and stops containing the one being asked about. Without a page, Forgejo ignores
+  # the limit and loads every run into memory.
+  runs="$(get "$API/actions/runs?workflow_id=$workflow&page=1&limit=50")" || {
     echo "::error::could not read the $workflow runs — refusing to guess" >&2; exit 1; }
 
   verdict="missing"
@@ -126,6 +127,10 @@ for workflow in $WORKFLOWS; do
     verdict="$status"
     break
   done
+  if [ "$verdict" = missing ] && printf '%s' "$runs" | jq -e '(.total_count // 0) > 50' >/dev/null; then
+    echo "::error::$workflow has more than 50 runs and none of the newest 50 is for $TAG, so an older one may exist. Run it again for that tag." >&2
+    exit 1
+  fi
   case "$verdict" in
     success) echo "  $workflow  $TAG passed" ;;
     *)       failures="$failures $workflow=$verdict" ;;
