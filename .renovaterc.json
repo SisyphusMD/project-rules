@@ -10,7 +10,11 @@
   "prFooter": "Refs #67: the standing issue for dependency updates, which the issue-link check requires every pull request to name.",
   "enabledManagers": ["github-actions", "custom.regex", "pip-compile"],
   "pip-compile": {
-    "managerFilePatterns": ["/^\\.forgejo/requirements/[a-z]+\\.txt$/"]
+    "managerFilePatterns": ["/^\\.forgejo/requirements/[a-z]+\\.txt$/"],
+    "lockFileMaintenance": {
+      "description": "Every package is pinned by name. A regeneration could only add files uploaded later, without the wait.",
+      "enabled": false
+    }
   },
   "github-actions": {
     "managerFilePatterns": ["/(\\.github|\\.forgejo)/workflows/.+\\.ya?ml$/"]

@@ -58,21 +58,25 @@ class RenovatePinsTest(unittest.TestCase):
         patterns = [p.strip("/") for p in CONFIG["pip-compile"]["managerFilePatterns"]]
         waits = [r["minimumReleaseAge"] for r in CONFIG["packageRules"] if r.get("matchManagers") == ["pip-compile"]]
         self.assertEqual(waits, ["1 day"])
-        for name, tools in (("lint", {"ruff", "yamllint", "pathspec", "pyyaml"}), ("tests", {"pytest"})):
+        self.assertIs(CONFIG["pip-compile"]["lockFileMaintenance"]["enabled"], False)
+        for name, tools in (("lint", {"ruff", "yamllint"}), ("tests", {"pytest"})):
             text = (folder / f"{name}.txt").read_text()
             self.assertTrue(any(re.search(p, f".forgejo/requirements/{name}.txt") for p in patterns), name)
             # Renovate reads this command and repeats it. It refuses other spellings of the same options.
+            # exclude-newer holds the wait however an update came about, and for a package that is new here.
             self.assertEqual(text.splitlines()[1], "#    uv pip compile --generate-hashes --universal "
-                                                   f"--python-version=3.11 {name}.in --output-file={name}.txt")
+                                                   "--python-version=3.11 --exclude-newer=1d "
+                                                   f"{name}.in --output-file={name}.txt")
             packages = re.split(r"(?m)^(?=[A-Za-z0-9])", text)[1:]
             for package in packages:
                 self.assertRegex(package, r"\A[\w.-]+==[^\n]*\\\n +--hash=sha256:[0-9a-f]{64}\b", name)
-            locked = {re.split(r"[ ;\\]", p)[0].lower() for p in packages}
-            wanted = {line.lower() for line in (folder / f"{name}.in").read_text().splitlines() if line and line[0] != "#"}
-            self.assertEqual({w.split("==")[0] for w in wanted}, tools)
-            self.assertLessEqual(wanted, locked, f"{name}.txt is older than {name}.in")
-            if name == "lint":  # Everything it installs is a pin of its own, so nothing moves without an update PR.
-                self.assertEqual(wanted, locked)
+            locked = {p.splitlines()[0].removesuffix(" \\").lower() for p in packages}  # with its platform condition
+            wanted = {line.lower() for line in (folder / f"{name}.in").read_text().splitlines()
+                      if line and line[0] != "#"}
+            self.assertLessEqual(tools, {w.split("==")[0] for w in wanted})
+            # uv picks the newest version of a package only the lock file names, whatever its age.
+            # Named with its version in the .in file, each one is an update of its own, after the wait.
+            self.assertEqual(wanted, locked, f"{name}.in has to pin everything in {name}.txt")
 
     def test_tools_are_installed_from_the_lock_lists_only(self):
         installs = []
