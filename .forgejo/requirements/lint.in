@@ -1,0 +1,5 @@
+ruff==0.17.8
+yamllint==1.38.0
+# What yamllint brings along, pinned so that each update is one Renovate offers, after its wait.
+pathspec==1.1.1
+PyYAML==6.0.5
