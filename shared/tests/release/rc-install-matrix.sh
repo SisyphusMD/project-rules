@@ -54,6 +54,7 @@ case "$FAKE_CASE:$url" in
       unclassified) body="{\"workflow_runs\":[$(run 10 v1.0.0-rc.2 success 2026-01-01),$(run 12 main success 2026-01-02)]}" ;;
       older) body="{\"workflow_runs\":[$(run 10 v1.0.0-rc.1 success 2026-01-02)]}" ;;
       running) body="{\"workflow_runs\":[$(run 10 v1.0.0-rc.2 running 2026-01-02)]}" ;;
+      longlist) body="{\"total_count\":51,\"workflow_runs\":[$(run 10 v1.0.0-rc.1 success 2026-01-02)]}" ;;
       nullruns) body='{"workflow_runs":null}' ;;
       runserror) code=502 ;;
     esac ;;
@@ -98,6 +99,7 @@ refuses newestred "an older green run when the newest attempt is red" "not green
 refuses unclassified "a newer run whose jobs could not be read" "unclassified run"
 refuses older "a green run for an older candidate only" "no install-matrix run"
 refuses running "a matrix still running" "still going"
+refuses longlist "a candidate that the newest runs do not reach" "none of the newest 50"
 refuses nullruns "an empty run list" "no install-matrix run"
 refuses runserror "a run list that could not be read" "refusing to guess"
 refuses twowfmissing "a listed matrix workflow with no run" "install-matrix-arm64.yml=missing" "install-matrix.yml install-matrix-arm64.yml"
