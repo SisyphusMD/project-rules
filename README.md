@@ -241,3 +241,7 @@ Generated nightly from the primary Forgejo; do not edit. `json/` holds the full 
 | 235 | issue | open | [Issue archive trusts a 200 answer with parts missing](items/0235-issue-archive-trusts-a-200-answer-with-parts-missing.md) |
 | 236 | issue | closed | [AI review: a blocking finding must quote the code it is about, and the script checks the quote](items/0236-ai-review-a-blocking-finding-must-quote-the-code-it-is-about.md) |
 | 237 | pull | closed | [feat(review): check that a blocking finding quotes code that is really there](items/0237-feat-review-check-that-a-blocking-finding-quotes-code-that-i.md) |
+| 238 | issue | closed | [Install the linters and test tools from hash-locked lists](items/0238-install-the-linters-and-test-tools-from-hash-locked-lists.md) |
+| 239 | pull | closed | [chore(ci): install linters and test tools from hash-locked lists](items/0239-chore-ci-install-linters-and-test-tools-from-hash-locked-lis.md) |
+| 240 | issue | closed | [Two shared release checks make Forgejo load every CI run](items/0240-two-shared-release-checks-make-forgejo-load-every-ci-run.md) |
+| 241 | pull | closed | [fix(release): ask Forgejo for one page of runs](items/0241-fix-release-ask-forgejo-for-one-page-of-runs.md) |

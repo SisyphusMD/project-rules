@@ -92,22 +92,38 @@ The following updates have all been created. To force a retry/rebase of any, cli
 </blockquote>
 </details>
 
-<details><summary>regex (3)</summary>
+<details><summary>pip-compile (2)</summary>
 <blockquote>
 
-<details><summary>.forgejo/workflows/gate-lint.yml (3)</summary>
+<details><summary>.forgejo/requirements/lint.in (4)</summary>
 
- - `ruff 0.17.8`
- - `yamllint 1.38.0`
- - `gitleaks/gitleaks 8.28.0` → [Updates: `8.30.1`]
+ - `ruff ==0.17.8`
+ - `yamllint ==1.38.0`
+ - `pathspec ==1.1.1`
+ - `PyYAML ==6.0.5`
 
 </details>
 
-<details><summary>.forgejo/workflows/tests.yml (3)</summary>
+<details><summary>.forgejo/requirements/tests.in (6)</summary>
 
- - `ruff 0.17.8`
- - `pytest 9.2.0`
- - `pyyaml 6.0.5`
+ - `pytest ==9.2.0`
+ - `colorama ==0.4.6`
+ - `iniconfig ==2.3.1`
+ - `packaging ==26.4`
+ - `pluggy ==1.7.0`
+ - `pygments ==2.21.1`
+
+</details>
+
+</blockquote>
+</details>
+
+<details><summary>regex (2)</summary>
+<blockquote>
+
+<details><summary>.forgejo/workflows/gate-lint.yml (1)</summary>
+
+ - `gitleaks/gitleaks 8.28.0` → [Updates: `8.30.1`]
 
 </details>
 

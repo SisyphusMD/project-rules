@@ -6294,10 +6294,10 @@
   "closed_at": null,
   "comments": [
    {
-    "body": "<!-- ai-review -->\n**AI review** of `fafd47e4f0`: The gitleaks version is bumped to 8.30.1 but both SHA-256 checksums remain at the 8.28.0 values, so the download step will fail checksum verification and break the Secrets job. The PR description itself calls this out as a required pre-merge step.\n\n### Open\n\n- **F1** (**blocking**, `.forgejo/workflows/gate-lint.yml:171`) SHA-256 checksums not updated for new gitleaks version: GITLEAKS_VERSION is bumped to 8.30.1 but GITLEAKS_SHA256_X64 (line 171) and GITLEAKS_SHA256_ARM64 (line 172) still hold the 8.28.0 checksums. The download step will fail checksum verification, breaking the Secrets job. The PR description explicitly says to set both values from the release's checksums file before merging. Update both to the values from https://github.com/gitleaks/gitleaks/releases/tag/v8.30.1.\n  - Reviewer: Still open: the diff shows no change to either checksum line. Both must be updated to the 8.30.1 values from the release's gitleaks_8.30.1_checksums.txt before this can merge.\n\n\nDisagree? Reply on this PR with your reasoning; the reviewer re-reads every reply.\n<!-- ai-review-state W3siaWQiOiAiRjEiLCAiZmlsZSI6ICIuZm9yZ2Vqby93b3JrZmxvd3MvZ2F0ZS1saW50LnltbCIsICJsaW5lIjogMTcxLCAic2V2ZXJpdHkiOiAiYmxvY2tpbmciLCAic3RhdHVzIjogIm9wZW4iLCAidGl0bGUiOiAiU0hBLTI1NiBjaGVja3N1bXMgbm90IHVwZGF0ZWQgZm9yIG5ldyBnaXRsZWFrcyB2ZXJzaW9uIiwgImRldGFpbCI6ICJHSVRMRUFLU19WRVJTSU9OIGlzIGJ1bXBlZCB0byA4LjMwLjEgYnV0IEdJVExFQUtTX1NIQTI1Nl9YNjQgKGxpbmUgMTcxKSBhbmQgR0lUTEVBS1NfU0hBMjU2X0FSTTY0IChsaW5lIDE3Mikgc3RpbGwgaG9sZCB0aGUgOC4yOC4wIGNoZWNrc3Vtcy4gVGhlIGRvd25sb2FkIHN0ZXAgd2lsbCBmYWlsIGNoZWNrc3VtIHZlcmlmaWNhdGlvbiwgYnJlYWtpbmcgdGhlIFNlY3JldHMgam9iLiBUaGUgUFIgZGVzY3JpcHRpb24gZXhwbGljaXRseSBzYXlzIHRvIHNldCBib3RoIHZhbHVlcyBmcm9tIHRoZSByZWxlYXNlJ3MgY2hlY2tzdW1zIGZpbGUgYmVmb3JlIG1lcmdpbmcuIFVwZGF0ZSBib3RoIHRvIHRoZSB2YWx1ZXMgZnJvbSBodHRwczovL2dpdGh1Yi5jb20vZ2l0bGVha3MvZ2l0bGVha3MvcmVsZWFzZXMvdGFnL3Y4LjMwLjEuIiwgInJlc3BvbnNlIjogIlN0aWxsIG9wZW46IHRoZSBkaWZmIHNob3dzIG5vIGNoYW5nZSB0byBlaXRoZXIgY2hlY2tzdW0gbGluZS4gQm90aCBtdXN0IGJlIHVwZGF0ZWQgdG8gdGhlIDguMzAuMSB2YWx1ZXMgZnJvbSB0aGUgcmVsZWFzZSdzIGdpdGxlYWtzXzguMzAuMV9jaGVja3N1bXMudHh0IGJlZm9yZSB0aGlzIGNhbiBtZXJnZS4ifV0= -->",
+    "body": "<!-- ai-review -->\n**AI review** of `acc7d1c6da`: GITLEAKS_VERSION is bumped to 8.30.1 but the two SHA-256 checksums remain the 8.28.0 values, so the Secrets job's download step will fail verification. The PR description itself calls this out as a required pre-merge step.\n\n### Open\n\n- **F1** (**blocking**, `.forgejo/workflows/gate-lint.yml:171`) SHA-256 checksums not updated for new gitleaks version: GITLEAKS_VERSION is bumped to 8.30.1 but GITLEAKS_SHA256_X64 (line 171) and GITLEAKS_SHA256_ARM64 (line 172) still hold the 8.28.0 checksums. The download step will fail checksum verification, breaking the Secrets job. The PR description explicitly says to set both values from the release's checksums file before merging. Update both to the values from https://github.com/gitleaks/gitleaks/releases/tag/v8.30.1.\n  - Reviewer: Still open: the diff shows no change to either checksum line. Both must be updated to the 8.30.1 values from the release's gitleaks_8.30.1_checksums.txt before this can merge.\n\n\nDisagree? Reply on this PR with your reasoning; the reviewer re-reads every reply.\n<!-- ai-review-state W3siaWQiOiAiRjEiLCAiZmlsZSI6ICIuZm9yZ2Vqby93b3JrZmxvd3MvZ2F0ZS1saW50LnltbCIsICJsaW5lIjogMTcxLCAicXVvdGUiOiAiR0lUTEVBS1NfU0hBMjU2X1g2NDogYTY1YjUyNTM4MDdhNjhhYzBjYWZhNDQxNDAzMWZkNzQwYWViNTVmNTRmYjdlNTVmMzg2YWNiNTJlNmE4NDBlYiIsICJzZXZlcml0eSI6ICJibG9ja2luZyIsICJzdGF0dXMiOiAib3BlbiIsICJ0aXRsZSI6ICJTSEEtMjU2IGNoZWNrc3VtcyBub3QgdXBkYXRlZCBmb3IgbmV3IGdpdGxlYWtzIHZlcnNpb24iLCAiZGV0YWlsIjogIkdJVExFQUtTX1ZFUlNJT04gaXMgYnVtcGVkIHRvIDguMzAuMSBidXQgR0lUTEVBS1NfU0hBMjU2X1g2NCAobGluZSAxNzEpIGFuZCBHSVRMRUFLU19TSEEyNTZfQVJNNjQgKGxpbmUgMTcyKSBzdGlsbCBob2xkIHRoZSA4LjI4LjAgY2hlY2tzdW1zLiBUaGUgZG93bmxvYWQgc3RlcCB3aWxsIGZhaWwgY2hlY2tzdW0gdmVyaWZpY2F0aW9uLCBicmVha2luZyB0aGUgU2VjcmV0cyBqb2IuIFRoZSBQUiBkZXNjcmlwdGlvbiBleHBsaWNpdGx5IHNheXMgdG8gc2V0IGJvdGggdmFsdWVzIGZyb20gdGhlIHJlbGVhc2UncyBjaGVja3N1bXMgZmlsZSBiZWZvcmUgbWVyZ2luZy4gVXBkYXRlIGJvdGggdG8gdGhlIHZhbHVlcyBmcm9tIGh0dHBzOi8vZ2l0aHViLmNvbS9naXRsZWFrcy9naXRsZWFrcy9yZWxlYXNlcy90YWcvdjguMzAuMS4iLCAicmVzcG9uc2UiOiAiU3RpbGwgb3BlbjogdGhlIGRpZmYgc2hvd3Mgbm8gY2hhbmdlIHRvIGVpdGhlciBjaGVja3N1bSBsaW5lLiBCb3RoIG11c3QgYmUgdXBkYXRlZCB0byB0aGUgOC4zMC4xIHZhbHVlcyBmcm9tIHRoZSByZWxlYXNlJ3MgZ2l0bGVha3NfOC4zMC4xX2NoZWNrc3Vtcy50eHQgYmVmb3JlIHRoaXMgY2FuIG1lcmdlLiJ9XQ== -->",
     "created_at": "2026-12-20T09:17:03-08:00",
     "id": 120799,
-    "updated_at": "2026-12-22T18:21:16-08:00",
+    "updated_at": "2026-12-26T13:13:37-08:00",
     "user": "forgejo-actions"
    }
   ],
@@ -6345,7 +6345,7 @@
  },
  {
   "assignees": [],
-  "body": "This issue lists Renovate updates and detected dependencies. Read the [Dependency Dashboard](https://docs.renovatebot.com/key-concepts/dashboard/) docs to learn more.\n\n## Config Migration Needed\n\n - [ ] <!-- create-config-migration-pr --> Select this checkbox to let Renovate create an automated Config Migration PR.\n\n## Open\n\nThe following updates have all been created. To force a retry/rebase of any, click on a checkbox below.\n\n - [ ] <!-- rebase-branch=renovate/gitleaks-gitleaks-8.x -->[chore(deps): update dependency gitleaks/gitleaks to v8.30.1](pulls/222)\n\n## Detected Dependencies\n\n<details><summary>github-actions (9)</summary>\n<blockquote>\n\n<details><summary>.forgejo/workflows/ai-review.yml (1)</summary>\n\n - `SisyphusMD/project-rules main`\n\n</details>\n\n<details><summary>.forgejo/workflows/ci.yml (2)</summary>\n\n - `SisyphusMD/project-rules main`\n - `SisyphusMD/project-rules main`\n\n</details>\n\n<details><summary>.forgejo/workflows/gate-lint.yml (2)</summary>\n\n - `actions/checkout v7.0.1@3d3c42e5aac5ba805825da76410c181273ba90b1`\n - `actions/checkout v7.0.1@3d3c42e5aac5ba805825da76410c181273ba90b1`\n\n</details>\n\n<details><summary>.forgejo/workflows/gate.yml (3)</summary>\n\n - `actions/checkout v7.0.1@3d3c42e5aac5ba805825da76410c181273ba90b1`\n - `actions/checkout v7.0.1@3d3c42e5aac5ba805825da76410c181273ba90b1`\n - `actions/checkout v7.0.1@3d3c42e5aac5ba805825da76410c181273ba90b1`\n\n</details>\n\n<details><summary>.forgejo/workflows/issue-archive.yml (1)</summary>\n\n - `SisyphusMD/project-rules main`\n\n</details>\n\n<details><summary>.forgejo/workflows/owners.yml (2)</summary>\n\n - `actions/checkout v7.0.1@3d3c42e5aac5ba805825da76410c181273ba90b1`\n - `actions/checkout v7.0.1@3d3c42e5aac5ba805825da76410c181273ba90b1`\n\n</details>\n\n<details><summary>.forgejo/workflows/review.yml (1)</summary>\n\n - `actions/checkout v7.0.1@3d3c42e5aac5ba805825da76410c181273ba90b1`\n\n</details>\n\n<details><summary>.forgejo/workflows/tests.yml (11)</summary>\n\n - `actions/checkout v7.0.1@3d3c42e5aac5ba805825da76410c181273ba90b1`\n - `actions/setup-python v7.1.0@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0`\n - `actions/setup-python v7.1.0@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0`\n - `actions/checkout v7.0.1@3d3c42e5aac5ba805825da76410c181273ba90b1`\n - `actions/checkout v7.0.1@3d3c42e5aac5ba805825da76410c181273ba90b1`\n - `actions/setup-python v7.1.0@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0`\n - `actions/setup-python v7.1.0@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0`\n - `python 3.15.3`\n - `python 3.15.3`\n - `python 3.15.3`\n - `python 3.15.3`\n\n</details>\n\n<details><summary>.github/workflows/mirror-lockdown.yml (1)</summary>\n\n - `dessant/repo-lockdown v5.0.2@17c2cc64a91eff426f242b05dd523c6f098889b6`\n\n</details>\n\n</blockquote>\n</details>\n\n<details><summary>regex (3)</summary>\n<blockquote>\n\n<details><summary>.forgejo/workflows/gate-lint.yml (3)</summary>\n\n - `ruff 0.17.8`\n - `yamllint 1.38.0`\n - `gitleaks/gitleaks 8.28.0` → [Updates: `8.30.1`]\n\n</details>\n\n<details><summary>.forgejo/workflows/tests.yml (3)</summary>\n\n - `ruff 0.17.8`\n - `pytest 9.2.0`\n - `pyyaml 6.0.5`\n\n</details>\n\n<details><summary>shared/packaging/shellcheck-all.sh (1)</summary>\n\n - `koalaman/shellcheck v0.12.0@sha256:58f379f5dc85dd049c9795f66706745f7cf9c8638f5149f4a5b87c0d42de4149`\n\n</details>\n\n</blockquote>\n</details>\n\n",
+  "body": "This issue lists Renovate updates and detected dependencies. Read the [Dependency Dashboard](https://docs.renovatebot.com/key-concepts/dashboard/) docs to learn more.\n\n## Config Migration Needed\n\n - [ ] <!-- create-config-migration-pr --> Select this checkbox to let Renovate create an automated Config Migration PR.\n\n## Open\n\nThe following updates have all been created. To force a retry/rebase of any, click on a checkbox below.\n\n - [ ] <!-- rebase-branch=renovate/gitleaks-gitleaks-8.x -->[chore(deps): update dependency gitleaks/gitleaks to v8.30.1](pulls/222)\n\n## Detected Dependencies\n\n<details><summary>github-actions (9)</summary>\n<blockquote>\n\n<details><summary>.forgejo/workflows/ai-review.yml (1)</summary>\n\n - `SisyphusMD/project-rules main`\n\n</details>\n\n<details><summary>.forgejo/workflows/ci.yml (2)</summary>\n\n - `SisyphusMD/project-rules main`\n - `SisyphusMD/project-rules main`\n\n</details>\n\n<details><summary>.forgejo/workflows/gate-lint.yml (2)</summary>\n\n - `actions/checkout v7.0.1@3d3c42e5aac5ba805825da76410c181273ba90b1`\n - `actions/checkout v7.0.1@3d3c42e5aac5ba805825da76410c181273ba90b1`\n\n</details>\n\n<details><summary>.forgejo/workflows/gate.yml (3)</summary>\n\n - `actions/checkout v7.0.1@3d3c42e5aac5ba805825da76410c181273ba90b1`\n - `actions/checkout v7.0.1@3d3c42e5aac5ba805825da76410c181273ba90b1`\n - `actions/checkout v7.0.1@3d3c42e5aac5ba805825da76410c181273ba90b1`\n\n</details>\n\n<details><summary>.forgejo/workflows/issue-archive.yml (1)</summary>\n\n - `SisyphusMD/project-rules main`\n\n</details>\n\n<details><summary>.forgejo/workflows/owners.yml (2)</summary>\n\n - `actions/checkout v7.0.1@3d3c42e5aac5ba805825da76410c181273ba90b1`\n - `actions/checkout v7.0.1@3d3c42e5aac5ba805825da76410c181273ba90b1`\n\n</details>\n\n<details><summary>.forgejo/workflows/review.yml (1)</summary>\n\n - `actions/checkout v7.0.1@3d3c42e5aac5ba805825da76410c181273ba90b1`\n\n</details>\n\n<details><summary>.forgejo/workflows/tests.yml (11)</summary>\n\n - `actions/checkout v7.0.1@3d3c42e5aac5ba805825da76410c181273ba90b1`\n - `actions/setup-python v7.1.0@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0`\n - `actions/setup-python v7.1.0@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0`\n - `actions/checkout v7.0.1@3d3c42e5aac5ba805825da76410c181273ba90b1`\n - `actions/checkout v7.0.1@3d3c42e5aac5ba805825da76410c181273ba90b1`\n - `actions/setup-python v7.1.0@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0`\n - `actions/setup-python v7.1.0@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0`\n - `python 3.15.3`\n - `python 3.15.3`\n - `python 3.15.3`\n - `python 3.15.3`\n\n</details>\n\n<details><summary>.github/workflows/mirror-lockdown.yml (1)</summary>\n\n - `dessant/repo-lockdown v5.0.2@17c2cc64a91eff426f242b05dd523c6f098889b6`\n\n</details>\n\n</blockquote>\n</details>\n\n<details><summary>pip-compile (2)</summary>\n<blockquote>\n\n<details><summary>.forgejo/requirements/lint.in (4)</summary>\n\n - `ruff ==0.17.8`\n - `yamllint ==1.38.0`\n - `pathspec ==1.1.1`\n - `PyYAML ==6.0.5`\n\n</details>\n\n<details><summary>.forgejo/requirements/tests.in (6)</summary>\n\n - `pytest ==9.2.0`\n - `colorama ==0.4.6`\n - `iniconfig ==2.3.1`\n - `packaging ==26.4`\n - `pluggy ==1.7.0`\n - `pygments ==2.21.1`\n\n</details>\n\n</blockquote>\n</details>\n\n<details><summary>regex (2)</summary>\n<blockquote>\n\n<details><summary>.forgejo/workflows/gate-lint.yml (1)</summary>\n\n - `gitleaks/gitleaks 8.28.0` → [Updates: `8.30.1`]\n\n</details>\n\n<details><summary>shared/packaging/shellcheck-all.sh (1)</summary>\n\n - `koalaman/shellcheck v0.12.0@sha256:58f379f5dc85dd049c9795f66706745f7cf9c8638f5149f4a5b87c0d42de4149`\n\n</details>\n\n</blockquote>\n</details>\n\n",
   "closed_at": null,
   "comments": [],
   "created_at": "2026-12-20T09:16:26-08:00",
@@ -6660,6 +6660,95 @@
   "reviews": [],
   "state": "closed",
   "title": "feat(review): check that a blocking finding quotes code that is really there",
+  "user": "cody"
+ },
+ {
+  "assignees": [],
+  "body": "The shared Lint job and this repo's tests install ruff, yamllint, pytest and PyYAML by version. The packages those bring along are not pinned, so two runs of the same commit can install different files.\n\n- One hash-locked list for the linters and one for the tests, including every dependency.\n- Both installs use `--require-hashes --only-binary :all:`.\n- The Lint job reads its list from main, like the gate scripts. This repo's tests install the same list from the pull request, so an update is tried before every repo gets it.\n- Renovate updates version and hashes together (`pip-compile` manager with `uv pip compile`), as it already does in other repos.",
+  "closed_at": "2026-12-26T12:14:17-08:00",
+  "comments": [],
+  "created_at": "2026-12-26T11:31:57-08:00",
+  "kind": "issue",
+  "labels": [
+   "status:in-progress",
+   "type:chore"
+  ],
+  "milestone": null,
+  "number": 238,
+  "state": "closed",
+  "title": "Install the linters and test tools from hash-locked lists",
+  "user": "cody"
+ },
+ {
+  "assignees": [],
+  "base": "main",
+  "body": "Closes #238.\n\nThe Lint job and this repo's tests install ruff, yamllint, pytest and PyYAML from hash-locked lists in `.forgejo/requirements`, dependencies included, with `--require-hashes --only-binary :all:`.\n\n- **Lint** reads its list from this repo's main, like the gate scripts, never from the pull request.\n- **An update is tried first:** this repo's tests install the pull request's list, and a new step finds every file on the host's package index for Python 3.11 to 3.15 on both processor types.\n- **Renovate** updates version and hashes together (`pip-compile` manager with `uv pip compile`).\n- **Nothing younger than a day gets in,** because every repo installs from main. uv itself leaves out newer files (`--exclude-newer=1d` in the recorded command, which Renovate repeats), so it also holds for packages that only come along, for new ones and for forced updates. Every package is named with its version in the `.in` file, and the lists' own regeneration is off. Tests hold all of it.\n\n**Will the first real update work?**\n- Renovate takes the newest uv, or the one in its image. Both current ones, 0.14.0 and 0.13.13, accept `--exclude-newer=1d` and build identical lists. Renovate's own list of allowed options has it.\n- If uv refuses an update, Renovate still opens the pull request, with the error as a comment and a red `renovate/artifacts`; the list test is red too.\n- If Renovate can't read the recorded command, it warns under \"Repository Problems\" in the Dependency Dashboard and proposes nothing. The test holds the command to the form it reads today.\n\nThe versions of ruff, yamllint, pytest and PyYAML are unchanged.\n\nCodex looked twice. First look: three checks were too weak. Second look, on the wait: a new package and a forced update could still get around it, and a changed platform condition went unnoticed. All fixed; it hasn't read the last fixes.\n",
+  "closed_at": "2026-12-26T12:14:17-08:00",
+  "comments": [
+   {
+    "body": "<!-- ai-review -->\n**AI review** of `8c374c6761`: The hash-locked dependency lists and Renovate wiring look sound, but the new platform-availability check is not covered by the new tests, and the changed `pip` invocations in `tests.yml` do not use `-I` despite the project's explicit rule that Python must not import modules from the PR checkout.\n\n### Open\n\n- **F1** (suggestion, `.forgejo/workflows/tests.yml:45`) Changed pip commands do not use -I: The new install and download commands run `python3 -m pip` from the PR checkout. Python adds the current directory to `sys.path` for `-m`, so a PR that adds a `pip.py` or `pip/` package can shadow the real pip module and execute code during dependency installation. The project's own comment in `gate-lint.yml` says `-I` is required everywhere for this reason. Use `python3 -I -m pip install ...` and `python3 -I -m pip download ...`, and extend the new workflow test to assert that every changed `pip` invocation uses `-I`. (Not blocking: the quote did not match the code.)\n- **F2** (suggestion, `.forgejo/workflows/tests.yml:57`) Platform-availability step has no test: The new step that downloads `lint.txt` for Python 3.11-3.15 on x86_64 and aarch64 is new behaviour, but `test_tools_are_installed_from_the_lock_lists_only` only checks `pip install` commands. Add a test that asserts this download command exists with the required matrix, `--index-url`, `--require-hashes`, `--only-binary :all:`, and `-r .forgejo/requirements/lint.txt`, so removing or weakening the check fails the test suite. (Not blocking: the quote did not match the code.)\n\n(The model's first answer was rejected (the model's answer was cut off at 40000 output tokens); this is its second, with any finding the first had that it left out.)\n\n\nDisagree? Reply on this PR with your reasoning; the reviewer re-reads every reply.\n<!-- ai-review-state W3siaWQiOiAiRjEiLCAiZmlsZSI6ICIuZm9yZ2Vqby93b3JrZmxvd3MvdGVzdHMueW1sIiwgImxpbmUiOiA0NSwgInNldmVyaXR5IjogInN1Z2dlc3Rpb24iLCAic3RhdHVzIjogIm9wZW4iLCAidGl0bGUiOiAiQ2hhbmdlZCBwaXAgY29tbWFuZHMgZG8gbm90IHVzZSAtSSIsICJkZXRhaWwiOiAiVGhlIG5ldyBpbnN0YWxsIGFuZCBkb3dubG9hZCBjb21tYW5kcyBydW4gYHB5dGhvbjMgLW0gcGlwYCBmcm9tIHRoZSBQUiBjaGVja291dC4gUHl0aG9uIGFkZHMgdGhlIGN1cnJlbnQgZGlyZWN0b3J5IHRvIGBzeXMucGF0aGAgZm9yIGAtbWAsIHNvIGEgUFIgdGhhdCBhZGRzIGEgYHBpcC5weWAgb3IgYHBpcC9gIHBhY2thZ2UgY2FuIHNoYWRvdyB0aGUgcmVhbCBwaXAgbW9kdWxlIGFuZCBleGVjdXRlIGNvZGUgZHVyaW5nIGRlcGVuZGVuY3kgaW5zdGFsbGF0aW9uLiBUaGUgcHJvamVjdCdzIG93biBjb21tZW50IGluIGBnYXRlLWxpbnQueW1sYCBzYXlzIGAtSWAgaXMgcmVxdWlyZWQgZXZlcnl3aGVyZSBmb3IgdGhpcyByZWFzb24uIFVzZSBgcHl0aG9uMyAtSSAtbSBwaXAgaW5zdGFsbCAuLi5gIGFuZCBgcHl0aG9uMyAtSSAtbSBwaXAgZG93bmxvYWQgLi4uYCwgYW5kIGV4dGVuZCB0aGUgbmV3IHdvcmtmbG93IHRlc3QgdG8gYXNzZXJ0IHRoYXQgZXZlcnkgY2hhbmdlZCBgcGlwYCBpbnZvY2F0aW9uIHVzZXMgYC1JYC4gKE5vdCBibG9ja2luZzogdGhlIHF1b3RlIGRpZCBub3QgbWF0Y2ggdGhlIGNvZGUuKSIsICJyZXNwb25zZSI6ICIifSwgeyJpZCI6ICJGMiIsICJmaWxlIjogIi5mb3JnZWpvL3dvcmtmbG93cy90ZXN0cy55bWwiLCAibGluZSI6IDU3LCAic2V2ZXJpdHkiOiAic3VnZ2VzdGlvbiIsICJzdGF0dXMiOiAib3BlbiIsICJ0aXRsZSI6ICJQbGF0Zm9ybS1hdmFpbGFiaWxpdHkgc3RlcCBoYXMgbm8gdGVzdCIsICJkZXRhaWwiOiAiVGhlIG5ldyBzdGVwIHRoYXQgZG93bmxvYWRzIGBsaW50LnR4dGAgZm9yIFB5dGhvbiAzLjExLTMuMTUgb24geDg2XzY0IGFuZCBhYXJjaDY0IGlzIG5ldyBiZWhhdmlvdXIsIGJ1dCBgdGVzdF90b29sc19hcmVfaW5zdGFsbGVkX2Zyb21fdGhlX2xvY2tfbGlzdHNfb25seWAgb25seSBjaGVja3MgYHBpcCBpbnN0YWxsYCBjb21tYW5kcy4gQWRkIGEgdGVzdCB0aGF0IGFzc2VydHMgdGhpcyBkb3dubG9hZCBjb21tYW5kIGV4aXN0cyB3aXRoIHRoZSByZXF1aXJlZCBtYXRyaXgsIGAtLWluZGV4LXVybGAsIGAtLXJlcXVpcmUtaGFzaGVzYCwgYC0tb25seS1iaW5hcnkgOmFsbDpgLCBhbmQgYC1yIC5mb3JnZWpvL3JlcXVpcmVtZW50cy9saW50LnR4dGAsIHNvIHJlbW92aW5nIG9yIHdlYWtlbmluZyB0aGUgY2hlY2sgZmFpbHMgdGhlIHRlc3Qgc3VpdGUuIChOb3QgYmxvY2tpbmc6IHRoZSBxdW90ZSBkaWQgbm90IG1hdGNoIHRoZSBjb2RlLikiLCAicmVzcG9uc2UiOiAiIn1d -->",
+    "created_at": "2026-12-26T11:50:53-08:00",
+    "id": 140267,
+    "updated_at": "2026-12-26T12:11:32-08:00",
+    "user": "forgejo-actions"
+   }
+  ],
+  "created_at": "2026-12-26T11:41:08-08:00",
+  "head": "refs/pull/239/head",
+  "kind": "pull",
+  "labels": [
+   "merge-queue"
+  ],
+  "merge_commit_sha": "09f4e860ae649e59306029eb4d5c04710ea25672",
+  "merged": true,
+  "milestone": null,
+  "number": 239,
+  "reviews": [],
+  "state": "closed",
+  "title": "chore(ci): install linters and test tools from hash-locked lists",
+  "user": "cody"
+ },
+ {
+  "assignees": [],
+  "body": "**What:** `check-forgejo-ci.sh` and `check-rc-install-matrix.sh` list CI runs with `limit=50` but without a page. Forgejo 17 then ignores the limit and loads every run of the repository, each with its whole event, into memory.\n\n**Why it matters:** the answer for a repository with many runs is tens of megabytes. On a larger one the call runs for most of a minute, fails, and can use up the server's memory.\n\n**Done when:** both scripts ask for the first page, and their tests pass.\n",
+  "closed_at": "2026-12-26T12:58:43-08:00",
+  "comments": [],
+  "created_at": "2026-12-26T12:51:33-08:00",
+  "kind": "issue",
+  "labels": [],
+  "milestone": null,
+  "number": 240,
+  "state": "closed",
+  "title": "Two shared release checks make Forgejo load every CI run",
+  "user": "cody"
+ },
+ {
+  "assignees": [],
+  "base": "main",
+  "body": "Closes #240\n\n`check-forgejo-ci.sh` and `check-rc-install-matrix.sh` listed runs with a limit but no page. Forgejo 17 then ignores the limit and loads every run into memory. Both now ask for the first page.\n\nThe matrix check filters only by workflow, so an old candidate can be missing from the newest 50 runs. It still refuses then, and now says that an older run may exist instead of claiming there is none.\n\nChecked against a Forgejo 17.0.5 server: page 1 returns 50 of 1,207 runs, and the filter by commit is applied before paging. Both shared shell tests and this repo's tests pass.\n",
+  "closed_at": "2026-12-26T12:58:42-08:00",
+  "comments": [
+   {
+    "body": "<!-- ai-review -->\n**AI review** of `73aeecc753`: The PR correctly adds `page=1` to both Forgejo API calls to prevent the server from loading all runs into memory, and adds a helpful error message when the matrix check's first page doesn't contain the target tag but more runs exist. The new behavior is tested with a `longlist` case. The change is minimal, directly addresses issue #240, and the test covers the new code path.\n\nNo findings.\n\nDisagree? Reply on this PR with your reasoning; the reviewer re-reads every reply.\n<!-- ai-review-state W10= -->",
+    "created_at": "2026-12-26T12:57:13-08:00",
+    "id": 140427,
+    "updated_at": "2026-12-26T12:57:13-08:00",
+    "user": "forgejo-actions"
+   }
+  ],
+  "created_at": "2026-12-26T12:56:48-08:00",
+  "head": "fix/bounded-run-lists",
+  "kind": "pull",
+  "labels": [
+   "merge-queue"
+  ],
+  "merge_commit_sha": "73808f7b91f195360a295d0d1c2294113a4c4a33",
+  "merged": true,
+  "milestone": null,
+  "number": 241,
+  "reviews": [],
+  "state": "closed",
+  "title": "fix(release): ask Forgejo for one page of runs",
   "user": "cody"
  }
 ]
