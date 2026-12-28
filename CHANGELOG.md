@@ -6,6 +6,9 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+- New shared script `.forgejo/scripts/run-boxed.sh`: it runs a command in a container with the commit's files and,
+  if asked, packages from hash-locked lists. A repo that uses it copies it, and `Copies match` compares the
+  copy byte for byte. A repo without a copy needs nothing (#242).
 - `check-forgejo-ci.sh` and `check-rc-install-matrix.sh` ask for one page of runs. Without a page Forgejo ignores the limit and loads every run of the repository into memory, which can take the server down (#240).
 - The Lint job and this repo's tests install their tools from hash-locked lists in
   `.forgejo/requirements`, dependencies included. This repo's tests install the pull request's

@@ -8,7 +8,8 @@ has every repo copy a few files, and only this check notices when a copy falls b
 repo checks only its own files in its own run, so it needs no token and prints nothing of another
 repo. The callers follow the rule in docs/adopting.md rather than bytes; mirror-lockdown.yml (public
 repos only) matches byte for byte; an issue template may reword its prompts but keeps `name` and
-`labels`. Comments do not count, and nothing else in a caller's header may differ: its name,
+`labels`. A repo that uses run-boxed.sh has it byte for byte; one that does not needs no copy.
+In the callers comments do not count, and nothing else in a caller's header may differ: its name,
 triggers, schedule and concurrency are the canonical ones.
 """
 import os
@@ -19,6 +20,8 @@ from pathlib import Path
 CALLERS = (".forgejo/workflows/ci.yml", ".forgejo/workflows/ai-review.yml",
            ".forgejo/workflows/issue-archive.yml")
 MIRROR_LOCKDOWN = ".github/workflows/mirror-lockdown.yml"
+# Only where a repo uses it: a repo without this file has nothing to compare.
+OPTIONAL = (".forgejo/scripts/run-boxed.sh",)
 TEMPLATES = ".forgejo/issue_template"
 # Copied once and now run from main: a copy left behind reads as live code but runs nowhere.
 RETIRED = (".forgejo/scripts/issue-archive.py",)
@@ -128,6 +131,14 @@ def check(canonical, repo, private):
             found.append(f"{MIRROR_LOCKDOWN}: missing")
         elif (repo / MIRROR_LOCKDOWN).read_bytes() != (canonical / MIRROR_LOCKDOWN).read_bytes():
             found.append(f"{MIRROR_LOCKDOWN}: differs")
+    for path in OPTIONAL:
+        copy = repo / path
+        if copy.is_symlink() or (copy.exists() and not copy.is_file()):
+            found.append(f"{path}: not a plain file")
+        elif copy.exists() and copy.read_bytes() != (canonical / path).read_bytes():
+            found.append(f"{path}: differs")
+        elif copy.exists() and not copy.stat().st_mode & 0o100:
+            found.append(f"{path}: not executable")
     for template in sorted((canonical / TEMPLATES).iterdir()):
         path = f"{TEMPLATES}/{template.name}"
         if not (repo / path).is_file():

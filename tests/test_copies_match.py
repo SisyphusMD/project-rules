@@ -205,6 +205,35 @@ def test_each_kind_of_difference_is_reported(tmp_path: Path) -> None:
     ]
 
 
+@pytest.mark.parametrize("private", [True, False])
+def test_a_repo_without_the_optional_script_needs_none(tmp_path: Path, private: bool) -> None:
+    repo = faithful(tmp_path, private=private)
+    assert not (repo / match.OPTIONAL[0]).exists()
+    assert match.check(ROOT, repo, private) == []
+
+
+def test_a_copy_of_the_optional_script_matches_byte_for_byte(tmp_path: Path) -> None:
+    repo, path = faithful(tmp_path, private=True), match.OPTIONAL[0]
+    copy = repo / path
+    copy.parent.mkdir(parents=True, exist_ok=True)
+    copy.write_bytes((ROOT / path).read_bytes())
+    copy.chmod(0o644)
+    assert match.check(ROOT, repo, True) == [f"{path}: not executable"]
+    copy.chmod(0o755)
+    assert match.check(ROOT, repo, True) == []
+    copy.write_bytes(copy.read_bytes() + b"# a note\n")
+    assert match.check(ROOT, repo, True) == [f"{path}: differs"]
+    copy.unlink()
+    copy.symlink_to(ROOT / path)
+    assert match.check(ROOT, repo, True) == [f"{path}: not a plain file"]
+    copy.unlink()
+    copy.symlink_to("nowhere")
+    assert match.check(ROOT, repo, True) == [f"{path}: not a plain file"]
+    copy.unlink()
+    copy.mkdir()
+    assert match.check(ROOT, repo, True) == [f"{path}: not a plain file"]
+
+
 def run(repo: Path, private: str | None, monkeypatch, capsys) -> tuple[int, str, str]:
     if private is None:
         monkeypatch.delenv("PRIVATE", raising=False)
