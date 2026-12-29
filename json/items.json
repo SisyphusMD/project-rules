@@ -6750,5 +6750,76 @@
   "state": "closed",
   "title": "fix(release): ask Forgejo for one page of runs",
   "user": "cody"
+ },
+ {
+  "assignees": [],
+  "body": "## What\nA shared script, `.forgejo/scripts/run-boxed.sh`, that runs a command in a container with the commit's files and, if asked, packages from hash-locked lists. `Copies match` compares a repo's copy with this repo's version.\n\n## Why\nSeveral repos would otherwise each keep their own version of the same script.\n\n## Done when\n- [ ] The script is here with its tests, and its header explains every option.\n- [ ] `Copies match` fails for a copy that differs and says nothing in a repo without one.\n- [ ] `docs/adopting.md` says how a repo starts using it.",
+  "closed_at": "2026-12-28T12:48:04-08:00",
+  "comments": [],
+  "created_at": "2026-12-28T09:36:24-08:00",
+  "kind": "issue",
+  "labels": [
+   "status:in-progress",
+   "type:feature"
+  ],
+  "milestone": null,
+  "number": 242,
+  "state": "closed",
+  "title": "Shared script to run a command in a container",
+  "user": "cody"
+ },
+ {
+  "assignees": [],
+  "base": "main",
+  "body": "Closes #242\n\nAdds `.forgejo/scripts/run-boxed.sh`. It runs a command in a container with this commit's files, without a network unless asked, and hands back the output and the exit code. Packages come from hash-locked lists and are downloaded in a separate container that gets only the lists.\n\n- A repo that wants it copies the file to the same path and puts its image into `.forgejo/box-image`, where its own Renovate updates it.\n- `Copies match` compares the copy byte for byte. A repo without one needs nothing, and nothing changes for it.\n\n**Checked:**\n- 48 tests for the script: what each container gets, wrong calls, exit codes, cancelling, clean-up.\n- Real containers: a Python test suite with one package, a program and a folder handed in, with and without a network, and the time limit.\n- `Copies match` gives the same answer as before for every repo that calls it.\n\n**Way back:** revert this PR. No repo uses the script yet.\n",
+  "closed_at": "2026-12-28T12:48:03-08:00",
+  "comments": [
+   {
+    "body": "<!-- ai-review -->\n**AI review** of `eac7ebe50e`: The new run-boxed.sh script is well-structured with strong container isolation, thorough input validation, and 48 tests covering the safety-critical paths. The copies-match.py OPTIONAL handling and its tests are correct. One minor ordering issue in the duplicate-name check could produce a confusing error message.\n\n### Open\n\n- **F1** (suggestion, `.forgejo/scripts/run-boxed.sh:103`) Duplicate-name check runs after tar creation, wasting work on failure: The `same` duplicate-name check (line 103) runs after `tar -cf \"$work/in/files.tar\" .` (line 100) has already archived the entire commit tree. When the check fails and the script exits, the tar work is wasted. More importantly, if the commit tree is very large, the user waits for the full archive before learning their `--tool`/`--input` names collide. Moving the `same` computation and check above the `tar -C \"$work/tree\" -cf \"$work/in/files.tar\" .` line would fail fast with the same error message and no wasted I/O.\n\n(The model's first answer was rejected (the model's answer was cut off at 40000 output tokens); this is its second, with any finding the first had that it left out.)\n\n\nDisagree? Reply on this PR with your reasoning; the reviewer re-reads every reply.\n<!-- ai-review-state W3siaWQiOiAiRjEiLCAiZmlsZSI6ICIuZm9yZ2Vqby9zY3JpcHRzL3J1bi1ib3hlZC5zaCIsICJsaW5lIjogMTAzLCAic2V2ZXJpdHkiOiAic3VnZ2VzdGlvbiIsICJzdGF0dXMiOiAib3BlbiIsICJ0aXRsZSI6ICJEdXBsaWNhdGUtbmFtZSBjaGVjayBydW5zIGFmdGVyIHRhciBjcmVhdGlvbiwgd2FzdGluZyB3b3JrIG9uIGZhaWx1cmUiLCAiZGV0YWlsIjogIlRoZSBgc2FtZWAgZHVwbGljYXRlLW5hbWUgY2hlY2sgKGxpbmUgMTAzKSBydW5zIGFmdGVyIGB0YXIgLWNmIFwiJHdvcmsvaW4vZmlsZXMudGFyXCIgLmAgKGxpbmUgMTAwKSBoYXMgYWxyZWFkeSBhcmNoaXZlZCB0aGUgZW50aXJlIGNvbW1pdCB0cmVlLiBXaGVuIHRoZSBjaGVjayBmYWlscyBhbmQgdGhlIHNjcmlwdCBleGl0cywgdGhlIHRhciB3b3JrIGlzIHdhc3RlZC4gTW9yZSBpbXBvcnRhbnRseSwgaWYgdGhlIGNvbW1pdCB0cmVlIGlzIHZlcnkgbGFyZ2UsIHRoZSB1c2VyIHdhaXRzIGZvciB0aGUgZnVsbCBhcmNoaXZlIGJlZm9yZSBsZWFybmluZyB0aGVpciBgLS10b29sYC9gLS1pbnB1dGAgbmFtZXMgY29sbGlkZS4gTW92aW5nIHRoZSBgc2FtZWAgY29tcHV0YXRpb24gYW5kIGNoZWNrIGFib3ZlIHRoZSBgdGFyIC1DIFwiJHdvcmsvdHJlZVwiIC1jZiBcIiR3b3JrL2luL2ZpbGVzLnRhclwiIC5gIGxpbmUgd291bGQgZmFpbCBmYXN0IHdpdGggdGhlIHNhbWUgZXJyb3IgbWVzc2FnZSBhbmQgbm8gd2FzdGVkIEkvTy4iLCAicmVzcG9uc2UiOiAiIn1d -->",
+    "created_at": "2026-12-28T10:56:38-08:00",
+    "id": 146121,
+    "updated_at": "2026-12-28T10:56:38-08:00",
+    "user": "forgejo-actions"
+   }
+  ],
+  "created_at": "2026-12-28T10:52:48-08:00",
+  "head": "refs/pull/243/head",
+  "kind": "pull",
+  "labels": [
+   "merge-queue"
+  ],
+  "merge_commit_sha": "6aff4a1bbf62fd9cfbf96f87267da017c60ed4c3",
+  "merged": true,
+  "milestone": null,
+  "number": 243,
+  "reviews": [],
+  "state": "closed",
+  "title": "feat(gate): add a shared script that runs a command in a container",
+  "user": "cody"
+ },
+ {
+  "assignees": [],
+  "body": "Part of bryantserver/k8s#5417.\n\nThe shared `check-forgejo-ci.sh` and `check-rc-install-matrix.sh` list CI runs with `limit=50` but without `page`. Forgejo 17 ignores `limit` when `page` is missing and returns every run. On a large repo that takes over half a minute and a lot of memory.\n\n**Done when** both send `page=1` and the repos that copy them (dreame-valetudo, whiskerless) have the new version.",
+  "closed_at": "2026-12-28T20:28:56-08:00",
+  "comments": [
+   {
+    "body": "Filed by mistake: commit 73aeecc on main already sends `page=1` in both scripts. dreame-valetudo and whiskerless copy v0.3.2, from before it, so they get it when they move to the next release.",
+    "created_at": "2026-12-28T20:28:56-08:00",
+    "id": 146738,
+    "updated_at": "2026-12-28T20:28:56-08:00",
+    "user": "cody"
+   }
+  ],
+  "created_at": "2026-12-28T20:28:35-08:00",
+  "kind": "issue",
+  "labels": [
+   "status:in-progress",
+   "type:bug"
+  ],
+  "milestone": null,
+  "number": 244,
+  "state": "closed",
+  "title": "Ask Forgejo for one page of CI runs in the shared release checks",
+  "user": "cody"
  }
 ]

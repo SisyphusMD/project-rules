@@ -245,3 +245,6 @@ Generated nightly from the primary Forgejo; do not edit. `json/` holds the full 
 | 239 | pull | closed | [chore(ci): install linters and test tools from hash-locked lists](items/0239-chore-ci-install-linters-and-test-tools-from-hash-locked-lis.md) |
 | 240 | issue | closed | [Two shared release checks make Forgejo load every CI run](items/0240-two-shared-release-checks-make-forgejo-load-every-ci-run.md) |
 | 241 | pull | closed | [fix(release): ask Forgejo for one page of runs](items/0241-fix-release-ask-forgejo-for-one-page-of-runs.md) |
+| 242 | issue | closed | [Shared script to run a command in a container](items/0242-shared-script-to-run-a-command-in-a-container.md) |
+| 243 | pull | closed | [feat(gate): add a shared script that runs a command in a container](items/0243-feat-gate-add-a-shared-script-that-runs-a-command-in-a-conta.md) |
+| 244 | issue | closed | [Ask Forgejo for one page of CI runs in the shared release checks](items/0244-ask-forgejo-for-one-page-of-ci-runs-in-the-shared-release-ch.md) |
