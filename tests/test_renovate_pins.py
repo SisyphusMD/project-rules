@@ -97,7 +97,7 @@ class RenovatePinsTest(unittest.TestCase):
     def test_code_file_pins_pass_tests_with_code_and_never_automerge(self):
         # A pin in a code file makes its update PR change code without tests, which the
         # tests-with-code gate refuses unless the body says why, and the job that exercises the
-        # new pin is not a required check, so a person merges it.
+        # new pin is not a required check, so a person labels it for the merge queue.
         gate = re.compile(r"(?im)^[ \t]*No tests:[ \t]*(\S.*)$")
         for f in sorted((ROOT / "shared/packaging").glob("*.sh")):
             text = f.read_text()
