@@ -193,13 +193,32 @@ class AskModel(unittest.TestCase):
                 '{"summary": "final", "findings": [')
         self.assertIsInstance(self.call("stop", text)[0], ValueError)
 
+    def test_leaked_reasoning_that_ends_in_a_draft_is_not_a_verdict(self):
+        draft = 'so I would answer {"summary": "draft", "findings": []}'
+        for leaked in (draft, f"```json\n{draft}\n```", f'if {{x}} the parser sees "</think>", {draft}',
+                       f"reasoning\n</think>\n{draft}",
+                       'so I would answer, as in\n```\n</think>\n{"summary": "draft", "findings": []}\n```'):
+            with self.subTest(leaked=leaked):
+                result = self.call("stop", leaked)[0]
+                self.assertIsInstance(result, ai_review.NoJSON)
+                self.assertIn("so I would answer", result.raw["content"])
+
     def test_inner_verdict_of_an_unfinished_object_fails(self):
         text = '{"summary": "real", "findings": [], "note": {"summary": "inner", "findings": []}'
         self.assertIsInstance(self.call("stop", text)[0], ValueError)
 
     def test_fenced_verdict_parses(self):
-        text = '```json\n{"summary": "ok", "findings": []}\n```\n'
-        self.assertEqual(self.call("stop", text)[0]["summary"], "ok")
+        fenced = '```json\n{"summary": "ok", "findings": []}\n```\n'
+        for text in (fenced, fenced.replace("json", ""), fenced.replace("json", " JSON"),
+                     "reasoning\n</think>\n" + fenced):
+            with self.subTest(text=text):
+                self.assertEqual(self.call("stop", text)[0]["summary"], "ok")
+
+    def test_a_long_gap_in_an_unclosed_fence_does_not_stall_the_review(self):
+        started = time.monotonic()
+        result = self.call("stop", "```json" + " " * 100_000 + '{"summary": "ok"')[0]
+        self.assertIsInstance(result, ai_review.NoJSON)
+        self.assertLess(time.monotonic() - started, 5)
 
     def test_last_verdict_wins_over_a_leaked_draft(self):
         text = ('draft {"summary": "draft", "findings": []} more thought\n</think>\n'
