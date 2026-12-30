@@ -6,6 +6,8 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+- `tools/vendor.py` refuses to write through a symlinked folder or a symlinked `STANDARD.lock`, which could put the
+  shared files outside the repo (#47).
 - The Lint check judges a pull request that changes ruff's rules by the ones on main too. To loosen a rule, merge that
   change first, on its own, or say `Lint rules: <reason>` in the description, which the AI review judges. Ruff also
   reads tracked files that `.gitignore` names, and never repairs a file (#87).
