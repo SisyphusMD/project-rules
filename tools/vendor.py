@@ -100,6 +100,22 @@ def any_symlink_on_the_way(consumer: Path, rel: str) -> bool:
     return False
 
 
+def refuse_links(consumer: Path, sources: list[Path]) -> None:
+    """Stop when a shipped file or the lock would be written through a symlink, perhaps outside the consumer.
+
+    A symlink at a shipped file's own path is fine, because the rename replaces the link itself.
+    """
+    folders = {src.relative_to(SHARED).parent for src in sources}
+    linked = sorted(str(f) for f in folders if any_symlink_on_the_way(consumer, str(f)))
+    if (consumer / LOCK_NAME).is_symlink():
+        linked.append(LOCK_NAME)
+    if linked:
+        raise SystemExit(
+            "cannot vendor: these paths are symlinks or go through one, so the files would land somewhere else. "
+            "Replace the links, then re-run:\n  " + "\n  ".join(linked)
+        )
+
+
 def replace_in_place(src: Path, dst: Path) -> None:
     """Copy `src` over `dst` without ever truncating the file `dst` names.
 
@@ -314,6 +330,7 @@ def main() -> int:
     # Read before anything is touched, so a bad selection stops the run with the consumer intact.
     # A path dropped from the selection then retires like one the standard stopped shipping.
     sources = selection(consumer, shared_files())
+    refuse_links(consumer, sources)
     files ={str(src.relative_to(SHARED)): digest(src) for src in sources}
 
     # Retirement runs first. A path that turned from a file into a directory upstream still has the

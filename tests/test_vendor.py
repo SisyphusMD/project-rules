@@ -613,3 +613,29 @@ def test_a_bad_selection_stops_before_the_consumer_is_touched(tmp_path: Path) ->
         )
         leftovers = sorted(p.name for p in consumer.rglob("*") if p.is_file())
         assert leftovers == ["project.env"], f"{name}: wrote {leftovers} before refusing"
+
+
+def test_nothing_is_written_through_a_symlink(tmp_path: Path) -> None:
+    """A linked folder or lock would put the shared files wherever the link points."""
+    for name in ("packaging", "tests/release", "STANDARD.lock"):
+        consumer = tmp_path / name.replace("/", "-") / "consumer"
+        elsewhere = consumer.parent / "elsewhere"
+        (consumer / name).parent.mkdir(parents=True)
+        if name == "STANDARD.lock":
+            elsewhere.write_text('{"files": {}}')
+        else:
+            elsewhere.mkdir()
+        (consumer / name).symlink_to(elsewhere)
+        before = sorted(consumer.rglob("*"))
+
+        result = subprocess.run(
+            [sys.executable, str(VENDOR), str(consumer)], capture_output=True, text=True, check=False
+        )
+
+        assert result.returncode == 1, name
+        assert name in result.stderr
+        assert sorted(consumer.rglob("*")) == before, "it stopped only after writing something"
+        if elsewhere.is_dir():
+            assert not list(elsewhere.iterdir())
+        else:
+            assert elsewhere.read_text() == '{"files": {}}'
