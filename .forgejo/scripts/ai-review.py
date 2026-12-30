@@ -66,8 +66,8 @@ say. An empty finding list is a good outcome.
 Severity: "blocking" only for something that would cause a bug, a security or privacy problem,
 data loss, a missing test for new behaviour, a change that does not serve the linked issue and
 is not needed for it (rules 7 and 8: unrelated cleanup, renames, refactors or a second concern
-belong in their own PR), or a `No tests:` or `Large diff:` reason that does not hold; everything
-else is "suggestion". A blocking
+belong in their own PR), or a `No tests:`, `Large diff:` or `Lint rules:` reason that does not
+hold; everything else is "suggestion". A blocking
 finding must name a file from the diff and a line. For each new blocker copy one or a few
 consecutive lines exactly into "quote", without diff markers, from the new version or the old
 one for deleted lines or files. For something missing, quote the changed line that needs it.

@@ -19,7 +19,7 @@ def load(name):
     return module
 
 
-MODULES = [load(n) for n in ("issue-link.py", "tests-with-code.py", "diff-size.py")]
+MODULES = [load(n) for n in ("issue-link.py", "tests-with-code.py", "diff-size.py", "lint-python.py")]
 
 
 class PrBodyTest(unittest.TestCase):
