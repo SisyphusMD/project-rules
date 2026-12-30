@@ -639,3 +639,22 @@ def test_nothing_is_written_through_a_symlink(tmp_path: Path) -> None:
             assert not list(elsewhere.iterdir())
         else:
             assert elsewhere.read_text() == '{"files": {}}'
+
+
+def test_a_standard_without_files_does_not_empty_the_consumer(tmp_path: Path) -> None:
+    """A broken checkout would otherwise retire everything and lock an empty list."""
+    consumer = tmp_path / "consumer"
+    consumer.mkdir()
+    vendor(consumer)
+    before = {p: p.read_bytes() for p in consumer.rglob("*") if p.is_file()}
+    broken = tmp_path / "standard" / "tools" / "vendor.py"
+    broken.parent.mkdir(parents=True)
+    shutil.copy(VENDOR, broken)
+
+    result = subprocess.run(
+        [sys.executable, str(broken), str(consumer)], capture_output=True, text=True, check=False
+    )
+
+    assert result.returncode == 1
+    assert "holds no files" in result.stderr
+    assert {p: p.read_bytes() for p in consumer.rglob("*") if p.is_file()} == before

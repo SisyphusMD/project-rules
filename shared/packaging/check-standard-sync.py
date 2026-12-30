@@ -36,7 +36,11 @@ def main() -> int:
     try:
         lock = json.loads(lock_path.read_text())
         files = lock["files"]
-    except (json.JSONDecodeError, KeyError, TypeError) as exc:
+        if not isinstance(files, dict):
+            raise TypeError(f"'files' is {type(files).__name__}, not an object")
+        if not files:
+            raise TypeError("'files' is empty, so nothing would be checked")
+    except (OSError, ValueError, KeyError, TypeError) as exc:
         print(f"malformed {LOCK_NAME}: {exc}", file=sys.stderr)
         return 2
 

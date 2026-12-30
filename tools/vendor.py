@@ -65,6 +65,9 @@ def selection(consumer: Path, available: list[Path]) -> list[Path]:
     consumer chose not to own, and skipping an unknown name would leave a script it relies on
     missing with the lock reporting green.
     """
+    if not available:
+        # Carrying on would retire every file the consumer holds and lock an empty list.
+        raise SystemExit(f"{SHARED} holds no files; this checkout of the standard is broken")
     env = consumer / PROJECT_ENV
     lines = env.read_text().splitlines() if env.is_file() else []
     found = [line.strip() for line in lines if ASSIGNS_SELECTION.match(line)]
