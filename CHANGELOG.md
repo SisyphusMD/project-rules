@@ -6,6 +6,11 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+- The Secrets check finds a secret that the pull request hides from it. It used to pass one in a file that a
+  `.gitattributes` file calls binary, in a file with a zero byte, in the merge commit itself, or on a line with
+  gitleaks' allow comment. It also passed when git failed and nothing was scanned. It now looks for made-up secrets
+  hidden in those ways first, and fails if it misses one. A repo that needs an exception lists it in its
+  `.gitleaksignore` or `.gitleaks.toml` on main (#87).
 - The AI review no longer takes a draft from the model's leaked reasoning for its verdict. A verdict must be the whole
   answer, or all that follows a `</think>`; anything else is asked for once more in a strict format, as an unreadable
   answer already was (#107).
