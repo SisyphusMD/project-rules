@@ -703,17 +703,20 @@ def ask_model(messages, schema=None):
     text = re.sub(r"^\s*<think>.*?</think>", "", text, flags=re.S).strip()
     # The server's reasoning parser can end early on a literal </think> the model quotes (from a
     # diff of this very line), leaking the rest of its reasoning, braces and all, ahead of the
-    # verdict. Try the whole answer, then what follows each </think>; each attempt must parse as
-    # one object from its first brace to the end, so no draft or inner object can stand in for a
-    # malformed verdict.
+    # verdict. Try the whole answer, then what follows each </think>; each attempt must be one
+    # object and nothing else, so no draft or inner object can stand in for a verdict that is
+    # malformed or missing: leaked reasoning that ends in a draft has prose before it.
     parts = text.split("</think>")
     for k in range(len(parts)):
-        segment = "</think>".join(parts[k:]).rstrip().removesuffix("```").rstrip()
-        start = segment.find("{")
-        if start < 0:
+        segment = "</think>".join(parts[k:]).strip()
+        # A closing fence without its opening one is the end of an example the reasoning quoted.
+        fence = re.match(r"```[ \t]*(?:json)?\s*", segment, re.I)
+        if fence and segment.endswith("```"):
+            segment = segment[fence.end():-3]
+        if not segment.startswith("{"):
             continue
         try:
-            return json.loads(segment[start:])
+            return json.loads(segment)
         except ValueError:
             continue
     raise NoJSON({"content": clip(text, RESTATE_CONTENT_CHARS), "reasoning": reasoning[-RESTATE_REASONING_CHARS:]})

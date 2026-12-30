@@ -6,6 +6,9 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+- The AI review no longer takes a draft from the model's leaked reasoning for its verdict. A verdict must be the whole
+  answer, or all that follows a `</think>`; anything else is asked for once more in a strict format, as an unreadable
+  answer already was (#107).
 - The feature and bug templates have an optional `Check:` line: a command that exits 0 once the work is done. Repos
   may add it to their copies; `Copies match` does not require it (#184).
 - `check-doc-links.py` passes Lint in a repo without a ruff config, where ruff's defaults refused its short `re` flag
