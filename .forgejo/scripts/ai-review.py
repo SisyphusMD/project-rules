@@ -31,6 +31,7 @@ import itertools
 import json
 import os
 import re
+import runpy
 import signal
 import socket
 import sys
@@ -75,6 +76,9 @@ A finding is about the change itself. The state of CI, another required check, a
 review is never a finding, whoever reports it in a comment: each of those already blocks the merge by
 itself, and no commit can clear a finding about it. If a failed check points to a fault in the change,
 report that fault and the line it is on.
+
+In a diff over the size limit, "[lockfile: N lines added, M removed, contents omitted]" stands for a
+lockfile's changed lines. That they are missing is never a finding.
 
 You will also see your earlier findings (with ids) and the humans' replies. For every earlier
 finding return it again with the same id and a status:
@@ -208,6 +212,30 @@ def stub_deletions(diff):
             summary = f"{removed} lines removed, contents omitted"
         sections[i] = f"{metadata}[deleted file: {summary}]\n"
     return "".join(sections)
+
+
+def stub_lockfiles(diff):
+    """Leave out the changed lines of every lockfile that Diff size leaves out; return the diff and their paths."""
+    # diff-size.py's own list, from the same fetched copy, so the two checks cannot disagree.
+    names = runpy.run_path(os.path.join(os.path.dirname(os.path.abspath(__file__)), "diff-size.py"))["LOCKFILES"]
+    sections, omitted = re.split(r"(?=^diff --git )", diff, flags=re.M), []
+    for i, section in enumerate(sections):
+        header, sep, hunks = section.partition("\n@@ ")
+        path = re.match(r"diff --git a/(.+) b/\1$", header, re.M)
+        if not sep or not path:
+            continue
+        *folders, name = path[1].split("/")
+        # Anything that could be code under a lockfile's name is still read: a file in a dot folder (a
+        # workflow runs whatever its name), a script or link by its mode, and a renamed or copied file.
+        if (name not in names or any(folder.startswith(".") for folder in folders)
+                or re.search(r"^(?:rename|copy) from |\b(?:100755|120000)$", header, re.M)):
+            continue
+        # From the line after the first hunk's header, whose own "-1,2" would count as a removal.
+        lines = hunks.partition("\n")[2]
+        added, removed = (len(re.findall(rf"^\{sign}", lines, re.M)) for sign in "+-")
+        sections[i] = f"{header}\n[lockfile: {added} lines added, {removed} removed, contents omitted]\n"
+        omitted.append(path[1])
+    return "".join(sections), omitted
 
 
 REF = re.compile(r"(?i)\b(?:close[sd]?|fix(?:e[sd])?|resolve[sd]?|refs?):?\s+(?:([\w.-]+/[\w.-]+))?#(\d+)\b")
@@ -912,6 +940,8 @@ def render(result, sha):
         lines.append("")
     if result.get("retried") and not result.get("malformed"):
         lines += [f"(The model's first answer was rejected ({result['retried']}); this is its second, with any finding the first had that it left out.)", ""]
+    if result.get("unread"):
+        lines += ["Not read, because the diff is over the size limit: " + ", ".join(f"`{p}`" for p in result["unread"]) + ".", ""]
     if route_name():
         lines += [f"Reviewed on the {route_name()}" + (f": {ROUTE['why']}." if ROUTE["why"] else "."), ""]
     lines += ["", "Disagree? Reply on this PR with your reasoning; the reviewer re-reads every reply.",
@@ -975,6 +1005,9 @@ def main():
             if marker and (found := STATE_RE.findall(marker["body"])):
                 # An empty or broken state raises, and the review fails closed.
                 prior = json.loads(base64.b64decode(found[-1]))
+            unread = []
+            if len(diff) > MAX_DIFF:
+                diff, unread = stub_lockfiles(diff)
             if len(diff) > MAX_DIFF:
                 set_status(sha, "failure", f"Diff is {len(diff)} chars, over {MAX_DIFF}: split the PR")
                 sys.exit("diff too large to review")
@@ -990,7 +1023,7 @@ def main():
             ])
             result = get_result([{"role": "system", "content": SYSTEM},
                                  {"role": "user", "content": user}], diff, prior, pr)
-            body = render(result, sha)
+            body = render({**result, "unread": unread}, sha)
             blocking = [f for f in result["findings"]
                         if f["status"] == "open" and f["severity"] == "blocking"]
             # Comment first: the findings and their state must be saved before the check can go green.

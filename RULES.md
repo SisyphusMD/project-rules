@@ -48,7 +48,7 @@ and nowhere else. How code, tests and docs are written is in [conventions/][conv
    and lockfiles and counting each whole-file deletion as one line, fails `Diff size` unless
    its description says `Large diff: <reason>` (generated code, for one), which the AI review
    judges. The AI review's own diff limit also counts the deletion summary in place of the
-   file's contents.
+   file's contents, and over that limit it leaves out lockfile contents and says so.
 9. **Describe the actual change.** Lead with the trigger, what went wrong and what happens
    now; say what the new test rejects, not how many tests passed. No stock intros, summaries
    or claims like "improves reliability" without the specific behaviour. **No AI attribution**:

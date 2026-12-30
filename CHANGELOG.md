@@ -8,6 +8,12 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 - The feature and bug templates have an optional `Check:` line: a command that exits 0 once the work is done. Repos
   may add it to their copies; `Copies match` does not require it (#184).
+- `check-doc-links.py` passes Lint in a repo without a ruff config, where ruff's defaults refused its short `re` flag
+  names (FURB167, #85).
+- The AI review no longer refuses a pull request that is over its size limit only because of a lockfile. It leaves the
+  lockfile's lines out, using Diff size's list of names, and its comment names the file it did not read (#92).
+- The shared jobs no longer follow a redirect on a git command that sends a token. Git keeps the token when it follows
+  one, so another host could have received it (#246).
 - The nightly issue archive sends its job token only to its own git host, on the commands that need it. It was a global
   git setting, which git sends to every host it contacts (#56).
 - New shared script `.forgejo/scripts/run-boxed.sh`: it runs a command in a container with the commit's files and,

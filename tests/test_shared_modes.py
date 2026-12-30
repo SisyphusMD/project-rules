@@ -1,4 +1,5 @@
 import subprocess
+import sys
 import unittest
 from pathlib import Path
 
@@ -16,6 +17,13 @@ class SharedModes(unittest.TestCase):
             if meta.split()[0] == "100644" and (ROOT / path).read_bytes().startswith(b"#!"):
                 missing.append(path)
         self.assertEqual(missing, [])
+
+    def test_shared_python_passes_ruff_without_a_config(self):
+        # Lint runs ruff with the repo's own config, and a repo may have none (#85).
+        ruff = Path(sys.executable).with_name("ruff")
+        found = subprocess.run([ruff, "check", "--isolated", "--no-cache", "--output-format=concise", "shared"],
+                               cwd=ROOT, capture_output=True, text=True, check=False)
+        self.assertEqual(found.returncode, 0, found.stdout + found.stderr)
 
 
 if __name__ == "__main__":

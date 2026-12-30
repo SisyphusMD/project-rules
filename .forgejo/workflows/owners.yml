@@ -58,7 +58,7 @@ jobs:
           fi
           auth="Authorization: Basic $(printf 'x:%s' "$TOKEN" | base64 -w0)"
           # git's error names the git host's internal address, and a public repo's log is public.
-          if ! timeout 120 git -c http.extraHeader="$auth" clone --quiet --depth 1 --single-branch \
+          if ! timeout 120 git -c http.followRedirects=false -c http.extraHeader="$auth" clone --quiet --depth 1 --single-branch \
               --branch main "$url" /tmp/manifest 2>/dev/null; then
             echo "Cannot read $OWNER/.project-rules: every owner keeps its settings in its env.json." >&2
             exit 1
@@ -90,7 +90,7 @@ jobs:
           auth="Authorization: Basic $(printf 'x:%s' "$TOKEN" | base64 -w0)"
           files=()
           for owner in $OWNERS; do
-            if ! timeout 120 git -c http.extraHeader="$auth" clone --quiet --depth 1 --single-branch \
+            if ! timeout 120 git -c http.followRedirects=false -c http.extraHeader="$auth" clone --quiet --depth 1 --single-branch \
                 --branch main "$FORGEJO_URL/$owner/.project-rules.git" "/tmp/owners/$owner" 2>/dev/null; then
               echo "Cannot read $owner/.project-rules" >&2
               exit 1
@@ -120,7 +120,7 @@ jobs:
           failed=0
           for owner in $OWNERS; do
             dir="/tmp/visibility/$owner"
-            if ! timeout 120 git -c http.extraHeader="$auth" clone --quiet --depth 1 --single-branch \
+            if ! timeout 120 git -c http.followRedirects=false -c http.extraHeader="$auth" clone --quiet --depth 1 --single-branch \
                 --branch main "$FORGEJO_URL/$owner/.project-rules.git" "$dir/manifest" 2>/dev/null; then
               echo "Cannot read $owner/.project-rules" >&2
               exit 1

@@ -267,3 +267,13 @@ def test_fetch_fails_without_a_job_token(tmp_path: Path) -> None:
     result = fetch(tmp_path, "forge", token="")
     assert result.returncode == 1
     assert "No job token" in result.stderr
+
+
+def test_a_command_that_sends_a_token_never_follows_a_redirect() -> None:
+    # Git keeps http.extraHeader when it follows a redirect, so another host would get the token (#246).
+    commands = [(path.name, command)
+                for path in sorted(WORKFLOWS.glob("*.yml"))
+                for command in re.sub(r"\\\n\s*", " ", path.read_text()).splitlines()
+                if re.search(r"extraHeader\b", command, re.IGNORECASE) and not command.strip().startswith("#")]
+    assert len(commands) >= 19
+    assert [found for found in commands if "-c http.followRedirects=false" not in found[1]] == []
