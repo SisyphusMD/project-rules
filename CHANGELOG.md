@@ -6,6 +6,8 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+- The feature and bug templates have an optional `Check:` line: a command that exits 0 once the work is done. Repos
+  may add it to their copies; `Copies match` does not require it (#184).
 - `check-doc-links.py` passes Lint in a repo without a ruff config, where ruff's defaults refused its short `re` flag
   names (FURB167, #85).
 - The AI review no longer refuses a pull request that is over its size limit only because of a lockfile. It leaves the

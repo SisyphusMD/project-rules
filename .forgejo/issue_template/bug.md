@@ -9,5 +9,7 @@ labels: ["type:bug"]
 
 ## What should have happened
 
+Check: <!-- Optional: a command that exits 0 once this is done, and fails before. Say where to run it. Delete the line if there is none. -->
+
 ## Who is affected
 <!-- This repo only, or every consumer that vendors or copies the file. -->
