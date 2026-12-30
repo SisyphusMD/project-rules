@@ -82,7 +82,9 @@ and nowhere else. How code, tests and docs are written is in [conventions/][conv
     `Secrets` and `AI review`, plus the repo's own tests and coverage. They run the workflow on the
     protected branch the PR targets (`pull_request_target`) and the gate scripts on
     project-rules' `main`, never run the PR's code, and fail closed, so a PR cannot weaken the
-    check that judges it. A repo that merges through the [merge queue][merge-queue] also
+    check that judges it. `Lint` runs ruff by the PR's own rules and, when the PR changes those, by
+    the ones it started from on `main` too. Only that second run is skipped for a change to the rules
+    alone, or for `Lint rules: <reason>` in the description, which the AI review judges. A repo that merges through the [merge queue][merge-queue] also
     requires `gitea-mq`, the queue's own status (rule 18), which is not one of these gates.
     `AI review` is required unless the owner's manifest exempts it citing
     an open issue, the one that brings the review back; the check then passes and names that

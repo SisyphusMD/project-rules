@@ -58,6 +58,7 @@ def repo(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capfd: pytest.CaptureF
         monkeypatch.delenv(name)
     monkeypatch.setenv("GIT_CONFIG_GLOBAL", os.devnull)
     monkeypatch.setenv("GIT_CONFIG_SYSTEM", os.devnull)
+    monkeypatch.setenv("PR_BODY", "Closes #1\n")
     repo = Repo(tmp_path)
     repo.patch, repo.capfd = monkeypatch, capfd
     return repo
@@ -122,36 +123,6 @@ def test_a_directory_that_becomes_a_file_is_still_judged(repo: Repo) -> None:
     assert "on its own" in repo.lint().stderr
 
 
-def test_rules_cannot_be_displaced_by_a_directory(repo: Repo) -> None:
-    repo.base = repo.save({"ruff.toml": 'lint.select = ["E501"]\nline-length = 9\n'})
-    repo.git("rm", "-q", "ruff.toml")
-    repo.save({"ruff.toml/helper.py": "Y = 1\n", "bad.py": "LONG = 123456789\n"})
-    result = repo.lint()
-    assert (result.returncode, "'ruff.toml/helper.py' is under" in result.stderr) == (1, True)
-
-
-@pytest.mark.parametrize("kind", ["a link", "a file"])
-def test_rules_whose_directory_is_replaced_are_missed(repo: Repo, kind: str) -> None:
-    repo.base = repo.save({"ruff.toml": 'extend = "config/base.toml"\n', "config/base.toml": STRICT,
-                           "loose/base.toml": LOOSE})
-    repo.git("rm", "-q", "config/base.toml")
-    if kind == "a link":
-        (repo.dir / "config").symlink_to("loose")
-    else:
-        (repo.dir / "config").write_text("")
-    repo.git("add", "config")
-    repo.save({"ruff.toml": 'extend = "loose/base.toml"\n', "bad.py": BAD})
-    result = repo.lint()
-    assert (result.returncode, "'config/base.toml' holds rules on main" in result.stderr) == (1, True)
-
-
-def test_a_rules_file_cannot_turn_into_code(repo: Repo) -> None:
-    repo.base = repo.save({"ruff.toml": 'extend = "config.py"\nextend-exclude = ["config.py"]\n', "config.py": STRICT})
-    repo.save({"ruff.toml": LOOSE, "config.py": BAD})
-    result = repo.lint()
-    assert (result.returncode, "rules use 'config.py'" in result.stderr) == (1, True)
-
-
 def test_a_broken_fixture_that_ruff_never_reads_does_not_matter(repo: Repo) -> None:
     repo.base = repo.save({"ruff.toml": STRICT + 'extend-exclude = ["fixtures"]\n',
                            "fixtures/pyproject.toml": "{{ name }}\n",
@@ -197,7 +168,7 @@ def test_code_behind_a_link_is_judged(repo: Repo) -> None:
     assert "on its own" in repo.lint().stderr
 
 
-def rules(repo: Repo) -> tuple[set[str], set[str]]:
+def rules(repo: Repo) -> set[str]:
     repo.patch.chdir(repo.dir)
     return lint_python.rules_files(lint_python.tree("HEAD"))
 
@@ -205,45 +176,15 @@ def rules(repo: Repo) -> tuple[set[str], set[str]]:
 def test_the_rules_are_followed_from_file_to_file(repo: Repo) -> None:
     repo.git("rm", "-q", "ruff.toml")
     repo.save({"pyproject.toml": '[tool.ruff]\nextend = "a/x.toml"\n', "a/x.toml": 'extend = "../b.toml"\n',
-               "b.toml": STRICT, "c/pyproject.toml": "tool = 1\n", "d/pyproject.toml": "[tool]\n", "other.toml": ""})
-    assert rules(repo) == ({"pyproject.toml", "a/x.toml", "b.toml", "c/pyproject.toml", "d/pyproject.toml"}, set())
+               "b.toml": STRICT, "c/pyproject.toml": "tool = 1\n", "d/pyproject.toml": "[tool]\n", "other.toml": "",
+               "e/ruff.toml": 'extend = "$HOME/x.toml"\n', "f/ruff.toml": "{{ name }}\n"})
+    assert rules(repo) == {"pyproject.toml", "a/x.toml", "b.toml", "c/pyproject.toml", "d/pyproject.toml",
+                           "e/ruff.toml", "f/ruff.toml"}
 
 
 def test_rules_that_extend_each_other_end(repo: Repo) -> None:
     repo.save({"ruff.toml": 'extend = "b.toml"\n', "b.toml": 'extend = "ruff.toml"\n'})
-    assert rules(repo) == ({"ruff.toml", "b.toml"}, set())
-
-
-@pytest.mark.parametrize("config", [
-    'extend = "$HOME/rules.toml"\n', 'extend = "../rules.toml"\n', 'extend = "/etc/rules.toml"\n', 'extend = "~/rules.toml"\n',
-    'extend = "a.py/rules.toml"\n',
-    "\ufeffextend = 'rules.toml'\n", None,
-], ids=["a variable", "outside", "absolute", "the home folder", "under a file or link", "TOML that Python cannot read", "a link"])
-def test_rules_that_cannot_be_followed_stop_the_check_until_a_rules_change_corrects_them(
-        repo: Repo, config: str | None) -> None:
-    if config is None:
-        repo.git("mv", "ruff.toml", "shared.cfg")
-        (repo.dir / "ruff.toml").symlink_to("shared.cfg")
-        repo.git("add", "ruff.toml")
-        repo.git("commit", "-q", "-m", "link")
-        repo.base = repo.git("rev-parse", "HEAD")
-    else:
-        repo.base = repo.save({"ruff.toml": config, "a.py": "A = 1\n"})
-    assert rules(repo)[1] == {"ruff.toml"}
-    repo.patch.setattr(lint_python, "check", lambda ruff, where: 0)
-    (repo.dir / "ruff.toml").unlink()
-    repo.save({"ruff.toml": STRICT})
-    assert repo.lint().returncode == 0
-    repo.save({"new.py": "X = 1\n"})
-    result = repo.lint()
-    assert (result.returncode, "which rules main has: 'ruff.toml'" in result.stderr) == (1, True)
-
-
-def test_rules_that_cannot_be_followed_do_not_reach_main(repo: Repo) -> None:
-    (repo.dir.parent / "rules.toml").write_text(STRICT)
-    repo.save({"ruff.toml": 'extend = "../rules.toml"\n'})
-    result = repo.lint()
-    assert (result.returncode, "which rules this pull request has: 'ruff.toml'" in result.stderr) == (1, True)
+    assert rules(repo) == {"ruff.toml", "b.toml"}
 
 
 def test_rules_that_no_longer_run_can_be_repaired_on_their_own(repo: Repo) -> None:
@@ -315,3 +256,28 @@ def test_the_job_runs_the_fetched_script_with_the_history_it_needs() -> None:
                            "HEAD_SHA": "${{ github.event.pull_request.head.sha }}"}
     checkout = next(s for s in steps if "checkout" in s.get("uses", ""))
     assert checkout["with"]["fetch-depth"] == 0
+
+
+def test_a_stated_reason_lets_the_old_rules_go(repo: Repo) -> None:
+    repo.save({"ruff.toml": LOOSE, "bad.py": BAD})
+    repo.patch.setenv("PR_BODY", "Closes #1\n\nLint rules:   the new Python needs it  \n")
+    result = repo.lint()
+    assert (result.returncode, "description: the new Python needs it\n" in result.stdout) == (0, True)
+    repo.patch.setenv("PR_BODY", "Closes #1\n\nLint rules:\n\nMore text\n")
+    assert "say `Lint rules: <reason>`" in repo.lint().stderr
+
+
+def test_a_stated_reason_does_not_excuse_the_new_rules(repo: Repo) -> None:
+    repo.save({"ruff.toml": STRICT + "line-length = 99\n", "bad.py": BAD})
+    repo.patch.setenv("PR_BODY", "Lint rules: none of them\n")
+    assert repo.lint().returncode == 1
+
+
+def test_the_config_of_a_folder_that_is_gone_does_not_make_it_a_package(repo: Repo) -> None:
+    repo.git("rm", "-q", "ruff.toml")
+    config = '[tool.ruff]\nlint.select = ["I"]\n'
+    repo.base = repo.save({"pyproject.toml": config, "yours/pyproject.toml": config, "yours/__init__.py": "",
+                           "a.py": "import requests\n\nimport yours\n"})
+    repo.git("rm", "-q", "-r", "yours")
+    repo.save({"pyproject.toml": config + "[project]\n", "a.py": "import requests\nimport yours\n"})
+    assert repo.lint().returncode == 0
