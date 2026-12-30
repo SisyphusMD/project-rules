@@ -6,6 +6,8 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+- `check-doc-links.py` passes Lint in a repo without a ruff config, where ruff's defaults refused its short `re` flag
+  names (FURB167, #85).
 - The AI review no longer refuses a pull request that is over its size limit only because of a lockfile. It leaves the
   lockfile's lines out, using Diff size's list of names, and its comment names the file it did not read (#92).
 - The shared jobs no longer follow a redirect on a git command that sends a token. Git keeps the token when it follows
