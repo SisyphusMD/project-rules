@@ -96,7 +96,7 @@ jobs:
           fi
           # From the environment, not argv, which git's trace output records.
           GATE_AUTH="Authorization: Basic $(printf 'x:%s' "$TOKEN" | base64 | tr -d '\n')" \
-            timeout 120 git --config-env=http.extraHeader=GATE_AUTH clone --quiet --depth 1 \
+            timeout 120 git --config-env=http.extraHeader=GATE_AUTH -c http.followRedirects=false clone --quiet --depth 1 \
             --single-branch --branch main "$FORGEJO_URL/SisyphusMD/project-rules.git" /tmp/gate
           git -C /tmp/gate log -1 --format='gate scripts: project-rules %H'
       - name: Every gate script is there and parses
