@@ -27,7 +27,7 @@ jobs:
           fi
           # From the environment, not argv, which git's trace output records.
           GATE_AUTH="Authorization: Basic $(printf 'x:%s' "$TOKEN" | base64 | tr -d '\n')" \
-            timeout 120 git --config-env=http.extraHeader=GATE_AUTH clone --quiet --depth 1 \
+            timeout 120 git --config-env=http.extraHeader=GATE_AUTH -c http.followRedirects=false clone --quiet --depth 1 \
             --single-branch --branch main "$FORGEJO_URL/SisyphusMD/project-rules.git" /tmp/gate
           git -C /tmp/gate log -1 --format='gate scripts: project-rules %H'
       - name: PR names its issue
@@ -59,7 +59,7 @@ jobs:
           fi
           # From the environment, not argv, which git's trace output records.
           GATE_AUTH="Authorization: Basic $(printf 'x:%s' "$TOKEN" | base64 | tr -d '\n')" \
-            timeout 120 git --config-env=http.extraHeader=GATE_AUTH clone --quiet --depth 1 \
+            timeout 120 git --config-env=http.extraHeader=GATE_AUTH -c http.followRedirects=false clone --quiet --depth 1 \
             --single-branch --branch main "$FORGEJO_URL/SisyphusMD/project-rules.git" /tmp/gate
           git -C /tmp/gate log -1 --format='gate scripts: project-rules %H'
       - name: Refuse a fork's code
@@ -88,7 +88,7 @@ jobs:
           # The full head history usually holds the base; fetch it otherwise, with the token
           # passed per command because the checkout does not keep credentials.
           if ! git cat-file -e "$BASE_SHA^{commit}" 2>/dev/null; then
-            git -c http.extraHeader="Authorization: Basic $(printf 'x:%s' "$TOKEN" | base64 -w0)" \
+            git -c http.followRedirects=false -c http.extraHeader="Authorization: Basic $(printf 'x:%s' "$TOKEN" | base64 -w0)" \
               fetch --quiet origin "$BASE_SHA"
           fi
           python3 -I /tmp/gate/.forgejo/scripts/tests-with-code.py "$BASE_SHA" "$HEAD_SHA"
@@ -113,7 +113,7 @@ jobs:
           fi
           # From the environment, not argv, which git's trace output records.
           GATE_AUTH="Authorization: Basic $(printf 'x:%s' "$TOKEN" | base64 | tr -d '\n')" \
-            timeout 120 git --config-env=http.extraHeader=GATE_AUTH clone --quiet --depth 1 \
+            timeout 120 git --config-env=http.extraHeader=GATE_AUTH -c http.followRedirects=false clone --quiet --depth 1 \
             --single-branch --branch main "$FORGEJO_URL/SisyphusMD/project-rules.git" /tmp/gate
           git -C /tmp/gate log -1 --format='gate scripts: project-rules %H'
       - name: Refuse a fork's code
@@ -140,7 +140,7 @@ jobs:
         run: |
           set -euo pipefail
           if ! git cat-file -e "$BASE_SHA^{commit}" 2>/dev/null; then
-            git -c http.extraHeader="Authorization: Basic $(printf 'x:%s' "$TOKEN" | base64 -w0)" \
+            git -c http.followRedirects=false -c http.extraHeader="Authorization: Basic $(printf 'x:%s' "$TOKEN" | base64 -w0)" \
               fetch --quiet origin "$BASE_SHA"
           fi
           python3 -I /tmp/gate/.forgejo/scripts/diff-size.py "$BASE_SHA" "$HEAD_SHA"
@@ -165,7 +165,7 @@ jobs:
           fi
           # From the environment, not argv, which git's trace output records.
           GATE_AUTH="Authorization: Basic $(printf 'x:%s' "$TOKEN" | base64 | tr -d '\n')" \
-            timeout 120 git --config-env=http.extraHeader=GATE_AUTH clone --quiet --depth 1 \
+            timeout 120 git --config-env=http.extraHeader=GATE_AUTH -c http.followRedirects=false clone --quiet --depth 1 \
             --single-branch --branch main "$FORGEJO_URL/SisyphusMD/project-rules.git" /tmp/gate
           git -C /tmp/gate log -1 --format='gate scripts: project-rules %H'
       - name: Refuse a fork's code
