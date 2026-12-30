@@ -79,13 +79,18 @@ jobs:
           REPO: ${{ github.repository }}
         run: |
           set -euo pipefail
-          basic=$(printf 'x:%s' "$TOKEN" | base64 -w0)
-          git config --global http.extraHeader "Authorization: Basic $basic"
-          git config --global user.name 'issue-archive'
-          git config --global user.email "${BOT_EMAIL:?from the owner manifest}"
+          auth="Authorization: Basic $(printf 'x:%s' "$TOKEN" | base64 | tr -d '\n')"
+          email="${BOT_EMAIL:?from the owner manifest}"
+          # The token goes to this git host only, and only on the commands that contact it: a global
+          # setting would send it to every host, and git keeps the header when it follows a redirect
+          # to another one. From the environment, not argv, which git's trace output records.
+          git_host() {
+            GATE_AUTH="$auth" git --config-env="http.$FORGEJO_URL/.extraHeader=GATE_AUTH" \
+              -c http.followRedirects=false "$@"
+          }
           url="$FORGEJO_URL/$REPO.git"
-          if git ls-remote --exit-code "$url" refs/heads/issue-archive >/dev/null; then
-            git clone --quiet --branch issue-archive --single-branch "$url" archive
+          if git_host ls-remote --exit-code "$url" refs/heads/issue-archive >/dev/null; then
+            git_host clone --quiet --branch issue-archive --single-branch "$url" archive
           else
             git init --quiet -b issue-archive archive
             git -C archive remote add origin "$url"
@@ -95,6 +100,6 @@ jobs:
           if git -C archive diff --cached --quiet; then
             echo "no changes"
           else
-            git -C archive commit --quiet -m "chore(archive): export issues and PRs (nightly)"
-            git -C archive push --quiet origin issue-archive
+            git -C archive -c user.name=issue-archive -c user.email="$email" commit --quiet -m "chore(archive): export issues and PRs (nightly)"
+            git_host -C archive push --quiet origin issue-archive
           fi
