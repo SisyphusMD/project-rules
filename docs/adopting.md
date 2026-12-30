@@ -5,8 +5,10 @@
 1. Settle the plan with the maintainer, one question at a time.
 2. Create the repo with a README saying what the project is, `docs/plan.md`, `docs/decisions/`,
    issue templates (feature, spike, decision, bug: copy [this repo's](../.forgejo/issue_template/)),
-   a `CONTRIBUTING.md` from [the template](../templates/CONTRIBUTING.md) and a `SECURITY.md` from
-   [its template](../templates/SECURITY.md).
+   a `CONTRIBUTING.md` from [the template](../templates/CONTRIBUTING.md), a `SECURITY.md` from
+   [its template](../templates/SECURITY.md), a `CHANGELOG.md` that names Keep a Changelog
+   and SemVer and starts with an `Unreleased` section, and a
+   `LICENSE` chosen as [the conventions](../conventions/code.md#5-state-the-licence-and-why-it-follows-from-who-consumes-you) say.
 3. Create the labels and milestones, file one pinned "plan and decision log" issue with every
    planning decision as a comment, and split the plan into issues with dependencies. The labels
    the templates and the rules use: `type:feature`, `type:spike`, `type:decision`, `type:bug`,
@@ -83,7 +85,8 @@
 3. **`SECURITY.md`** from [the template](../templates/SECURITY.md), so a vulnerability is reported
    privately rather than in a public issue.
 4. **`CONTRIBUTING.md`**: how its tests run, what counts as a test, its safety-critical code,
-   its own required checks and its break-glass steps.
+   its own required checks, its break-glass steps, what it promises not to break, its releases, and
+   its licence with the reasoning. Add `LICENSE` and `CHANGELOG.md` if they are missing.
 5. **Protect `main`**, and a preview branch if the repo names one (rule 6), whose name then also
    goes in `ci.yml`'s `pull_request_target` branches (Forgejo runs the callers from the branch
    a PR targets, so the preview branch carries them too), once the workflows are on it: no direct

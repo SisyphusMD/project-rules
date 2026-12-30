@@ -26,6 +26,19 @@ no AI attribution, such as a `Co-Authored-By` trailer for an assistant, anywhere
 
 The standard set from the rules, plus: <this repo's own checks>.
 
+## What this promises not to break
+
+<The surface other code or people rely on, such as commands, options, file formats or entity names, or "nothing".>
+
+## Releases
+
+<How a release is made here, or "none". Changes a user would notice go in `CHANGELOG.md` under `Unreleased`.>
+
+## License
+
+<The licence and why: who consumes this, what copyleft would cost them, and what its neighbours use.
+Name any third-party code that ships with it, and whether it is linked or only run.>
+
 ## Preview branch
 
 <"None", or its name and the checks a commit passes there before a promotion PR into main (rule 6).>
