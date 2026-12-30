@@ -27,16 +27,76 @@ PAGE = 50
 RETRY_WAITS = (5, 15, 45)
 
 
-def get(path):
-    """One API read, retried on a 5xx, a 429, a timeout or a dropped connection."""
+class Partial(Exception):
+    """A 200 answer with parts missing. A git host that is short of database connections can send one."""
+
+
+def require(item, **fields):
+    for name, kind in fields.items():
+        if not isinstance(item, dict) or not isinstance(item.get(name), kind):
+            raise Partial(f"the answer has no usable {name}")
+
+
+def whole_label(lb):
+    require(lb, name=str, color=str)
+
+
+def whole_milestone(m):
+    require(m, id=int, title=str, state=str)
+
+
+def whole_comment(c):
+    require(c, id=int, user=dict, body=str, created_at=str)
+    require(c["user"], login=str)
+
+
+def whole_issue(i):
+    require(i, number=int, title=str, state=str, user=dict, labels=list, body=str, created_at=str, html_url=str)
+    for user in [i["user"], *(i.get("assignees") or [])]:
+        require(user, login=str)
+    for lb in i["labels"]:
+        require(lb, name=str)
+    if "/pulls/" in i["html_url"]:
+        require(i, pull_request=dict)
+
+
+def whole_pull(p):
+    require(p, head=dict, base=dict, merged=bool)
+    require(p["head"], ref=str)
+    require(p["base"], ref=str)
+
+
+def whole_review(r):
+    require(r, id=int, state=str)
+    # A review asked of a team has no user.
+    if r.get("team") is None:
+        require(r, user=dict)
+        require(r["user"], login=str)
+
+
+def every(check):
+    """The check for a list. An empty one is `[]`; null means the host could not read it."""
+    def check_list(data, _total=None):
+        if not isinstance(data, list):
+            raise Partial("the answer is not a list")
+        for item in data:
+            check(item)
+    return check_list
+
+
+def get(path, check):
+    """One API read, retried on a 5xx, a 429, a timeout, a dropped connection or a partial answer."""
     req = urllib.request.Request(BASE + path, headers=HEADERS)
     waits = iter(RETRY_WAITS)
     while True:
         try:
             with urllib.request.urlopen(req, timeout=60) as r:
-                return json.loads(r.read() or b"null")
+                data = json.loads(r.read())
+                total = int(r.headers.get("X-Total-Count") or 0)
+            check(data, total)
+            return data
         # OSError covers HTTPError, URLError, timeouts and resets; a body cut short is not one.
-        except (OSError, http.client.HTTPException) as e:
+        except (OSError, http.client.HTTPException, ValueError, Partial) as e:
             refused = isinstance(e, urllib.error.HTTPError) and e.code < 500 and e.code != 429
             wait = next(waits, None)
             if refused or wait is None:
@@ -48,12 +108,18 @@ def get(path):
             time.sleep(pause)
 
 
-def pages(path):
+def pages(path, check):
     # Kept in step with ai-review.py._iter_pages; walks past short filtered pages until empty or repeated.
     sep = "&" if "?" in path else "?"
     seen, prev = set(), None
+
+    def check_page(batch, total):
+        every(check)(batch)
+        if not batch and len(seen) < total:
+            raise Partial(f"the list ends after {len(seen)} of {total}")
+
     for page in range(1, 1001):
-        batch = get(f"{path}{sep}limit={PAGE}&page={page}") or []
+        batch = get(f"{path}{sep}limit={PAGE}&page={page}", check_page)
         if not batch or batch == prev:
             return
         fresh = []
@@ -93,34 +159,34 @@ def main(out):
     os.makedirs(os.path.join(out, "json"), exist_ok=True)
 
     labels = sorted(({"name": lb["name"], "color": lb["color"], "description": lb.get("description", "")}
-                     for lb in pages("/labels")), key=lambda lb: lb["name"])
+                     for lb in pages("/labels", whole_label)), key=lambda lb: lb["name"])
     milestones = sorted(({"id": m["id"], "title": m["title"], "description": m.get("description", ""),
                           "state": m["state"], "due_on": m.get("due_on")}
-                         for m in pages("/milestones?state=all")), key=lambda m: m["id"])
+                         for m in pages("/milestones?state=all", whole_milestone)), key=lambda m: m["id"])
 
     items = []
-    for i in pages("/issues?state=all&type=all"):
+    for i in pages("/issues?state=all&type=all", whole_issue):
         n = i["number"]
         rec = {
             "number": n, "kind": "pull" if i.get("pull_request") else "issue", "title": i["title"],
             "state": i["state"], "user": slim_user(i.get("user")), "created_at": i.get("created_at"),
-            "closed_at": i.get("closed_at"), "labels": sorted(lb["name"] for lb in i.get("labels", [])),
+            "closed_at": i.get("closed_at"), "labels": sorted(lb["name"] for lb in i["labels"]),
             "milestone": (i.get("milestone") or {}).get("title"),
             "assignees": sorted(slim_user(a) for a in (i.get("assignees") or [])),
             "body": i.get("body", ""),
-            "comments": [comment_record(c) for c in pages(f"/issues/{n}/comments")],
+            "comments": [comment_record(c) for c in pages(f"/issues/{n}/comments", whole_comment)],
         }
         if rec["kind"] == "pull":
-            pr = get(f"/pulls/{n}")
+            pr = get(f"/pulls/{n}", lambda p, _: whole_pull(p))
             rec.update({"head": pr["head"]["ref"], "base": pr["base"]["ref"], "merged": pr.get("merged"),
                         "merge_commit_sha": pr.get("merge_commit_sha")})
             rec["reviews"] = []
-            for r in pages(f"/pulls/{n}/reviews"):
+            for r in pages(f"/pulls/{n}/reviews", whole_review):
                 review = {"id": r["id"], "user": slim_user(r.get("user")), "state": r.get("state"),
                           "submitted_at": r.get("submitted_at"), "body": r.get("body", ""),
                           "comments": [{"path": c.get("path"), "line": c.get("position"),
                                         **comment_record(c)}
-                                       for c in (get(f"/pulls/{n}/reviews/{r['id']}/comments") or [])]}
+                                       for c in get(f"/pulls/{n}/reviews/{r['id']}/comments", every(whole_comment))]}
                 rec["reviews"].append(review)
         items.append(rec)
     items.sort(key=lambda r: r["number"])

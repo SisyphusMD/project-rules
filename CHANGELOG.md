@@ -13,6 +13,8 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   repo it writes to (#48).
 - `docs/adopting.md`: the `merge-queue` label goes only on pull requests from a branch in the repo, never on one from a
   fork or sent with AGit, whose code would run on the merge branch without the usual guards (#211).
+- The issue archive no longer trusts an answer with parts missing. It asks again, and fails the run if the answer stays
+  incomplete, instead of saving a shortened archive (#235).
 - The Lint check judges a pull request that changes ruff's rules by the ones on main too. To loosen a rule, merge that
   change first, on its own, or say `Lint rules: <reason>` in the description, which the AI review judges. Ruff also
   reads tracked files that `.gitignore` names, and never repairs a file (#87).
