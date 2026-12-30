@@ -150,9 +150,10 @@ A repo joins in this order, each step only once the one before it holds:
    is refused while `gitea-mq` has not passed. Renovate takes the place of its old `automerge`
    with a `packageRules` entry adding `addLabels: ["merge-queue"]` on the same update types,
    carrying the same exclusions as any rule that holds a dependency back (`automerge: false`
-   further down does not take a label away), so a held update is never queued. A dependency
-   update queued while a release PR waits can overtake it ([releasing](releasing.md)), so
-   prepare a release when no labelled Renovate update is open.
+   further down does not take a label away), so Renovate never queues a held update; a person
+   labels it once the check it is held for is done. A dependency update queued while a release PR
+   waits can overtake it ([releasing](releasing.md)), so prepare a release when no labelled
+   Renovate update is open.
 4. **Prove it** with one PR that is behind `main`: it is tested on `gitea-mq/<n>`, merged by
    `gitea-mq-bot`, and `main` then contains its head.
 
