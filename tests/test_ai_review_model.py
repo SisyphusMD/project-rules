@@ -1242,6 +1242,48 @@ class MainBoundsDiff(unittest.TestCase):
                 self.assertEqual((code, statuses[-1][1]), ("diff too large to review", "failure"))
                 self.assertEqual(asked, [])
 
+    LOCK = "diff --git a/{0} b/{0}\nindex 123abcd..456ef01 100644\n--- a/{0}\n+++ b/{0}\n@@ -1,2 +1,20000 @@\n"
+    CODE = "diff --git a/x b/x\n--- a/x\n+++ b/x\n@@ -1 +1 @@\n-before\n+after\n"
+
+    def test_a_diff_oversized_only_by_a_lockfile_is_reviewed_without_it(self):
+        header = self.LOCK.format("sub dir/uv.lock")
+        diff = header + "-old\n" + "+payload\n" * 20_000 + self.CODE
+        with mock.patch.object(ai_review, "MAX_DIFF", 120_000):
+            code, statuses, posted, asked = self.run_main([answer()], diff=diff)
+        self.assertEqual((code, statuses[-1][1]), (0, "success"))
+        self.assertEqual(asked[0][1]["content"].split("\n\nDiff:\n", 1)[1],
+                         header.partition("@@ ")[0]
+                         + "[lockfile: 20000 lines added, 1 removed, contents omitted]\n" + self.CODE)
+        self.assertIn("Not read, because the diff is over the size limit: `sub dir/uv.lock`.", posted[-1])
+
+    def test_a_lockfile_that_fits_is_still_read(self):
+        diff = self.LOCK.format("uv.lock") + "+payload\n" + self.CODE
+        code, _, posted, asked = self.run_main([answer()], diff=diff)
+        self.assertEqual(code, 0)
+        self.assertTrue(asked[0][1]["content"].endswith(diff))
+        self.assertNotIn("Not read", posted[-1])
+
+    def test_only_lockfile_lines_are_left_out_of_an_oversized_diff(self):
+        body = "+payload\n" * 20_000
+        renamed = ("diff --git a/evil.py b/uv.lock\nsimilarity index 50%\nrename from evil.py\nrename to uv.lock\n"
+                   "--- a/evil.py\n+++ b/uv.lock\n@@ -1 +1,20000 @@\n")
+        # Git leaves spaces unquoted, so this rename's header reads like one path on both sides.
+        disguised = ("diff --git a/a.py b/uv.lock b/a.py b/uv.lock\nsimilarity index 50%\nrename from a.py\n"
+                     "rename to uv.lock b/a.py b/uv.lock\n--- a/a.py\n+++ b/uv.lock b/a.py b/uv.lock\n@@ -1 +1,20000 @@\n")
+        script = self.LOCK.format("tools/uv.lock").replace("100644", "100755")
+        new_script = ("diff --git a/uv.lock b/uv.lock\nnew file mode 100755\nindex 0000000..456ef01\n"
+                      "--- /dev/null\n+++ b/uv.lock\n@@ -0,0 +1,20000 @@\n")
+        # A line of an ordinary file that looks like a lockfile's header starts with "+", so it is content.
+        crafted = self.LOCK.format("x.py") + "+" + self.LOCK.format("uv.lock").replace("\n", "\n+")[:-1]
+        for name, head in (("code", self.LOCK.format("x.py")), ("near name", self.LOCK.format("my-uv.lock")),
+                           ("folder", self.LOCK.format("uv.lock/x.py")), ("rename", renamed), ("crafted", crafted),
+                           ("disguised rename", disguised), ("script", script), ("new script", new_script),
+                           ("workflow", self.LOCK.format(".forgejo/workflows/pnpm-lock.yaml"))):
+            with self.subTest(name), mock.patch.object(ai_review, "MAX_DIFF", 120_000):
+                self.assertEqual(ai_review.stub_lockfiles(head + body), (head + body, []))
+                code, statuses, _, asked = self.run_main([], diff=head + body)
+                self.assertEqual((code, statuses[-1][1], asked), ("diff too large to review", "failure", []))
+
     def test_empty_and_binary_deletions_keep_their_quoted_paths(self):
         empty = 'diff --git "a/empty\\tfile" "b/empty\\tfile"\ndeleted file mode 100644\n'
         binary = ('diff --git "a/\\303\\251.bin" "b/\\303\\251.bin"\ndeleted file mode 100644\n'
