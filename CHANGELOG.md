@@ -6,6 +6,8 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+- The nightly issue archive sends its job token only to its own git host, on the commands that need it. It was a global
+  git setting, which git sends to every host it contacts (#56).
 - New shared script `.forgejo/scripts/run-boxed.sh`: it runs a command in a container with the commit's files and,
   if asked, packages from hash-locked lists. A repo that uses it copies it, and `Copies match` compares the
   copy byte for byte. A repo without a copy needs nothing (#242).
