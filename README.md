@@ -220,7 +220,7 @@ Generated nightly from the primary Forgejo; do not edit. `json/` holds the full 
 | 214 | issue | closed | [Merge through the merge queue](items/0214-merge-through-the-merge-queue.md) |
 | 215 | pull | closed | [docs: say pull requests merge through the merge queue](items/0215-docs-say-pull-requests-merge-through-the-merge-queue.md) |
 | 216 | issue | open | [Renovate held-ShellCheck rule: say label merge-queue, not merge](items/0216-renovate-held-shellcheck-rule-say-label-merge-queue-not-merg.md) |
-| 217 | issue | open | [tests-with-code: a hyphenated test-*.py file is classified as code](items/0217-tests-with-code-a-hyphenated-test-py-file-is-classified-as-c.md) |
+| 217 | issue | closed | [tests-with-code: a hyphenated test-*.py file is classified as code](items/0217-tests-with-code-a-hyphenated-test-py-file-is-classified-as-c.md) |
 | 218 | issue | open | [Gate: refuse services, container and Docker in jobs on LIGHT_RUNNER](items/0218-gate-refuse-services-container-and-docker-in-jobs-on-light-r.md) |
 | 219 | pull | closed | [chore(deps): update dependency python to v3.15.3](items/0219-chore-deps-update-dependency-python-to-v3-15-3.md) |
 | 220 | pull | closed | [chore(deps): update dependency pyyaml to v6.0.5](items/0220-chore-deps-update-dependency-pyyaml-to-v6-0-5.md) |
@@ -248,3 +248,4 @@ Generated nightly from the primary Forgejo; do not edit. `json/` holds the full 
 | 242 | issue | closed | [Shared script to run a command in a container](items/0242-shared-script-to-run-a-command-in-a-container.md) |
 | 243 | pull | closed | [feat(gate): add a shared script that runs a command in a container](items/0243-feat-gate-add-a-shared-script-that-runs-a-command-in-a-conta.md) |
 | 244 | issue | closed | [Ask Forgejo for one page of CI runs in the shared release checks](items/0244-ask-forgejo-for-one-page-of-ci-runs-in-the-shared-release-ch.md) |
+| 245 | issue | open | [Run the shared Lint and Secrets tools in a container](items/0245-run-the-shared-lint-and-secrets-tools-in-a-container.md) |
