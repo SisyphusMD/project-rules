@@ -118,6 +118,12 @@ check under the `push` event: `Tests / test (pull_request)` is required there as
 `Tests / test (push)`. When nothing is left to require there (every required check is a
 PR-only gate), the queue never merges the PR and reports no error: step 1 is the cure.
 
+The label goes only on a PR whose head is a real branch in the repo, never on one from a fork or
+sent with AGit (`refs/for/main`), which names this repo as its head but is just as untrusted. The
+merge branch's tests run as a push, so the guards that keep outside code off the runners on
+`pull_request` do not apply there. An outside PR therefore never merges as it is: a maintainer who
+has read it pushes it to a branch in the repo, opens a PR from there and closes the original.
+
 A repo joins in this order, each step only once the one before it holds:
 
 1. **Its own tests run on the merge branch** (the repo's maintainer). The repo's own test
