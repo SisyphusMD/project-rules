@@ -6,6 +6,8 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+- The feature and bug templates have an optional `Check:` line: a command that exits 0 once the work is done. Repos
+  may add it to their copies; `Copies match` does not require it (#184).
 - The nightly issue archive sends its job token only to its own git host, on the commands that need it. It was a global
   git setting, which git sends to every host it contacts (#56).
 - New shared script `.forgejo/scripts/run-boxed.sh`: it runs a command in a container with the commit's files and,

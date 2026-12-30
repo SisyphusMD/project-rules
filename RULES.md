@@ -28,7 +28,9 @@ and nowhere else. How code, tests and docs are written is in [conventions/][conv
    until it merges, then `status:ready`.
 5. **One owner at a time.** Before starting an issue, set `status:in-progress` and comment who
    has it. Work starts from the open issues and their latest comments, never from memory, and
-   ends with one status comment per issue it touched.
+   ends with one status comment per issue it touched. An issue may carry a `Check:` line, a
+   command that exits 0 once the work is done: read it before running it, and say in that comment
+   what it printed.
 
 ## Pull requests
 
