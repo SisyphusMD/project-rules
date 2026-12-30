@@ -73,6 +73,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ github.event.pull_request.head.sha }}
+          fetch-depth: 0
           persist-credentials: false
       # -I everywhere: the checkout is the PR's, so Python must not import modules from it.
       - name: Install linters
@@ -84,8 +85,12 @@ jobs:
           /tmp/lint/bin/pip install -q --index-url "${PACKAGE_INDEX:?from the owner Actions variable}" \
             --require-hashes --only-binary :all: -r /tmp/gate/.forgejo/requirements/lint.txt
       - name: Python
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
         run: |
-          /tmp/lint/bin/ruff check .
+          set -euo pipefail
+          python3 -I /tmp/gate/.forgejo/scripts/lint-python.py /tmp/lint/bin/ruff "$BASE_SHA" "$HEAD_SHA"
           git ls-files -z '*.py' | xargs -0 -r python3 -I -m py_compile
       - name: YAML
         run: |

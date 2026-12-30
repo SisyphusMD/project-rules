@@ -6,6 +6,8 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+- The Lint check judges a pull request by the ruff rules on main as well as by its own. To loosen a rule, merge that
+  change first, on its own. Ruff also reads tracked files that `.gitignore` names, and never repairs a file (#87).
 - The AI review no longer takes a draft from the model's leaked reasoning for its verdict. A verdict must be the whole
   answer, or all that follows a `</think>`; anything else is asked for once more in a strict format, as an unreadable
   answer already was (#107).
