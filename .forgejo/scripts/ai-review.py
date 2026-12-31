@@ -437,6 +437,11 @@ class StreamDropped(Exception):
     written, so the review fails closed (not a ValueError, which would be restated)."""
 
 
+class AnswerEndedEarly(Exception):
+    """A filter or a server fault ended the answer, so even a whole-looking verdict may lack findings.
+    Not a ValueError, which would be restated: there is no full answer to restate."""
+
+
 class ModelStalled(Exception):
     """The model sent nothing for MODEL_STALL seconds; a Forgejo API timeout is not one."""
 
@@ -682,7 +687,7 @@ def ask_model(messages, schema=None):
     choice = choices[0]
     usage = reply.get("usage") or {}
     # Logged so the cap can be re-sized from real reviews; nothing else records it.
-    finish = choice.get("finish_reason")
+    finish = choice.get("finish_reason") or None
     print(f"model usage: {json.dumps(usage)} finish_reason={finish}")
     # The token count decides only when the server does not say why it stopped.
     message = choice.get("message")
@@ -696,6 +701,8 @@ def ask_model(messages, schema=None):
             raise CutOff(error)
         reasoning = message.get("reasoning_content") or message.get("reasoning") or content
         raise ReasoningCutOff(error, {"reasoning": reasoning[-RESTATE_REASONING_CHARS:]} if reasoning else None)
+    if finish not in (None, "stop"):
+        raise AnswerEndedEarly(f"finish_reason {json.dumps(finish)[:80]}")
     if not isinstance(message, dict):
         raise ValueError("model reply has no message")
     text = message.get("content") or ""

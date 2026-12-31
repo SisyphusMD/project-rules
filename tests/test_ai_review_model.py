@@ -52,7 +52,7 @@ class AskModel(unittest.TestCase):
                 contextlib.redirect_stdout(out):
             try:
                 return ai_review.ask_model([]), sent, out.getvalue()
-            except (ValueError, ai_review.CutOff, IndexError, AttributeError) as e:
+            except (ValueError, ai_review.CutOff, ai_review.AnswerEndedEarly, IndexError, AttributeError) as e:
                 return e, sent, out.getvalue()
 
     def flaky(self, errors):
@@ -153,6 +153,17 @@ class AskModel(unittest.TestCase):
                        self.call(None, None, choices=[{"finish_reason": "length"}])[0]):
             self.assertIsInstance(result, ai_review.CutOff)
             self.assertNotIsInstance(result, ai_review.ReasoningCutOff)
+
+    def test_an_answer_that_ended_for_another_reason_is_not_a_verdict(self):
+        ok = '{"summary": "ok", "findings": []}'
+        for finish in ("content_filter", "error", "tool_calls", ["stop"]):
+            result = self.call(finish, ok)[0]
+            self.assertIsInstance(result, ai_review.AnswerEndedEarly)
+            self.assertIn(json.dumps(finish), str(result))
+        self.assertLess(len(str(self.call("x" * 500, ok)[0])), 100)
+        # A server that gives no reason is still believed.
+        for finish in (None, ""):
+            self.assertEqual(self.call(finish, ok, usage=None)[0]["summary"], "ok")
 
     def test_usage_at_the_cap_counts_as_cut_off_without_a_finish_reason(self):
         cap = USAGE["completion_tokens"]
@@ -400,6 +411,12 @@ class MainFailsClosed(unittest.TestCase):
             self.run_main(lambda *a: statuses.append(a), ask_model=mock.Mock(side_effect=ai_review.ModelStalled("x")))
         self.assertEqual(statuses[-1][2], "Review stalled: no output for 15 minutes; "
                          "re-run or reply to retry, or split the PR")
+
+    def test_an_answer_ended_early_fails_the_check_without_another_try(self):
+        statuses, model = [], mock.Mock(side_effect=ai_review.AnswerEndedEarly("finish_reason"))
+        self.run_main(lambda *a: statuses.append(a), ask_model=model)
+        self.assertEqual(statuses[-1][1:], ("error", "Review could not run: AnswerEndedEarly; re-run or reply to retry"))
+        model.assert_called_once()
 
     def test_a_forgejo_timeout_is_not_called_a_model_stall(self):
         # A timeout outside the model call, such as fetching the diff, keeps its own diagnosis.
