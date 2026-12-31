@@ -6,6 +6,8 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+- `conventions/shell-and-workflows.md` said a skipped required check blocks a merge. Forgejo counts it as passed, so a
+  required job behind a path gate is now written to run when the gate fails (#188).
 - The AI review no longer takes an answer as a verdict when the model server ended it for an unusual reason, such as a
   content filter. The check fails with `AnswerEndedEarly` (#106).
 - The AI review reports a model server that stops partway through refusing the answer format as a stall. It used to say

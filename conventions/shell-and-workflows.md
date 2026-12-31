@@ -51,10 +51,14 @@ Every item below is a scar. Treat them as settled.
   A push to the default branch that triggers the workflow (its own `paths:` still apply) skips the
   gate and runs every job. The gate script has its own test (a scratch repository, including a
   branch behind and one rebased onto new matching commits), and the workflow triggers on changes
-  to it. A gated job is never a required check: a skipped required
-  check blocks the merge. The path result never replaces the trust check above: a gated job on a
-  persistent runner needs both. bryantserver/progress `scripts/ios-changed.sh` and the jobs' `if:` in
-  its `ios.yml` are the reference (#164).
+  to it. Branch protection counts a skipped required check as passed (Forgejo 17.0.5, #188), and a gate
+  that fails skips the jobs behind it, so the change would merge untested. A required gated job
+  therefore runs unless its gate answered `false`:
+  `if: ${{ !cancelled() && needs.<gate>.outputs.<name> != 'false' }}`. Not `== 'true'`, which skips
+  when the gate gave no answer. Gate a required job only where it runs in full on the default
+  branch. The path result never replaces the trust check above: a gated job on a persistent runner
+  needs both. bryantserver/progress `scripts/ios-changed.sh` and the jobs' `if:` in its `ios.yml` are
+  the reference for a job that is not required (#164).
 - CI runs the literal floor interpreter, a current one, static checks, tests, installed artifacts,
   and the declared platform matrix. Hand-maintained file lists get a discovery invariant so a new
   shipped file cannot silently escape lint or tests.
