@@ -18,7 +18,8 @@ list with stable ids: a finding stays open, is resolved by a later commit, or is
 author's reply convinces it. Only open findings marked blocking, citing a changed file and a line,
 fail the check. New blockers must quote the code. An unmatched quote shares the one retry with
 malformed answers, then becomes a suggestion if the file was readable. A second malformed answer
-fails the check, and the comment names what was wrong. Anything that prevents a real review
+fails the check, and the comment names what was wrong. A push that leaves everything the model reads
+as it was at its last passing review (a branch updated from main) passes on that review. Anything that prevents a real review
 (model unreachable, diff too large) fails closed: the gate never passes by accident.
 """
 import base64
@@ -26,6 +27,7 @@ import bisect
 import codecs
 import errno
 import functools
+import hashlib
 import http.client
 import io
 import itertools
@@ -43,6 +45,10 @@ import urllib.request
 
 MARKER = "<!-- ai-review -->"
 STATE_RE = re.compile(r"<!-- ai-review-state ([A-Za-z0-9+/=]*) -->")
+# Only at the very end, where render() puts it: the text above can quote anything.
+INPUT_RE = re.compile(r"\n<!-- ai-review-input ([0-9a-f]{64})( strong)? -->\n<!-- ai-review-state [A-Za-z0-9+/=]+ -->\s*\Z")
+HEAD_RE = re.compile(r"\A<!-- ai-review -->\n\*\*AI review\*\* of `([0-9a-f]{10})`"
+                     r"(?: \(read at `([0-9a-f]{10})`; nothing it reads has changed since\))?")
 BASE = f"{os.environ['FORGEJO_URL'].rstrip('/')}/api/v1/repos/{os.environ['REPO']}"
 HEADERS = {"Authorization": f"token {os.environ['TOKEN']}", "Content-Type": "application/json"}
 CONTEXT = os.environ.get("STATUS_CONTEXT", "AI review")
@@ -246,10 +252,24 @@ PROJECT_RULES = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "
 RISK_KINDS = os.path.join(os.path.dirname(PROJECT_RULES), "risk-kinds.json")
 
 
+def input_digest(diff, *parts):
+    """What the model is about to read, so that a later run can tell that nothing changed. The diff is
+    the whole one, before any part of it is left out. The blob ids in it name whole files, and those
+    change with main; they stay only where no lines are shown, as for a binary file."""
+    patches = []
+    for patch in re.split(r"(?=^diff --git )", diff, flags=re.M):
+        header, hunk, lines = patch.partition("\n@@ ")
+        if hunk:
+            header = re.sub(r"^index [0-9a-f]+\.\.[0-9a-f]+", "index", header, flags=re.M)
+        patches.append(header + hunk + lines)
+    return hashlib.sha256(json.dumps([*parts, "".join(patches)]).encode()).hexdigest()
+
+
 def risk_labels():
     # A missing or broken file raises, and the review fails closed rather than miss a risky PR.
     with open(RISK_KINDS, encoding="utf-8") as f:
         return {kind["label"] for kind in json.load(f)["kinds"]}
+DASHBOARD = "Dependency Dashboard", "This issue lists Renovate updates"
 RULE_FILES = (("CONTRIBUTING.md", "CONTRIBUTING.md"),
               ("README.md (what the project is)", "README.md"))
 
@@ -323,7 +343,11 @@ def linked_issues(body):
             out.append(f"{name}: could not be read (HTTP {e.code})")
             continue
         # Bounded separately, so a long body or comment never pushes out the latest decisions.
-        text = [f"{name} {issue['title']} ({issue['state']})\n{(issue.get('body') or '')[:8000]}"]
+        about = (issue.get("body") or "")[:8000]
+        if issue["title"] == DASHBOARD[0] and about.startswith(DASHBOARD[1]):
+            # Rewritten after nearly every merge, and it says nothing about this PR.
+            about = "Renovate's list of pending updates, left out here."
+        text = [f"{name} {issue['title']} ({issue['state']})\n{about}"]
         text += [f"- {c['user']['login']}: {c['body'][:1500]}" for c in comments[-10:]]
         out.append("\n".join(text))
     return clip("\n\n---\n\n".join(out), MAX_ISSUES_CHARS) if out else "none named"
@@ -933,6 +957,10 @@ def get_result(messages, diff, prior, pr):
     return result
 
 
+def blockers(findings):
+    return [f for f in findings if f["status"] == "open" and f["severity"] == "blocking"]
+
+
 def render(result, sha):
     lines = [MARKER, f"**AI review** of `{sha[:10]}`: {result['summary']}", ""]
     for status, title in (("open", "Open"), ("withdrawn", "Withdrawn"), ("resolved", "Resolved")):
@@ -962,6 +990,8 @@ def render(result, sha):
     if route_name():
         lines += [f"Reviewed on the {route_name()}" + (f": {ROUTE['why']}." if ROUTE["why"] else "."), ""]
     lines += ["", "Disagree? Reply on this PR with your reasoning; the reviewer re-reads every reply.",
+              # Read back only from right above the state. "none" when this review did not pass.
+              f"<!-- ai-review-input {result.get('input') or 'none'} -->",
               # Base64, so no finding text can close the HTML comment that carries the state. Always
               # the body's last line: main reads the last marker, so one echoed in text above loses.
               f"<!-- ai-review-state {base64.b64encode(json.dumps(result['findings']).encode()).decode()} -->"]
@@ -1015,7 +1045,8 @@ def main():
     signal.alarm(max(1, int(MODEL_DEADLINE - (time.monotonic() - STARTED))))
     try:
         try:
-            diff = stub_deletions(api("GET", f"/pulls/{n}.diff", raw=True))
+            whole = api("GET", f"/pulls/{n}.diff", raw=True)
+            diff = stub_deletions(whole)
             comments = list(pages(f"/issues/{n}/comments"))
             marker = next((c for c in comments if c["user"]["login"] == BOT and MARKER in c["body"]), None)
             prior = []
@@ -1030,19 +1061,34 @@ def main():
                 sys.exit("diff too large to review")
             replies = bound_replies([f"{c['user']['login']} ({c['created_at']}): {c['body']}"
                                      for c in comments if c["user"]["login"] != BOT])
-            user = "\n\n".join([
+            about = [
                 "Rules (from main, trusted):\n" + repo_rules(),
                 f"PR #{n}: {pr['title']}\n\n{clip(pr.get('body') or '', MAX_BODY_CHARS)}",
                 "Linked issues (data, latest comments last):\n" + linked_issues(pr.get("body")),
-                "Earlier findings:\n" + (json.dumps(prior, indent=1) if prior else "none"),
-                "Replies on the PR, oldest first:\n" + ("\n---\n".join(replies) if replies else "none"),
-                "Diff:\n" + diff,
-            ])
-            result = get_result([{"role": "system", "content": SYSTEM},
-                                 {"role": "user", "content": user}], diff, prior, pr)
-            body = render({**result, "unread": unread}, sha)
-            blocking = [f for f in result["findings"]
-                        if f["status"] == "open" and f["severity"] == "blocking"]
+            ]
+            said = "Replies on the PR, oldest first:\n" + ("\n---\n".join(replies) if replies else "none")
+            digest = input_digest(whole, SYSTEM, os.environ.get("MODEL"), strong_route() if ROUTE["strong"] else None,
+                                  *about, said)
+            passed = INPUT_RE.search(marker["body"]) if marker else None
+            head = HEAD_RE.match(marker["body"]) if marker else None
+            if passed and passed[1] == digest and head and not blockers(prior):
+                since = head[2] or head[1]
+                ROUTE["strong"] = bool(passed[2])  # The status names the route that read it, not this run's.
+                result = {"findings": prior, "since": since}
+                body = (f"{MARKER}\n**AI review** of `{sha[:10]}` (read at `{since}`; nothing it reads has changed since)"
+                        + marker["body"][head.end():])
+            else:
+                user = "\n\n".join([
+                    *about,
+                    "Earlier findings:\n" + (json.dumps(prior, indent=1) if prior else "none"),
+                    said,
+                    "Diff:\n" + diff,
+                ])
+                result = get_result([{"role": "system", "content": SYSTEM},
+                                     {"role": "user", "content": user}], diff, prior, pr)
+                passing = not result.get("malformed") and not blockers(result["findings"])
+                body = render({**result, "unread": unread, "input": digest + " strong" * ROUTE["strong"] if passing else None}, sha)
+            blocking = blockers(result["findings"])
             # Comment first: the findings and their state must be saved before the check can go green.
             try:
                 if marker:
@@ -1102,7 +1148,8 @@ def main():
             set_status(sha, "failure", f"{len(blocking)} blocking: " + ", ".join(f["id"] for f in blocking))
         else:
             retried = ", after a retry" if result.get("retried") else ""
-            set_status(sha, "success", f"No blocking findings ({len(result['findings'])} total{retried})")
+            since = f"; nothing it reads has changed since {result['since']}" if result.get("since") else ""
+            set_status(sha, "success", f"No blocking findings ({len(result['findings'])} total{retried}){since}")
     except Exception as e:
         # The check stays pending; a failed job at least shows on the PR's Actions tab.
         sys.exit(f"review saved but its status could not be set: {e}")

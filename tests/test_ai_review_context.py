@@ -146,6 +146,16 @@ class LinkedIssuesTest(unittest.TestCase):
         self.assertEqual(shown, [f"- maintainer: comment {i}" for i in range(47, 57)])
         self.assertEqual({t for _, t in calls}, {"job"})
 
+    def test_the_dependency_dashboards_list_is_left_out(self):
+        issue = {"title": "Dependency Dashboard", "state": "open", "body": "This issue lists Renovate updates and detected dependencies.\n- [ ] foo"}
+        with mock.patch.dict(ISSUES, {"example/rules/issues/2": issue}):
+            text = self.run_linked("Refs #2")[0]
+        self.assertIn("#2 Dependency Dashboard (open)\nRenovate's list of pending updates, left out here.", text)
+        self.assertNotIn("foo", text)
+        self.assertIn("comment 56", text)
+        with mock.patch.dict(ISSUES, {"example/rules/issues/2": {**issue, "body": "Show foo on a dashboard"}}):
+            self.assertIn("Show foo on a dashboard", self.run_linked("Refs #2")[0])
+
     def test_long_body_keeps_latest_comment(self):
         text, _ = self.run_linked("Closes #3")
         self.assertIn("- maintainer: Decision: latest", text)
