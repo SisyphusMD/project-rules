@@ -6,6 +6,8 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+- The AI review reports a model server that stops partway through refusing the answer format as a stall. It used to say
+  only `TimeoutError`. When the server refuses a retry for another reason, the check shows that reason again (#179).
 - `tools/vendor.py` refuses to write through a symlinked folder or a symlinked `STANDARD.lock`, which could put the
   shared files outside the repo (#47).
 - `check-standard-sync.py` fails on a `STANDARD.lock` that lists no files. It used to report such a repo as in sync
