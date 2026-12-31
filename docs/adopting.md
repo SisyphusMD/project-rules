@@ -130,7 +130,7 @@ A repo joins in this order, each step only once the one before it holds:
    workflow (not the copied
    callers, which stay as they are) also runs on `push` to `gitea-mq/**`, and each required
    job runs there rather than skipping: gitea-mq, reading the merge branch, counts a `skipped`
-   status as passing (Forgejo's protection at merge time is a separate check), so a job whose
+   status as passing (and so does Forgejo's protection at merge time, #188), so a job whose
    `if:` only matches the `pull_request` event would pass a merge branch untested.
    Give such a job an equivalent for the push event, and a concurrency group that does not
    collapse every push into one. Prove it on a `gitea-mq/<n>` branch push before step 3.
