@@ -109,7 +109,7 @@ Generated nightly from the primary Forgejo; do not edit. `json/` holds the full 
 | 103 | issue | closed | [AI review fails with ValueError on a private repo (model answer not parseable, every run 3m37s)](items/0103-ai-review-fails-with-valueerror-on-a-private-repo-model-answ.md) |
 | 104 | issue | closed | [AI review: raise the model output cap to 40,000 tokens and log usage](items/0104-ai-review-raise-the-model-output-cap-to-40-000-tokens-and-lo.md) |
 | 105 | pull | closed | [Raise the AI review output cap to 40,000 tokens and log usage](items/0105-raise-the-ai-review-output-cap-to-40-000-tokens-and-log-usag.md) |
-| 106 | issue | open | [ai-review.py: review findings on the 40k output cap and its tests](items/0106-ai-review-py-review-findings-on-the-40k-output-cap-and-its-t.md) |
+| 106 | issue | closed | [ai-review.py: review findings on the 40k output cap and its tests](items/0106-ai-review-py-review-findings-on-the-40k-output-cap-and-its-t.md) |
 | 107 | issue | closed | [AI review parser can accept a leaked reasoning draft as the verdict](items/0107-ai-review-parser-can-accept-a-leaked-reasoning-draft-as-the-.md) |
 | 108 | pull | closed | [AI review: 40-minute deadline inside a 45-minute job so a slow review fails with a status](items/0108-ai-review-40-minute-deadline-inside-a-45-minute-job-so-a-slo.md) |
 | 109 | issue | closed | [AI review fails closed on one transient DNS error](items/0109-ai-review-fails-closed-on-one-transient-dns-error.md) |
@@ -182,7 +182,7 @@ Generated nightly from the primary Forgejo; do not edit. `json/` holds the full 
 | 176 | pull | closed | [chore(manifest): reject the host keys the Actions variables replaced](items/0176-chore-manifest-reject-the-host-keys-the-actions-variables-re.md) |
 | 177 | pull | closed | [feat(ai-review): a strong route for risk-labelled PRs and a Studio that cannot start answering](items/0177-feat-ai-review-a-strong-route-for-risk-labelled-prs-and-a-st.md) |
 | 178 | issue | closed | [Temporary AI review exemption while the Studio review is saturated](items/0178-temporary-ai-review-exemption-while-the-studio-review-is-sat.md) |
-| 179 | issue | open | [AI review: a stall in the schema retry body reads as a plain timeout, and the Forgejo-timeout test mocks too high](items/0179-ai-review-a-stall-in-the-schema-retry-body-reads-as-a-plain-.md) |
+| 179 | issue | closed | [AI review: a stall in the schema retry body reads as a plain timeout, and the Forgejo-timeout test mocks too high](items/0179-ai-review-a-stall-in-the-schema-retry-body-reads-as-a-plain-.md) |
 | 180 | issue | open | [PRs racing to merge rerun every check, the AI review included, each time main moves](items/0180-prs-racing-to-merge-rerun-every-check-the-ai-review-included.md) |
 | 181 | issue | closed | [ai-review and issue-archive infinite loop and OOM on issues with 50+ comments](items/0181-ai-review-and-issue-archive-infinite-loop-and-oom-on-issues-.md) |
 | 182 | pull | closed | [fix(ai-review): stop paginating when Forgejo returns unpaginated comments](items/0182-fix-ai-review-stop-paginating-when-forgejo-returns-unpaginat.md) |
@@ -191,7 +191,7 @@ Generated nightly from the primary Forgejo; do not edit. `json/` holds the full 
 | 185 | issue | closed | [Owners check skips the casa owner](items/0185-owners-check-skips-the-casa-owner.md) |
 | 186 | pull | closed | [fix(owners): check the casa owner](items/0186-fix-owners-check-the-casa-owner.md) |
 | 187 | issue | closed | [Rules: merge through the gitea-mq merge queue on repos that join it](items/0187-rules-merge-through-the-gitea-mq-merge-queue-on-repos-that-j.md) |
-| 188 | issue | open | [Docs disagree on whether a skipped required check blocks a Forgejo merge](items/0188-docs-disagree-on-whether-a-skipped-required-check-blocks-a-f.md) |
+| 188 | issue | closed | [Docs disagree on whether a skipped required check blocks a Forgejo merge](items/0188-docs-disagree-on-whether-a-skipped-required-check-blocks-a-f.md) |
 | 189 | pull | closed | [docs(rules): merge through the gitea-mq queue on repos that join it](items/0189-docs-rules-merge-through-the-gitea-mq-queue-on-repos-that-jo.md) |
 | 190 | issue | closed | [releasing.md tells a queued repo to update the release PR, which breaks its qualification](items/0190-releasing-md-tells-a-queued-repo-to-update-the-release-pr-wh.md) |
 | 191 | pull | closed | [docs(releasing): never update a release PR's branch, queued or not](items/0191-docs-releasing-never-update-a-release-pr-s-branch-queued-or-.md) |
@@ -265,3 +265,7 @@ Generated nightly from the primary Forgejo; do not edit. `json/` holds the full 
 | 259 | pull | closed | [docs: keep the merge-queue label off outside pull requests (their code would run without the usual guards, #211)](items/0259-docs-keep-the-merge-queue-label-off-outside-pull-requests-th.md) |
 | 260 | pull | closed | [chore: say that held updates are labelled for the merge queue (a direct merge is refused here, #216)](items/0260-chore-say-that-held-updates-are-labelled-for-the-merge-queue.md) |
 | 261 | pull | closed | [fix(archive): never save a partial answer as complete (a host short of connections can answer 200 with parts missing, #235)](items/0261-fix-archive-never-save-a-partial-answer-as-complete-a-host-s.md) |
+| 262 | pull | closed | [fix(ai-review): report a refused retry that stalls as a stall, and keep the server's reason (the check said only TimeoutError or HTTP 400, #179)](items/0262-fix-ai-review-report-a-refused-retry-that-stalls-as-a-stall-.md) |
+| 263 | pull | closed | [fix(ai-review): refuse an answer the model server ended early (a filtered verdict could lack findings and still pass, #106)](items/0263-fix-ai-review-refuse-an-answer-the-model-server-ended-early-.md) |
+| 264 | pull | closed | [docs: say that a skipped required check passes a merge, and how a gated one stays safe (the convention claimed it blocks, #188)](items/0264-docs-say-that-a-skipped-required-check-passes-a-merge-and-ho.md) |
+| 265 | issue | open | [Four repos run checks that branch protection does not require](items/0265-four-repos-run-checks-that-branch-protection-does-not-requir.md) |

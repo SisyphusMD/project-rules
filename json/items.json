@@ -3049,17 +3049,25 @@
  {
   "assignees": [],
   "body": "Found by the house review while syncing this script into a private repo (a private repo), 2026-11-19. The copy there is verbatim, so these belong here:\n\n1. A 40k completion budget plus a prompt that can reach about 70k tokens needs about 110k of served context. If the Studio serves less, a large PR fails as a generic `HTTPError` instead of the explicit cap message. Check the proxy's context limit, or size the cap from it.\n2. `tests/test_ai_review_model.py` enters `mock.patch.dict(os.environ, ...)` at import and never exits it. In repos that run this test in one pytest process with other suites, `TOKEN`/`REPO`/`FORGEJO_URL` leak into them. Load the module in `setUpModule` and stop the patcher in `tearDownModule`.\n3. `main()`'s `CutOff` branch (status `error`, no retry hint) has no test.\n4. Cut-off detection only treats `finish_reason == \"length\"` as truncated. Any other non-`stop` reason without a `usage` block is parsed as a complete answer.\n5. Nits: the comment cites 23,119 reasoning tokens but the fixture uses 23557. And \"raise MAX_OUTPUT_TOKENS\" above about 53k would trip the 900 s timeout at 59 tok/s.",
-  "closed_at": null,
-  "comments": [],
+  "closed_at": "2026-12-31T00:01:09-08:00",
+  "comments": [
+   {
+    "body": "December 31, 12:04 AM PT. Point 4 is fixed in PR 263, merged at 12:01 AM. An answer that the model server ended for an unusual reason, such as a content filter, fails the check with `AnswerEndedEarly`. It is not retried automatically.\n\nThe other points need nothing more:\n\n1. The Studio serves 262,144 tokens of context (`LLM_CONTEXT` in bryantserver/macos), above the 110,000 needed.\n2. The test settings no longer leak; fixed earlier.\n3. The cut-off status has a test; added earlier.\n4. See above.\n5. The 900-second limit now covers silence only. The two token counts are different examples.\n\nAll 35 recent review answers I read ended with `stop`. No early ending has gone through the new code outside its tests.\n\nWritten by an assistant session on Cody's behalf.",
+    "created_at": "2026-12-31T00:02:10-08:00",
+    "id": 154275,
+    "updated_at": "2026-12-31T00:02:10-08:00",
+    "user": "cody"
+   }
+  ],
   "created_at": "2026-11-19T10:38:58-08:00",
   "kind": "issue",
   "labels": [
-   "status:ready",
+   "status:in-progress",
    "type:bug"
   ],
   "milestone": null,
   "number": 106,
-  "state": "open",
+  "state": "closed",
   "title": "ai-review.py: review findings on the 40k output cap and its tests",
   "user": "cody"
  },
@@ -5374,16 +5382,25 @@
  {
   "assignees": [],
   "body": "From a cx review of PR #167 (2026-11-28): (1) if the schema-constrained retry returns HTTP 400/422 headers but stalls sending its body, restate() reads it outside the ModelStalled boundary, so the status says \"Review could not run: TimeoutError\" instead of the stall message (still fails closed); (2) test_a_forgejo_timeout_is_not_called_a_model_stall raises from a mocked ask_model, so it does not exercise the Forgejo diff fetch path; inject the timeout there and assert the model was never called. Technical call: #167 merges first; both are narrow. Relates to #166.",
-  "closed_at": null,
-  "comments": [],
+  "closed_at": "2026-12-30T23:42:02-08:00",
+  "comments": [
+   {
+    "body": "December 30, 11:44 PM PT. Fixed in PR 262, merged at 11:42 PM. Every repo's review uses it from its next run.\n\n- A refused retry that stalls while sending its reason is reported as a stall, and the log names the HTTP code.\n- The Forgejo timeout test now times out in the diff fetch and checks that the model was not called.\n- Also fixed: a retry refused for another reason, such as an overlong prompt, showed only `HTTP 400` in the check. The server's reason is shown again.\n\nProven by tests that fail on the old script. No real stall has gone through it yet.\n\nWritten by an assistant session on Cody's behalf.",
+    "created_at": "2026-12-30T23:42:54-08:00",
+    "id": 154231,
+    "updated_at": "2026-12-30T23:42:54-08:00",
+    "user": "cody"
+   }
+  ],
   "created_at": "2026-11-28T19:38:26-08:00",
   "kind": "issue",
   "labels": [
+   "status:in-progress",
    "type:bug"
   ],
   "milestone": null,
   "number": 179,
-  "state": "open",
+  "state": "closed",
   "title": "AI review: a stall in the schema retry body reads as a plain timeout, and the Forgejo-timeout test mocks too high",
   "user": "cody"
  },
@@ -5601,16 +5618,25 @@
  {
   "assignees": [],
   "body": "Two texts here disagree on what Forgejo branch protection does with a required check whose job was skipped:\n\n- `conventions/shell-and-workflows.md` (the path-gate bullet): \"A gated job is never a required check: a skipped required check blocks the merge.\"\n- `shared/packaging/macos-scope.sh` (header): \"A skipped job still satisfies a required check, which is what lets a Renovate PR merge without waiting on a Mac.\"\n\nForgejo 17 posts such a status with state `skipped` (seen on bryantserver/k8s, `Validate manifests / ... (pull_request)`, 2026-12-06). Which one protection accepts decides whether the macOS scope gate works and whether the convention is right. Prove it on a throwaway repo (a required context whose job is skipped), then correct the wrong text.\n\nFound in the commit review for #187. gitea-mq's own reading of the merge branch is separate: it counts `skipped` as passing (upstream `internal/forge/forge.go`), which #187's adoption steps cover.",
-  "closed_at": null,
-  "comments": [],
+  "closed_at": "2026-12-31T00:28:25-08:00",
+  "comments": [
+   {
+    "body": "December 31, 12:31 AM PT. Settled in PR 264, merged at 12:29 AM: on Forgejo 17.0.5 a skipped required check counts as passed. A required check that never reported still blocks.\n\n- The convention said the opposite and is corrected. The header of `macos-scope.sh` was right.\n- A job skipped because its gate job failed counts as passed too, so a broken gate lets required tests go unrun. The convention gives the form that prevents it.\n- Two of the 42 repos with required checks have that hole, both in their macOS tests: SisyphusMD/dreame-valetudo#398 and SisyphusMD/whiskerless#326. Fixes are in review.\n\nTried on two private throwaway repos, both deleted.\n\nWritten by an assistant session on Cody's behalf.",
+    "created_at": "2026-12-31T00:29:23-08:00",
+    "id": 154343,
+    "updated_at": "2026-12-31T00:29:23-08:00",
+    "user": "cody"
+   }
+  ],
   "created_at": "2026-12-06T15:43:34-08:00",
   "kind": "issue",
   "labels": [
+   "status:in-progress",
    "type:bug"
   ],
   "milestone": null,
   "number": 188,
-  "state": "open",
+  "state": "closed",
   "title": "Docs disagree on whether a skipped required check blocks a Forgejo merge",
   "user": "cody"
  },
@@ -6720,7 +6746,15 @@
   "assignees": [],
   "body": "Found while reading the failed runs for #233. When the git host is short of database connections it can answer 200 with parts missing, which the retry added by #234 does not see.\n\n- `/pulls/{n}` came back without `head`, and the script crashed with a TypeError.\n- An issue in a list came back with `labels` null, and the script crashed with a TypeError.\n- An empty body is read as null, and `pages()` takes null as the end of the list. A run that survives the errors could then commit a shortened archive. This one is read from the code and has not been seen.\n\n**Wanted**\n- A partial answer is read again or fails the run; it is never written to the archive as complete.\n- A test for each case.",
   "closed_at": "2026-12-30T16:08:09-08:00",
-  "comments": [],
+  "comments": [
+   {
+    "body": "December 30, 4:20 PM PT. Fixed in PR 261, merged at 4:08 PM. The archive checks each answer for the parts it needs, asks again when one is partial, and fails the run if it stays partial.\n\nA run started by hand on this repo with the new script saved all 261 issues and pull requests (0306022). Exports of four other repos matched the old script's exactly before the merge. Every repo uses it from tonight's run, at about 2:17 AM PT.\n\nNot seen yet: a real partial answer met by the new script. No repo checked has a formal review, so that part is covered by tests only. If a healthy archive run fails with \"the answer has no usable ...\", reopen this issue.\n\nWritten by an assistant session on Cody's behalf.",
+    "created_at": "2026-12-30T16:19:00-08:00",
+    "id": 152821,
+    "updated_at": "2026-12-30T16:19:00-08:00",
+    "user": "cody"
+   }
+  ],
   "created_at": "2026-12-23T05:55:24-08:00",
   "kind": "issue",
   "labels": [
@@ -7429,6 +7463,110 @@
   "reviews": [],
   "state": "closed",
   "title": "fix(archive): never save a partial answer as complete (a host short of connections can answer 200 with parts missing, #235)",
+  "user": "cody"
+ },
+ {
+  "assignees": [],
+  "base": "main",
+  "body": "Closes #179.\n\n- **Message:** when the model server refuses the answer format and then stalls while sending the reason, the check now says the review stalled. It used to say `Review could not run: TimeoutError`. It failed closed before and still does. The log names the HTTP code.\n- **Reason kept:** when a retry was refused for another reason, such as an overlong prompt, the reason was read once and then missing from the check, which said only `HTTP 400`. Found in the commit review, in the same lines.\n- **Test:** the Forgejo timeout test raised its error from the model call, so it never reached the code it is named after. The timeout now comes from fetching the diff, and the test checks that the model was not called.\n\nThe stall test and the kept-reason test fail without the change to the script.\n",
+  "closed_at": "2026-12-30T23:42:02-08:00",
+  "comments": [
+   {
+    "body": "<!-- ai-review -->\n**AI review** of `265ff68575`: The PR correctly fixes both issues from #179: a TimeoutError during the error-body read in restate() is now caught and reported as ModelStalled, and a non-schema 400/422 re-raise preserves the body via BytesIO so main() can include the server's reason in the status. The Forgejo-timeout test is properly re-pointed at the diff-fetch path with a model-not-called assertion, and new tests cover both the stall and the kept-reason paths. The diff is small, focused, and matches the linked issue.\n\nNo findings.\n\nDisagree? Reply on this PR with your reasoning; the reviewer re-reads every reply.\n<!-- ai-review-state W10= -->",
+    "created_at": "2026-12-30T23:40:00-08:00",
+    "id": 154213,
+    "updated_at": "2026-12-30T23:40:00-08:00",
+    "user": "forgejo-actions"
+   }
+  ],
+  "created_at": "2026-12-30T23:39:27-08:00",
+  "head": "refs/pull/262/head",
+  "kind": "pull",
+  "labels": [
+   "merge-queue"
+  ],
+  "merge_commit_sha": "f54ce86d89883692080a2ab684d1eb5d13d8497d",
+  "merged": true,
+  "milestone": null,
+  "number": 262,
+  "reviews": [],
+  "state": "closed",
+  "title": "fix(ai-review): report a refused retry that stalls as a stall, and keep the server's reason (the check said only TimeoutError or HTTP 400, #179)",
+  "user": "cody"
+ },
+ {
+  "assignees": [],
+  "base": "main",
+  "body": "Closes #106.\n\nAn answer counts as a verdict only when the model server says it stopped normally, or gives no reason at all. One that ended for another reason, such as a content filter, may lack findings, so the check now fails with `AnswerEndedEarly` and the job log names the reason. There is no automatic second try: it would be told to restate an answer that was never complete.\n\nAll 35 recent review answers I read ended with `stop`, so ordinary reviews are not affected. The new test fails without the change.\n\nThe other points of the issue need no change now:\n\n- The Studio serves 262,144 tokens of context, well above the 110,000 a large review could need.\n- The leaking test settings and the untested cut-off status were fixed earlier.\n- The 900-second limit now covers silence only, not the whole answer, so a higher output cap no longer runs into it. The token count in the comment and the one in the test are two different examples.\n",
+  "closed_at": "2026-12-31T00:01:09-08:00",
+  "comments": [
+   {
+    "body": "<!-- ai-review -->\n**AI review** of `54afaa79c6`: The change correctly addresses issue #106 point 4 by raising AnswerEndedEarly for any finish_reason that is neither None nor \"stop\" (after the existing \"length\" handling), with good test coverage for various reasons, empty-string normalization, message truncation, and the no-retry guarantee in main(). The diff is small, focused, and well-tested.\n\nNo findings.\n\nDisagree? Reply on this PR with your reasoning; the reviewer re-reads every reply.\n<!-- ai-review-state W10= -->",
+    "created_at": "2026-12-30T23:59:30-08:00",
+    "id": 154264,
+    "updated_at": "2026-12-30T23:59:30-08:00",
+    "user": "forgejo-actions"
+   }
+  ],
+  "created_at": "2026-12-30T23:58:25-08:00",
+  "head": "refs/pull/263/head",
+  "kind": "pull",
+  "labels": [
+   "merge-queue"
+  ],
+  "merge_commit_sha": "faf404eb969d9a3790453775142500938d5eb5bb",
+  "merged": true,
+  "milestone": null,
+  "number": 263,
+  "reviews": [],
+  "state": "closed",
+  "title": "fix(ai-review): refuse an answer the model server ended early (a filtered verdict could lack findings and still pass, #106)",
+  "user": "cody"
+ },
+ {
+  "assignees": [],
+  "base": "main",
+  "body": "Closes #188.\n\nThe convention said a skipped required check blocks a merge. It does not. Tried on private throwaway repos on this Forgejo (17.0.5), since deleted:\n\n| Required check | Merge |\n| --- | --- |\n| one that never reported | refused: `Not all required status checks successful` |\n| a job skipped by its own `if:` | went through |\n| two jobs skipped because their gate job failed | went through |\n\nSo the header of `shared/packaging/macos-scope.sh` is right and stays as it is. The third row is a hole, though: a broken gate lets required tests pass unrun. The convention now gives the form that closes it, and `docs/adopting.md` no longer hints that Forgejo treats a skip differently from the merge queue. In the same trial, jobs written that way ran although the gate had failed.\n\nI checked the required jobs of the 42 house repos on this Forgejo that have required checks. Two have the hole, both in their macOS tests, and it is filed in each: dreame-valetudo and whiskerless.\n",
+  "closed_at": "2026-12-31T00:28:25-08:00",
+  "comments": [
+   {
+    "body": "<!-- ai-review -->\n**AI review** of `8b1b1f3ad5`: Focused documentation correction aligning the convention and adopting guide with empirically verified Forgejo behavior (skipped required checks pass), plus the safe `if:` pattern for required gated jobs. All changes serve #188; no code changes, so no tests are needed.\n\nNo findings.\n\nDisagree? Reply on this PR with your reasoning; the reviewer re-reads every reply.\n<!-- ai-review-state W10= -->",
+    "created_at": "2026-12-31T00:26:26-08:00",
+    "id": 154319,
+    "updated_at": "2026-12-31T00:26:26-08:00",
+    "user": "forgejo-actions"
+   }
+  ],
+  "created_at": "2026-12-31T00:25:51-08:00",
+  "head": "refs/pull/264/head",
+  "kind": "pull",
+  "labels": [
+   "merge-queue"
+  ],
+  "merge_commit_sha": "a13984a57efe8810c465959fbef3cd943d9ee8d0",
+  "merged": true,
+  "milestone": null,
+  "number": 264,
+  "reviews": [],
+  "state": "closed",
+  "title": "docs: say that a skipped required check passes a merge, and how a gated one stays safe (the convention claimed it blocks, #188)",
+  "user": "cody"
+ },
+ {
+  "assignees": [],
+  "body": "These checks run on every pull request, but branch protection does not require them, so a pull request can merge with one red. The repos' CONTRIBUTING files do not say why. Found on December 31 by comparing each house repo's required checks with what its last four merged pull requests reported.\n\n| Repo | Check |\n| --- | --- |\n| bryantserver/unifi-backup | `CI / Build / Publish / Release helpers in sync and tested (pull_request)` |\n| bryantserver/ipv6-gua-healer | `CI / Build / Publish / Release helpers in sync and tested (pull_request)` |\n| SisyphusMD/archiver | `CI / Build / Publish / Check pull-request job trust gates (pull_request)` |\n| SisyphusMD/whiskerless | `CI / HACS (repository validation) (pull_request)` and `CI / hassfest (HA manifest validation) (pull_request)` |\n\nFifteen other repos already require the release helpers check. All of them were green in the pull requests I read, so nothing is known to have slipped through.\n\nPlan:\n\n1. For the first three: prove a passing and a failing run on a real pull request, confirm the job also runs on `gitea-mq/**`, then require it and add it to that repo's CONTRIBUTING.\n2. For whiskerless: decide whether the two outside validators should be able to stop a merge when their service is down. If not, say so in its CONTRIBUTING.\n\nNot gaps: the `shared-gate` and `shared-lint` calling jobs, which `docs/adopting.md` says never to require; bryantserver/k8s, where `Repo guards` requires every selected suite; and bryantserver/progress, whose iOS jobs are left out on purpose (#164).\n\nWritten by an assistant session on Cody's behalf.\n",
+  "closed_at": null,
+  "comments": [],
+  "created_at": "2026-12-31T01:52:27-08:00",
+  "kind": "issue",
+  "labels": [
+   "status:ready",
+   "type:chore"
+  ],
+  "milestone": null,
+  "number": 265,
+  "state": "open",
+  "title": "Four repos run checks that branch protection does not require",
   "user": "cody"
  }
 ]
