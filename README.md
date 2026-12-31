@@ -50,16 +50,16 @@ Generated nightly from the primary Forgejo; do not edit. `json/` holds the full 
 | 44 | issue | closed | [Renovate history from project-standard](items/0044-renovate-history-from-project-standard.md) |
 | 45 | pull | closed | [docs: record that both projects take contributions on Forgejo](items/0045-docs-record-that-both-projects-take-contributions-on-forgejo.md) |
 | 46 | pull | closed | [ci: keep AGit pull requests off the self-hosted runner (they report this repo as their head, so the fork gate let them through, and a maintainer's reopen runs this branch's workflows with secrets)](items/0046-ci-keep-agit-pull-requests-off-the-self-hosted-runner-they-r.md) |
-| 47 | issue | open | [vendor.py follows a symlinked parent of a destination](items/0047-vendor-py-follows-a-symlinked-parent-of-a-destination.md) |
-| 48 | issue | open | [check-standard-sync passes on an empty lock](items/0048-check-standard-sync-passes-on-an-empty-lock.md) |
+| 47 | issue | closed | [vendor.py follows a symlinked parent of a destination](items/0047-vendor-py-follows-a-symlinked-parent-of-a-destination.md) |
+| 48 | issue | closed | [check-standard-sync passes on an empty lock](items/0048-check-standard-sync-passes-on-an-empty-lock.md) |
 | 49 | issue | closed | [check-mirror-ci.sh calls curl with no timeout](items/0049-check-mirror-ci-sh-calls-curl-with-no-timeout.md) |
 | 50 | issue | closed | [Gate scripts and workflows still name bryantserver/project-rules as canonical](items/0050-gate-scripts-and-workflows-still-name-bryantserver-project-r.md) |
 | 51 | issue | closed | [Retire the helpers that bridge to GitHub's runners](items/0051-retire-the-helpers-that-bridge-to-github-s-runners.md) |
 | 52 | pull | closed | [docs: name this repo as the canonical copy in the gate comments](items/0052-docs-name-this-repo-as-the-canonical-copy-in-the-gate-commen.md) |
 | 53 | pull | closed | [feat(shared): gate releases on Forgejo's macOS run and retire the GitHub-runner helpers](items/0053-feat-shared-gate-releases-on-forgejo-s-macos-run-and-retire-.md) |
-| 54 | issue | open | [AI review reads its saved state from the first marker, so model-echoed text can wipe carried findings](items/0054-ai-review-reads-its-saved-state-from-the-first-marker-so-mod.md) |
+| 54 | issue | closed | [AI review reads its saved state from the first marker, so model-echoed text can wipe carried findings](items/0054-ai-review-reads-its-saved-state-from-the-first-marker-so-mod.md) |
 | 55 | issue | closed | [AI review can leave its required check stuck at pending](items/0055-ai-review-can-leave-its-required-check-stuck-at-pending.md) |
-| 56 | issue | open | [issue-archive puts the job token in a global git header](items/0056-issue-archive-puts-the-job-token-in-a-global-git-header.md) |
+| 56 | issue | closed | [issue-archive puts the job token in a global git header](items/0056-issue-archive-puts-the-job-token-in-a-global-git-header.md) |
 | 57 | issue | open | [Decide whether ci.yml and ai-review.yml need the AGit gate tests.yml has](items/0057-decide-whether-ci-yml-and-ai-review-yml-need-the-agit-gate-t.md) |
 | 58 | issue | closed | [AI review robustness: bound human replies, report truncated answers, pin the checkout ref](items/0058-ai-review-robustness-bound-human-replies-report-truncated-an.md) |
 | 59 | issue | closed | [Repo metadata missing: LICENSE, CHANGELOG, SPDX licence and project URLs](items/0059-repo-metadata-missing-license-changelog-spdx-licence-and-pro.md) |
@@ -68,10 +68,10 @@ Generated nightly from the primary Forgejo; do not edit. `json/` holds the full 
 | 62 | issue | closed | [Decide where security reports go](items/0062-decide-where-security-reports-go.md) |
 | 63 | pull | closed | [docs: add issue templates and the label set they use](items/0063-docs-add-issue-templates-and-the-label-set-they-use.md) |
 | 64 | pull | closed | [ci: add a Renovate config and make every pin visible to it](items/0064-ci-add-a-renovate-config-and-make-every-pin-visible-to-it.md) |
-| 65 | issue | open | [Template and adoption guide do not ask for LICENSE, CHANGELOG or a licence section](items/0065-template-and-adoption-guide-do-not-ask-for-license-changelog.md) |
+| 65 | issue | closed | [Template and adoption guide do not ask for LICENSE, CHANGELOG or a licence section](items/0065-template-and-adoption-guide-do-not-ask-for-license-changelog.md) |
 | 66 | pull | closed | [docs: add LICENSE, CHANGELOG and project metadata](items/0066-docs-add-license-changelog-and-project-metadata.md) |
 | 67 | issue | open | [Dependency updates (Renovate)](items/0067-dependency-updates-renovate.md) |
-| 68 | issue | open | [Upstream changelog text in a Renovate PR can fail the issue-link check](items/0068-upstream-changelog-text-in-a-renovate-pr-can-fail-the-issue-.md) |
+| 68 | issue | closed | [Upstream changelog text in a Renovate PR can fail the issue-link check](items/0068-upstream-changelog-text-in-a-renovate-pr-can-fail-the-issue-.md) |
 | 69 | issue | closed | [Secrets job scans the issue-archive branch and fails every PR on issue text](items/0069-secrets-job-scans-the-issue-archive-branch-and-fails-every-p.md) |
 | 70 | pull | closed | [fix(ci): scan only the PR head history for secrets (#69)](items/0070-fix-ci-scan-only-the-pr-head-history-for-secrets-69.md) |
 | 71 | issue | closed | [Adopt the rules in SisyphusMD/whiskerless](items/0071-adopt-the-rules-in-sisyphusmd-whiskerless.md) |
@@ -88,14 +88,14 @@ Generated nightly from the primary Forgejo; do not edit. `json/` holds the full 
 | 82 | pull | closed | [docs: make RULES.md links absolute](items/0082-docs-make-rules-md-links-absolute.md) |
 | 83 | pull | closed | [docs: add a security policy every repo carries](items/0083-docs-add-a-security-policy-every-repo-carries.md) |
 | 84 | pull | closed | [docs: ban AI attribution in commits, PRs and comments](items/0084-docs-ban-ai-attribution-in-commits-prs-and-comments.md) |
-| 85 | issue | open | [Copied ci.yml Lint fails in a repo without a ruff config](items/0085-copied-ci-yml-lint-fails-in-a-repo-without-a-ruff-config.md) |
+| 85 | issue | closed | [Copied ci.yml Lint fails in a repo without a ruff config](items/0085-copied-ci-yml-lint-fails-in-a-repo-without-a-ruff-config.md) |
 | 86 | issue | open | [Release push to main conflicts with branch protection](items/0086-release-push-to-main-conflicts-with-branch-protection.md) |
-| 87 | issue | open | [Required checks read PR-controlled config (ruff config, .gitattributes)](items/0087-required-checks-read-pr-controlled-config-ruff-config-gitatt.md) |
+| 87 | issue | closed | [Required checks read PR-controlled config (ruff config, .gitattributes)](items/0087-required-checks-read-pr-controlled-config-ruff-config-gitatt.md) |
 | 88 | issue | closed | [Auto-close pull requests on the GitHub mirrors](items/0088-auto-close-pull-requests-on-the-github-mirrors.md) |
 | 89 | pull | closed | [ci: close pull requests opened on the GitHub mirrors](items/0089-ci-close-pull-requests-opened-on-the-github-mirrors.md) |
 | 90 | issue | closed | [Test the AGit and fork trust gate in tests.yml, and say in CONTRIBUTING that such PRs get no CI](items/0090-test-the-agit-and-fork-trust-gate-in-tests-yml-and-say-in-co.md) |
 | 91 | issue | closed | [fetch-release-assets.sh comment still describes GitHub runners](items/0091-fetch-release-assets-sh-comment-still-describes-github-runne.md) |
-| 92 | issue | open | [AI review counts lockfiles toward its diff limit](items/0092-ai-review-counts-lockfiles-toward-its-diff-limit.md) |
+| 92 | issue | closed | [AI review counts lockfiles toward its diff limit](items/0092-ai-review-counts-lockfiles-toward-its-diff-limit.md) |
 | 93 | pull | closed | [Describe the Forgejo release and publishing flow](items/0093-describe-the-forgejo-release-and-publishing-flow.md) |
 | 94 | pull | closed | [Check the AGit and fork gate on every pull-request job](items/0094-check-the-agit-and-fork-gate-on-every-pull-request-job.md) |
 | 95 | pull | closed | [Verify and tag the exact merged release pull request](items/0095-verify-and-tag-the-exact-merged-release-pull-request.md) |
@@ -110,7 +110,7 @@ Generated nightly from the primary Forgejo; do not edit. `json/` holds the full 
 | 104 | issue | closed | [AI review: raise the model output cap to 40,000 tokens and log usage](items/0104-ai-review-raise-the-model-output-cap-to-40-000-tokens-and-lo.md) |
 | 105 | pull | closed | [Raise the AI review output cap to 40,000 tokens and log usage](items/0105-raise-the-ai-review-output-cap-to-40-000-tokens-and-log-usag.md) |
 | 106 | issue | open | [ai-review.py: review findings on the 40k output cap and its tests](items/0106-ai-review-py-review-findings-on-the-40k-output-cap-and-its-t.md) |
-| 107 | issue | open | [AI review parser can accept a leaked reasoning draft as the verdict](items/0107-ai-review-parser-can-accept-a-leaked-reasoning-draft-as-the-.md) |
+| 107 | issue | closed | [AI review parser can accept a leaked reasoning draft as the verdict](items/0107-ai-review-parser-can-accept-a-leaked-reasoning-draft-as-the-.md) |
 | 108 | pull | closed | [AI review: 40-minute deadline inside a 45-minute job so a slow review fails with a status](items/0108-ai-review-40-minute-deadline-inside-a-45-minute-job-so-a-slo.md) |
 | 109 | issue | closed | [AI review fails closed on one transient DNS error](items/0109-ai-review-fails-closed-on-one-transient-dns-error.md) |
 | 110 | issue | closed | [AI review fails the whole check when one finding has an invalid severity](items/0110-ai-review-fails-the-whole-check-when-one-finding-has-an-inva.md) |
@@ -187,7 +187,7 @@ Generated nightly from the primary Forgejo; do not edit. `json/` holds the full 
 | 181 | issue | closed | [ai-review and issue-archive infinite loop and OOM on issues with 50+ comments](items/0181-ai-review-and-issue-archive-infinite-loop-and-oom-on-issues-.md) |
 | 182 | pull | closed | [fix(ai-review): stop paginating when Forgejo returns unpaginated comments](items/0182-fix-ai-review-stop-paginating-when-forgejo-returns-unpaginat.md) |
 | 183 | issue | closed | [CI: a cancelled run posts failure statuses that overwrite the newer green run](items/0183-ci-a-cancelled-run-posts-failure-statuses-that-overwrite-the.md) |
-| 184 | issue | open | [Templates: add a machine-checkable acceptance-check line to issue and index templates](items/0184-templates-add-a-machine-checkable-acceptance-check-line-to-i.md) |
+| 184 | issue | closed | [Templates: add a machine-checkable acceptance-check line to issue and index templates](items/0184-templates-add-a-machine-checkable-acceptance-check-line-to-i.md) |
 | 185 | issue | closed | [Owners check skips the casa owner](items/0185-owners-check-skips-the-casa-owner.md) |
 | 186 | pull | closed | [fix(owners): check the casa owner](items/0186-fix-owners-check-the-casa-owner.md) |
 | 187 | issue | closed | [Rules: merge through the gitea-mq merge queue on repos that join it](items/0187-rules-merge-through-the-gitea-mq-merge-queue-on-repos-that-j.md) |
@@ -214,12 +214,12 @@ Generated nightly from the primary Forgejo; do not edit. `json/` holds the full 
 | 208 | pull | closed | [Tests with code: count Swift tests](items/0208-tests-with-code-count-swift-tests.md) |
 | 209 | issue | closed | [Run the PR checks on merge-queue branches](items/0209-run-the-pr-checks-on-merge-queue-branches.md) |
 | 210 | pull | closed | [ci: run tests on gitea-mq merge branches and queue Renovate updates](items/0210-ci-run-tests-on-gitea-mq-merge-branches-and-queue-renovate-u.md) |
-| 211 | issue | open | [adopting.md: the merge-queue label goes only on in-repo heads](items/0211-adopting-md-the-merge-queue-label-goes-only-on-in-repo-heads.md) |
+| 211 | issue | closed | [adopting.md: the merge-queue label goes only on in-repo heads](items/0211-adopting-md-the-merge-queue-label-goes-only-on-in-repo-heads.md) |
 | 212 | issue | closed | [AI review and Diff size: count a whole-file deletion as a stub, not its contents](items/0212-ai-review-and-diff-size-count-a-whole-file-deletion-as-a-stu.md) |
 | 213 | pull | closed | [feat(review): count whole-file deletions as a stub in the size limits](items/0213-feat-review-count-whole-file-deletions-as-a-stub-in-the-size.md) |
 | 214 | issue | closed | [Merge through the merge queue](items/0214-merge-through-the-merge-queue.md) |
 | 215 | pull | closed | [docs: say pull requests merge through the merge queue](items/0215-docs-say-pull-requests-merge-through-the-merge-queue.md) |
-| 216 | issue | open | [Renovate held-ShellCheck rule: say label merge-queue, not merge](items/0216-renovate-held-shellcheck-rule-say-label-merge-queue-not-merg.md) |
+| 216 | issue | closed | [Renovate held-ShellCheck rule: say label merge-queue, not merge](items/0216-renovate-held-shellcheck-rule-say-label-merge-queue-not-merg.md) |
 | 217 | issue | closed | [tests-with-code: a hyphenated test-*.py file is classified as code](items/0217-tests-with-code-a-hyphenated-test-py-file-is-classified-as-c.md) |
 | 218 | issue | open | [Gate: refuse services, container and Docker in jobs on LIGHT_RUNNER](items/0218-gate-refuse-services-container-and-docker-in-jobs-on-light-r.md) |
 | 219 | pull | closed | [chore(deps): update dependency python to v3.15.3](items/0219-chore-deps-update-dependency-python-to-v3-15-3.md) |
@@ -238,7 +238,7 @@ Generated nightly from the primary Forgejo; do not edit. `json/` holds the full 
 | 232 | pull | closed | [fix(review): never report the state of another check as a finding](items/0232-fix-review-never-report-the-state-of-another-check-as-a-find.md) |
 | 233 | issue | closed | [Issue archive loses the whole night on one server error (no retry)](items/0233-issue-archive-loses-the-whole-night-on-one-server-error-no-r.md) |
 | 234 | pull | closed | [fix(archive): retry failed reads and spread the nightly exports](items/0234-fix-archive-retry-failed-reads-and-spread-the-nightly-export.md) |
-| 235 | issue | open | [Issue archive trusts a 200 answer with parts missing](items/0235-issue-archive-trusts-a-200-answer-with-parts-missing.md) |
+| 235 | issue | closed | [Issue archive trusts a 200 answer with parts missing](items/0235-issue-archive-trusts-a-200-answer-with-parts-missing.md) |
 | 236 | issue | closed | [AI review: a blocking finding must quote the code it is about, and the script checks the quote](items/0236-ai-review-a-blocking-finding-must-quote-the-code-it-is-about.md) |
 | 237 | pull | closed | [feat(review): check that a blocking finding quotes code that is really there](items/0237-feat-review-check-that-a-blocking-finding-quotes-code-that-i.md) |
 | 238 | issue | closed | [Install the linters and test tools from hash-locked lists](items/0238-install-the-linters-and-test-tools-from-hash-locked-lists.md) |
@@ -249,3 +249,19 @@ Generated nightly from the primary Forgejo; do not edit. `json/` holds the full 
 | 243 | pull | closed | [feat(gate): add a shared script that runs a command in a container](items/0243-feat-gate-add-a-shared-script-that-runs-a-command-in-a-conta.md) |
 | 244 | issue | closed | [Ask Forgejo for one page of CI runs in the shared release checks](items/0244-ask-forgejo-for-one-page-of-ci-runs-in-the-shared-release-ch.md) |
 | 245 | issue | open | [Run the shared Lint and Secrets tools in a container](items/0245-run-the-shared-lint-and-secrets-tools-in-a-container.md) |
+| 246 | issue | closed | [Gate jobs would send their token along on a redirect](items/0246-gate-jobs-would-send-their-token-along-on-a-redirect.md) |
+| 247 | pull | closed | [fix(archive): send the job token only to the git host (a global setting sent it to every host, #56)](items/0247-fix-archive-send-the-job-token-only-to-the-git-host-a-global.md) |
+| 248 | pull | closed | [fix(gate): never follow a redirect on a git command that sends a token (git would send it to the new host, #246)](items/0248-fix-gate-never-follow-a-redirect-on-a-git-command-that-sends.md) |
+| 249 | pull | closed | [fix(review): leave lockfile lines out of a diff over the size limit (a large lockfile failed the review, #92)](items/0249-fix-review-leave-lockfile-lines-out-of-a-diff-over-the-size-.md) |
+| 250 | pull | closed | [docs(adopting): ask for a licence, a changelog and the promised surface (the conventions require them, the guide did not, #65)](items/0250-docs-adopting-ask-for-a-licence-a-changelog-and-the-promised.md) |
+| 251 | pull | closed | [fix(shared): make check-doc-links.py pass ruff's defaults (Lint failed in repos without a ruff config, #85)](items/0251-fix-shared-make-check-doc-links-py-pass-ruff-s-defaults-lint.md) |
+| 252 | pull | closed | [feat(templates): add an optional Check line to issues (nothing said how to prove one is done, #184)](items/0252-feat-templates-add-an-optional-check-line-to-issues-nothing-.md) |
+| 253 | issue | closed | [Three queued repos do not enforce the shared checks or allow direct pushes to main](items/0253-three-queued-repos-do-not-enforce-the-shared-checks-or-allow.md) |
+| 254 | pull | closed | [fix(ai-review): refuse a draft verdict from leaked reasoning (a review that never finished could pass, #107)](items/0254-fix-ai-review-refuse-a-draft-verdict-from-leaked-reasoning-a.md) |
+| 255 | pull | closed | [fix(secrets): find a secret the pull request hides from the scan (.gitattributes, a zero byte, a merge or an allow comment did, #87)](items/0255-fix-secrets-find-a-secret-the-pull-request-hides-from-the-sc.md) |
+| 256 | pull | closed | [Merge remote-tracking branch 'origin/main' into fix/87-lint-rules (and let a stated reason skip main's old lint rules, #87)](items/0256-merge-remote-tracking-branch-origin-main-into-fix-87-lint-ru.md) |
+| 257 | pull | closed | [fix(vendor): refuse to write through a symlinked folder or lock (it could put the shared files outside the repo, #47)](items/0257-fix-vendor-refuse-to-write-through-a-symlinked-folder-or-loc.md) |
+| 258 | pull | closed | [fix(vendor): refuse an empty or unreadable lock (the drift check passed with nothing checked, #48)](items/0258-fix-vendor-refuse-an-empty-or-unreadable-lock-the-drift-chec.md) |
+| 259 | pull | closed | [docs: keep the merge-queue label off outside pull requests (their code would run without the usual guards, #211)](items/0259-docs-keep-the-merge-queue-label-off-outside-pull-requests-th.md) |
+| 260 | pull | closed | [chore: say that held updates are labelled for the merge queue (a direct merge is refused here, #216)](items/0260-chore-say-that-held-updates-are-labelled-for-the-merge-queue.md) |
+| 261 | pull | closed | [fix(archive): never save a partial answer as complete (a host short of connections can answer 200 with parts missing, #235)](items/0261-fix-archive-never-save-a-partial-answer-as-complete-a-host-s.md) |

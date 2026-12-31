@@ -1016,34 +1016,50 @@
  {
   "assignees": [],
   "body": "Found in the second-model review of the first commit. tools/vendor.py writes each vendored file under the consumer checkout, but only checks the final path, not its parents. If a consumer has a directory on the destination path that is a symlink (say packaging/ -> /somewhere), vendoring writes outside the checkout. Fix: resolve every destination and refuse unless it stays under the consumer root, with a test that plants a symlinked parent. Safety-critical code: 100% branch coverage.",
-  "closed_at": null,
-  "comments": [],
+  "closed_at": "2026-12-30T13:12:14-08:00",
+  "comments": [
+   {
+    "body": "December 30, 1:25 PM PT. Fixed in PR 257, merged at 1:12 PM. `tools/vendor.py` stops before it changes anything when a folder on the way to a shared file, or `STANDARD.lock`, is a symlink. A link that stays inside the repo is refused too. None of the repos checked out on the bench has such a link.\n\nWritten by an assistant session on Cody's behalf.",
+    "created_at": "2026-12-30T13:20:58-08:00",
+    "id": 152118,
+    "updated_at": "2026-12-30T13:20:58-08:00",
+    "user": "cody"
+   }
+  ],
   "created_at": "2026-11-16T14:17:55-08:00",
   "kind": "issue",
   "labels": [
-   "status:ready",
+   "status:in-progress",
    "type:bug"
   ],
   "milestone": null,
   "number": 47,
-  "state": "open",
+  "state": "closed",
   "title": "vendor.py follows a symlinked parent of a destination",
   "user": "cody"
  },
  {
   "assignees": [],
   "body": "Found in the second-model review of the first commit. shared/packaging/check-standard-sync.py reports in sync when STANDARD.lock lists no files, so a consumer whose lock was emptied (by mistake or by a PR) passes the drift check with nothing checked. Fix: an empty or missing file list fails, with a test.",
-  "closed_at": null,
-  "comments": [],
+  "closed_at": "2026-12-30T13:49:04-08:00",
+  "comments": [
+   {
+    "body": "December 30, 1:50 PM PT. Fixed in PR 258, merged at 1:49 PM. A `STANDARD.lock` that is empty, broken or unreadable now fails the drift check. `tools/vendor.py` stops when its own checkout has no shared files, instead of emptying the repo and locking an empty list.\n\nRepos get the new check with their next update of the shared files. Still open by design: a lock from which only some files were removed passes for the rest, since the check has nothing to compare the list with.\n\nWritten by an assistant session on Cody's behalf.",
+    "created_at": "2026-12-30T13:50:04-08:00",
+    "id": 152229,
+    "updated_at": "2026-12-30T13:50:04-08:00",
+    "user": "cody"
+   }
+  ],
   "created_at": "2026-11-16T14:17:55-08:00",
   "kind": "issue",
   "labels": [
-   "status:ready",
+   "status:in-progress",
    "type:bug"
   ],
   "milestone": null,
   "number": 48,
-  "state": "open",
+  "state": "closed",
   "title": "check-standard-sync passes on an empty lock",
   "user": "cody"
  },
@@ -1160,8 +1176,16 @@
  {
   "assignees": [],
   "body": "From a house-model review on 2026-11-16, confirmed on main: ai-review.py:243 takes STATE_RE.search (first match), while render() writes the real state line last, after model-supplied finding text that is not escaped. A forged `<!-- ai-review-state ... -->` echoed into a finding comes first and replaces prior, so open blocking findings are forgotten on the next run. Fix: take the last match (or put the state line first) and escape `<!--` in model strings. Test: a body with a forged marker ahead of the real one keeps the real state.",
-  "closed_at": null,
-  "comments": [],
+  "closed_at": "2026-12-30T05:18:51-08:00",
+  "comments": [
+   {
+    "body": "Written by an assistant session on Cody's behalf.\n\nAlready fixed on main, in 9fe514a: the review reads the last state marker in its comment, and `render()` always writes the real one as the last line. An echoed marker in a finding therefore loses.\n\n`test_prior_state_comes_from_the_last_marker_not_one_echoed_in_text` puts a forged marker ahead of the real one and checks that the real findings are kept. It passes on main today. Marker text in findings is not escaped, which is not needed for this: the last one counts, whatever comes before it.",
+    "created_at": "2026-12-30T05:18:51-08:00",
+    "id": 150367,
+    "updated_at": "2026-12-30T05:18:51-08:00",
+    "user": "cody"
+   }
+  ],
   "created_at": "2026-11-16T19:37:16-08:00",
   "kind": "issue",
   "labels": [
@@ -1170,7 +1194,7 @@
   ],
   "milestone": null,
   "number": 54,
-  "state": "open",
+  "state": "closed",
   "title": "AI review reads its saved state from the first marker, so model-echoed text can wipe carried findings",
   "user": "cody"
  },
@@ -1230,17 +1254,25 @@
  {
   "assignees": [],
   "body": "From a house-model review on 2026-11-16, confirmed on main: issue-archive.yml:26 runs `git config --global http.extraHeader \"Authorization: Basic ...\"`, so the token rides on every host git contacts for the life of that runner home, and user.name/email stay set. ci.yml already scopes it per command (`git -c http.extraHeader=...`); do the same here, or scope it to the Forgejo URL.",
-  "closed_at": null,
-  "comments": [],
+  "closed_at": "2026-12-30T04:55:26-08:00",
+  "comments": [
+   {
+    "body": "Written by an assistant session on Cody's behalf.\n\nChecked live after the merge (#247): the archive of bryantserver/homebrew-tap, started once by hand on December 30, pushed its new export at 5:03 AM Pacific. Tonight's nightly runs in all repos use the same job.",
+    "created_at": "2026-12-30T05:03:25-08:00",
+    "id": 150315,
+    "updated_at": "2026-12-30T05:03:25-08:00",
+    "user": "cody"
+   }
+  ],
   "created_at": "2026-11-16T19:37:17-08:00",
   "kind": "issue",
   "labels": [
-   "status:ready",
+   "status:in-progress",
    "type:bug"
   ],
   "milestone": null,
   "number": 56,
-  "state": "open",
+  "state": "closed",
   "title": "issue-archive puts the job token in a global git header",
   "user": "cody"
  },
@@ -1490,17 +1522,25 @@
  {
   "assignees": [],
   "body": "conventions/code.md sections 5 and 7 require a LICENSE, the licence reasoning in CONTRIBUTING.md and a CHANGELOG.md, but templates/CONTRIBUTING.md has no License or Releases section and docs/adopting.md does not list LICENSE or CHANGELOG.md among a new repo's files. Found reviewing #59.",
-  "closed_at": null,
-  "comments": [],
+  "closed_at": "2026-12-30T06:22:27-08:00",
+  "comments": [
+   {
+    "body": "Written by an assistant session on Cody's behalf.\n\nDone on December 30 in #250. The adoption guide and the CONTRIBUTING template now ask for the license, the reason for it, and a changelog. Existing repos were not changed.",
+    "created_at": "2026-12-30T06:26:21-08:00",
+    "id": 150635,
+    "updated_at": "2026-12-30T06:26:21-08:00",
+    "user": "cody"
+   }
+  ],
   "created_at": "2026-11-17T07:20:00-08:00",
   "kind": "issue",
   "labels": [
-   "status:ready",
+   "status:in-progress",
    "type:chore"
   ],
   "milestone": null,
   "number": 65,
-  "state": "open",
+  "state": "closed",
   "title": "Template and adoption guide do not ask for LICENSE, CHANGELOG or a licence section",
   "user": "cody"
  },
@@ -1551,7 +1591,7 @@
  {
   "assignees": [],
   "body": "Renovate puts upstream release notes in the PR body (fetchChangeLogs: pr). A line there such as 'fix #123' or 'refs #45' matches issue-link.py's pattern with no owner/repo, so it resolves against this repo and fails the check (or names an unrelated issue), and ai-review.py re-reads the same refs. Found reviewing #64; it applies to every repo running the gate with Renovate.",
-  "closed_at": null,
+  "closed_at": "2026-12-30T05:31:12-08:00",
   "comments": [
    {
     "body": "Adoption adds a Renovate footer with Refs and a standing local issue. Appliance-job-monitor PR #10 showed the AI review can block that form under rule 6 even after the issue-link job accepts it. Before requiring the gates on Renovate-managed repositories, verify against a real generated dependency PR that both checks accept the standing issue and ignore unrelated references in upstream release notes.",
@@ -1566,17 +1606,24 @@
     "id": 36771,
     "updated_at": "2026-11-17T18:10:38-08:00",
     "user": "cody"
+   },
+   {
+    "body": "Written by an assistant session on Cody's behalf.\n\nNot a problem in practice, so there is nothing to change. Renovate writes a zero-width character into every issue number it copies from upstream notes (`#&#8203;971`), and neither the issue-link check nor the AI review matches that form.\n\nChecked on December 30 on real pull requests, with the pattern both checks use:\n\n- 751 Renovate pull requests in six repos, from August 5 to today.\n- 24 of them carried upstream text of the kind described here, such as \"fixes\" followed by a number. All were in the broken-up form.\n- None had a match inside the release notes. The only matches were our own footer, never more than one per pull request.\n\nReopen this if a Renovate pull request ever fails Issue link on a number from release notes.",
+    "created_at": "2026-12-30T05:31:12-08:00",
+    "id": 150400,
+    "updated_at": "2026-12-30T05:31:12-08:00",
+    "user": "cody"
    }
   ],
   "created_at": "2026-11-17T07:33:14-08:00",
   "kind": "issue",
   "labels": [
-   "status:ready",
+   "status:in-progress",
    "type:bug"
   ],
   "milestone": null,
   "number": 68,
-  "state": "open",
+  "state": "closed",
   "title": "Upstream changelog text in a Renovate PR can fail the issue-link check",
   "user": "cody"
  },
@@ -2296,17 +2343,25 @@
  {
   "assignees": [],
   "body": "`ci.yml`'s Lint job runs `ruff check .` in the consuming repo with that repo's config. With no ruff config, ruff 0.17.5's defaults flag the copied `.forgejo/scripts/*.py` (EXE001, FURB167, TRY004) and the vendored `packaging/check-doc-links.py` (FURB167), which this repo lints under its own `[tool.ruff]` selection. Found adopting appliance-job-monitor (#73): a clean venv with `ruff==0.17.5` fails 13 findings, all in copied or vendored files.\n\nThat repo works around it with a `ruff.toml` that excludes `.forgejo/scripts` and `packaging`. Options for the fix here: make the copied files clean under ruff's defaults (cheap: `re.MULTILINE`/`re.DOTALL`, `TypeError`, executable bit), or have Lint pass `--extend-exclude .forgejo/scripts,packaging`, or tell `docs/adopting.md` to add that exclude. whiskerless and dreame-valetudo hit the same when they adopt (#71, #72).",
-  "closed_at": null,
-  "comments": [],
+  "closed_at": "2026-12-30T06:01:17-08:00",
+  "comments": [
+   {
+    "body": "Written by an assistant session on Cody's behalf.\n\nMerged in #251 on December 30. Repos that carry `check-doc-links.py` (three today) get the change when they next update their shared files, and can then drop their exclusions for it.",
+    "created_at": "2026-12-30T06:02:18-08:00",
+    "id": 150513,
+    "updated_at": "2026-12-30T06:02:18-08:00",
+    "user": "cody"
+   }
+  ],
   "created_at": "2026-11-17T11:09:36-08:00",
   "kind": "issue",
   "labels": [
-   "status:ready",
+   "status:in-progress",
    "type:bug"
   ],
   "milestone": null,
   "number": 85,
-  "state": "open",
+  "state": "closed",
   "title": "Copied ci.yml Lint fails in a repo without a ruff config",
   "user": "cody"
  },
@@ -2422,7 +2477,7 @@
  {
   "assignees": [],
   "body": "Two `ci.yml` gates run on the PR checkout with settings the PR itself can change, so a PR can weaken the check that judges it (rule 17: gates run from the base):\n\n- **Lint**: `ruff check .` loads `ruff.toml`/`pyproject.toml` and their exclusions from the PR checkout. The workflow should supply trusted settings and file scope from the base commit.\n- **Secrets**: gitleaks scans git patch output from the PR checkout. A PR-controlled `.gitattributes` that marks paths binary suppresses their text hunks. The scan should not honor PR-controlled diff attributes (for example, `-c core.attributesFile=/dev/null` and an empty info/attributes, or scanning with `--text`).\n\nFound by review while adopting appliance-job-monitor (#73). Related: #85 (consumer ruff defaults).",
-  "closed_at": null,
+  "closed_at": "2026-12-30T10:52:25-08:00",
   "comments": [
    {
     "body": "Also from review of the #70 copy: the Secrets job fails open if a gitleaks bump changes `--log-opts` handling (it exits 0 when it scans nothing). Guard with `git cat-file -e \"$HEAD_SHA^{commit}\"` before the scan and a positive control (a throwaway repo with a fake secret must exit 1). Pass the SHAs through `env:` like the other jobs, and drop `fetch-depth: 0` for the fetch-on-demand pattern the other jobs use.",
@@ -2430,17 +2485,24 @@
     "id": 36060,
     "updated_at": "2026-11-17T11:17:53-08:00",
     "user": "cody"
+   },
+   {
+    "body": "Written by an assistant session on Cody's behalf.\n\n**Done, in two pull requests.** Both checks run from this repo's main, so they are live in every repo that calls them.\n\n- **Secrets** (#255): the scan now finds a secret that a pull request hides with `.gitattributes`, a zero byte, a merge commit or an allow comment. It first looks for made-up secrets hidden in those ways, and fails if it misses one. It also fails when git fails, which the comment above asked for. Its first two real runs, in agents-bench and here, scanned 397 and 138 commits and passed.\n- **Lint** (#256): a pull request that changes ruff's rules is judged by the ones it started from on main as well. A change to the rules alone passes. `Lint rules: <reason>` in the description skips the second part, and the AI review judges the reason.\n\n**Decided along the way (technical):** the issue asked for the rules to come from the base only. That would block good work for good, because old and new rules can contradict each other. After a Python upgrade, for one, ruff can ask for syntax that the old rules refuse. Hence the stated reason, as with `Large diff:` and `No tests:`.\n\nBefore each merge I ran the new check on main of all 56 repos that use it, and all passed.\n\n**Not done:** `fetch-depth: 0` stays, because both checks need the history.",
+    "created_at": "2026-12-30T10:53:20-08:00",
+    "id": 151523,
+    "updated_at": "2026-12-30T10:53:20-08:00",
+    "user": "cody"
    }
   ],
   "created_at": "2026-11-17T11:12:31-08:00",
   "kind": "issue",
   "labels": [
-   "status:ready",
+   "status:in-progress",
    "type:bug"
   ],
   "milestone": null,
   "number": 87,
-  "state": "open",
+  "state": "closed",
   "title": "Required checks read PR-controlled config (ruff config, .gitattributes)",
   "user": "cody"
  },
@@ -2577,17 +2639,25 @@
  {
   "assignees": [],
   "body": "`diff-size.py` leaves lockfiles out (its `LOCKFILES` set), but `ai-review.py` sends the whole diff and fails any PR over `MAX_DIFF_CHARS` (120000) with \"split the PR\". A PR that adds a `uv.lock` (~94k characters) fails the AI review although Diff size passes it (a private repo, where the lockfile had to land in its own PR).\n\nFix: drop lockfile hunks from the diff the AI review sends, using the same set as `diff-size.py` (shared, not a second copy that can drift), and tell the model they were omitted. Test: a diff whose only oversize part is a lockfile is reviewed, not refused.",
-  "closed_at": null,
-  "comments": [],
+  "closed_at": "2026-12-30T05:58:24-08:00",
+  "comments": [
+   {
+    "body": "Written by an assistant session on Cody's behalf.\n\nMerged in #249 on December 30. The new review script has reviewed an ordinary pull request since (#251). It has not met a lockfile over the limit yet; the test covers that case, and I tried it on real git output for a 30,000-line lockfile. Unlike the plan above, a lockfile that fits is still read.",
+    "created_at": "2026-12-30T06:02:18-08:00",
+    "id": 150510,
+    "updated_at": "2026-12-30T06:02:18-08:00",
+    "user": "cody"
+   }
+  ],
   "created_at": "2026-11-17T13:17:11-08:00",
   "kind": "issue",
   "labels": [
-   "status:ready",
+   "status:in-progress",
    "type:bug"
   ],
   "milestone": null,
   "number": 92,
-  "state": "open",
+  "state": "closed",
   "title": "AI review counts lockfiles toward its diff limit",
   "user": "cody"
  },
@@ -2996,17 +3066,25 @@
  {
   "assignees": [],
   "body": "Found by a Codex review of a private repo copy of #105's script (699f6bd). parse_answer falls back to the text after each </think>; when leaked reasoning contains braces, then a quoted </think>, then a schema-valid draft, and no final verdict follows, the suffix fallback can accept the draft. A draft with no findings would post success, so the gate would not fail closed (RULES.md fail-closed requirement). The pre-#105 parser rejected this shape. Next: require a reliable boundary before accepting a suffix and add a regression test for draft-only output.",
-  "closed_at": null,
-  "comments": [],
+  "closed_at": "2026-12-30T09:30:54-08:00",
+  "comments": [
+   {
+    "body": "Written by an assistant session on Cody's behalf.\n\n**Merged in PR #254**, and in use from the next review in every repo, because the reviews run this script from main.\n\n- **What changed:** a verdict must be the whole answer, or everything that follows a `</think>`. Reasoning that ends in a draft is now asked again and never passes. The simpler case, a draft with no second `</think>` at all, was open too and is closed as well.\n- **Checked against the real model** before the merge: six recent changes, six readable verdicts. In one of them the reasoning really did leak, with the tag quoted 12 times, and the real verdict was still found.\n- **What it cannot catch:** leaked reasoning whose very last thing is a bare, complete verdict right after a `</think>`. That looks the same as a real answer.",
+    "created_at": "2026-12-30T09:32:56-08:00",
+    "id": 151265,
+    "updated_at": "2026-12-30T09:32:56-08:00",
+    "user": "cody"
+   }
+  ],
   "created_at": "2026-11-19T13:43:26-08:00",
   "kind": "issue",
   "labels": [
-   "status:ready",
+   "status:in-progress",
    "type:bug"
   ],
   "milestone": null,
   "number": 107,
-  "state": "open",
+  "state": "closed",
   "title": "AI review parser can accept a leaked reasoning draft as the verdict",
   "user": "cody"
  },
@@ -5411,17 +5489,25 @@
  {
   "assignees": [],
   "body": "Problem/goal: Our issue and index templates have no machine-checkable way to say when an issue is done. Borrow the idea from ProjectArchitect (ideas only; its license forbids copying code or templates, so write this fresh).\n\nDetails: Add an optional acceptance-check line to the project-rules issue templates and the index template: a command or check that exits 0 when the work is done, alongside the existing \"Done means\" prose. Keep it harness-neutral. This is the one clear gap ProjectArchitect showed against our setup.\n\nDone means: the templates carry the acceptance-check line with a short usage note.\n\nRefs bryantserver/agents-bench#110\n",
-  "closed_at": null,
-  "comments": [],
+  "closed_at": "2026-12-30T06:25:26-08:00",
+  "comments": [
+   {
+    "body": "Written by an assistant session on Cody's behalf.\n\nDone on December 30 in #252. The feature and bug templates have an optional `Check:` line with a short usage note, and rule 5 says how to use it. Nothing runs it automatically.\n\nThis repo has no index template, so there was none to change. An index issue can use the same line.",
+    "created_at": "2026-12-30T06:26:21-08:00",
+    "id": 150633,
+    "updated_at": "2026-12-30T06:26:21-08:00",
+    "user": "cody"
+   }
+  ],
   "created_at": "2026-12-04T22:22:49-08:00",
   "kind": "issue",
   "labels": [
-   "status:ready",
+   "status:in-progress",
    "type:feature"
   ],
   "milestone": null,
   "number": 184,
-  "state": "open",
+  "state": "closed",
   "title": "Templates: add a machine-checkable acceptance-check line to issue and index templates",
   "user": "cody"
  },
@@ -6058,16 +6144,25 @@
  {
   "assignees": [],
   "body": "Found while adding the merge-branch trigger here (#209, PR #210): on `gitea-mq/<n>` the repo's own tests run as a `push`, so the fork and AGit guard on `pull_request` jobs does not apply there. A fork-head PR that gets the `merge-queue` label runs its code on the runner as an in-repo push.\n\nOnly the accounts in the queue's `GITEA_MQ_MERGE_LABEL_TRUSTED` can queue a PR, so this needs a trusted person to label a fork PR. `docs/adopting.md` (\"The merge queue\") should still say it in one line: the label goes only on PRs whose head is in the repo; a fork PR is first pushed to an in-repo branch by a maintainer.",
-  "closed_at": null,
-  "comments": [],
+  "closed_at": "2026-12-30T13:59:53-08:00",
+  "comments": [
+   {
+    "body": "December 30, 2:00 PM PT. Done in PR 259. `docs/adopting.md` now says that the `merge-queue` label goes only on a pull request whose head is a real branch in the repo, and what a maintainer does with one from outside. It names AGit pull requests as well as forks, because on this host those are the ones outsiders send, and they name this repo as their head.\n\nThe queue itself was not checked for whether it refuses such a pull request; the text describes what trusted people do.\n\nWritten by an assistant session on Cody's behalf.",
+    "created_at": "2026-12-30T14:00:45-08:00",
+    "id": 152293,
+    "updated_at": "2026-12-30T14:00:45-08:00",
+    "user": "cody"
+   }
+  ],
   "created_at": "2026-12-07T20:53:40-08:00",
   "kind": "issue",
   "labels": [
+   "status:in-progress",
    "type:chore"
   ],
   "milestone": null,
   "number": 211,
-  "state": "open",
+  "state": "closed",
   "title": "adopting.md: the merge-queue label goes only on in-repo heads",
   "user": "cody"
  },
@@ -6158,14 +6253,24 @@
  {
   "assignees": [],
   "body": "Found 12/8 during merge-queue batch 2 (cody/agents#826). This repo now merges through gitea-mq: a direct merge is refused until the `gitea-mq` check passes. The held ShellCheck rule in `.renovaterc.json` still says \"a person merges it after reading that job\". On a queued repo a person labels it `merge-queue` instead. Update the wording.",
-  "closed_at": null,
-  "comments": [],
+  "closed_at": "2026-12-30T14:37:41-08:00",
+  "comments": [
+   {
+    "body": "December 30, 2:40 PM PT. Done in PR 260. The notes on held ShellCheck and gitleaks updates now say to add the `merge-queue` label, not to merge. The guide's sentence that a held update is \"never queued\" now says that Renovate never queues it, and a person labels it once the check is done.\n\nWritten by an assistant session on Cody's behalf.",
+    "created_at": "2026-12-30T14:38:30-08:00",
+    "id": 152448,
+    "updated_at": "2026-12-30T14:38:30-08:00",
+    "user": "cody"
+   }
+  ],
   "created_at": "2026-12-08T11:24:42-08:00",
   "kind": "issue",
-  "labels": [],
+  "labels": [
+   "status:in-progress"
+  ],
   "milestone": null,
   "number": 216,
-  "state": "open",
+  "state": "closed",
   "title": "Renovate held-ShellCheck rule: say label merge-queue, not merge",
   "user": "cody"
  },
@@ -6298,14 +6403,14 @@
  {
   "assignees": [],
   "base": "main",
-  "body": "This PR contains the following updates:\n\n| Package | Update | Change |\n|---|---|---|\n| [gitleaks/gitleaks](https://github.com/gitleaks/gitleaks) | minor | `8.28.0` → `8.30.1` |\n\nSet `GITLEAKS_SHA256_X64` and `GITLEAKS_SHA256_ARM64` in `.forgejo/workflows/gate-lint.yml` to the checksums of `gitleaks_<version>_linux_x64.tar.gz` and `gitleaks_<version>_linux_arm64.tar.gz` from the release's checksums file before merging; the Secrets job proves only the runner architecture it ran on, so check both against the checksums file.\n\n---\n\n### Release Notes\n\n<details>\n<summary>gitleaks/gitleaks</summary>\n\n### [`v8.30.1`](https://github.com/gitleaks/gitleaks/releases/tag/v8.30.1)\n\n[Compare Source](https://github.com/gitleaks/gitleaks/compare/v8.30.0...v8.30.1)\n\n#### Changelog\n\n- [`83d9cd6`](https://github.com/gitleaks/gitleaks/commit/83d9cd684c87d95d656c1458ef04895a7f1cbd8e) update goreleaser\n- [`8d1f98c`](https://github.com/gitleaks/gitleaks/commit/8d1f98c7967eb1e79cb44ac6241a124e145d2165) Removed unnecessary functions from report template ([#&#8203;2040](https://github.com/gitleaks/gitleaks/issues/2040))\n- [`ca20267`](https://github.com/gitleaks/gitleaks/commit/ca20267a84aa1fa2c2a9c1a13cdb50cafb48eeb0) its the simple things ([#&#8203;2020](https://github.com/gitleaks/gitleaks/issues/2020))\n- [`b66ac75`](https://github.com/gitleaks/gitleaks/commit/b66ac75e4fa93d86d78fccd6e2f36d2c0698b2a2) build: switch to Go 1.24 ([#&#8203;2002](https://github.com/gitleaks/gitleaks/issues/2002))\n\n### [`v8.30.0`](https://github.com/gitleaks/gitleaks/releases/tag/v8.30.0)\n\n[Compare Source](https://github.com/gitleaks/gitleaks/compare/v8.29.1...v8.30.0)\n\n#### Changelog\n\n- [`6eaad03`](https://github.com/gitleaks/gitleaks/commit/6eaad03) 0 to 5 - notes on recursive decoding ([#&#8203;1994](https://github.com/gitleaks/gitleaks/issues/1994))\n- [`09242ce`](https://github.com/gitleaks/gitleaks/commit/09242ce) Add new Looker client ID and client secret rules ([#&#8203;1947](https://github.com/gitleaks/gitleaks/issues/1947))\n- [`c98e5e0`](https://github.com/gitleaks/gitleaks/commit/c98e5e0) feat: add Airtable Personnal Access Token detection ([#&#8203;1952](https://github.com/gitleaks/gitleaks/issues/1952))\n- [`4ed0ca4`](https://github.com/gitleaks/gitleaks/commit/4ed0ca4) build: upgrade Go & alpine version ([#&#8203;1989](https://github.com/gitleaks/gitleaks/issues/1989))\n\n### [`v8.29.1`](https://github.com/gitleaks/gitleaks/releases/tag/v8.29.1)\n\n[Compare Source](https://github.com/gitleaks/gitleaks/compare/v8.29.0...v8.29.1)\n\n#### Changelog\n\n- [`fb5d707`](https://github.com/gitleaks/gitleaks/commit/fb5d707) thats a paddlin\n- [`50493db`](https://github.com/gitleaks/gitleaks/commit/50493db) feat: document stdout report path ([#&#8203;1990](https://github.com/gitleaks/gitleaks/issues/1990))\n\n### [`v8.29.0`](https://github.com/gitleaks/gitleaks/releases/tag/v8.29.0)\n\n[Compare Source](https://github.com/gitleaks/gitleaks/compare/v8.28.0...v8.29.0)\n\n#### Changelog\n\n- [`ed65b65`](https://github.com/gitleaks/gitleaks/commit/ed65b65) Add trace log for skipped archive file when not enabled ([#&#8203;1961](https://github.com/gitleaks/gitleaks/issues/1961))\n- [`c5ccbb9`](https://github.com/gitleaks/gitleaks/commit/c5ccbb9) Respect contexts with timeouts ([#&#8203;1948](https://github.com/gitleaks/gitleaks/issues/1948))\n- [`3821f30`](https://github.com/gitleaks/gitleaks/commit/3821f30) Config min version ([#&#8203;1955](https://github.com/gitleaks/gitleaks/issues/1955))\n- [`d223718`](https://github.com/gitleaks/gitleaks/commit/d223718) fix(config): validate rules when \\[extend] is used ([#&#8203;1592](https://github.com/gitleaks/gitleaks/issues/1592))\n- [`87d9629`](https://github.com/gitleaks/gitleaks/commit/87d9629) feat: add Amazon Bedrock API key detection ([#&#8203;1935](https://github.com/gitleaks/gitleaks/issues/1935))\n- [`228396b`](https://github.com/gitleaks/gitleaks/commit/228396b) Add GitHub Sponsors section and Discord link\n- [`a82bc53`](https://github.com/gitleaks/gitleaks/commit/a82bc53) feat: improve regex  to detect Sonar tokens with prefixes ([#&#8203;1931](https://github.com/gitleaks/gitleaks/issues/1931))\n\n</details>\n\n---\n\n### Configuration\n\n📅 **Schedule**: (UTC)\n\n- Branch creation\n  - At any time (no schedule defined)\n- Automerge\n  - At any time (no schedule defined)\n\n🚦 **Automerge**: Disabled by config. Please merge this manually once you are satisfied.\n\n♻ **Rebasing**: Whenever PR becomes conflicted, or you tick the rebase/retry checkbox.\n\n🔕 **Ignore**: Close this PR and you won't be reminded about this update again.\n\n---\n\n - [ ] <!-- rebase-check -->If you want to rebase/retry this PR, check this box\n\n---\n\nRefs #67: the standing issue for dependency updates, which the issue-link check requires every pull request to name.\n<!--renovate-debug:eyJjcmVhdGVkSW5WZXIiOiI0NS40NC40IiwibGFiZWxzIjpbXSwidGFyZ2V0QnJhbmNoIjoibWFpbiIsInVwZGF0ZWRJblZlciI6IjQ1LjQ4LjUifQ==-->\n",
+  "body": "This PR contains the following updates:\n\n| Package | Update | Change |\n|---|---|---|\n| [gitleaks/gitleaks](https://github.com/gitleaks/gitleaks) | minor | `8.28.0` → `8.30.1` |\n\nSet `GITLEAKS_SHA256_X64` and `GITLEAKS_SHA256_ARM64` in `.forgejo/workflows/gate-lint.yml` to the checksums of `gitleaks_<version>_linux_x64.tar.gz` and `gitleaks_<version>_linux_arm64.tar.gz` from the release's checksums file before you add the `merge-queue` label; the Secrets job proves only the runner architecture it ran on, so check both against the checksums file.\n\n---\n\n### Release Notes\n\n<details>\n<summary>gitleaks/gitleaks</summary>\n\n### [`v8.30.1`](https://github.com/gitleaks/gitleaks/releases/tag/v8.30.1)\n\n[Compare Source](https://github.com/gitleaks/gitleaks/compare/v8.30.0...v8.30.1)\n\n#### Changelog\n\n- [`83d9cd6`](https://github.com/gitleaks/gitleaks/commit/83d9cd684c87d95d656c1458ef04895a7f1cbd8e) update goreleaser\n- [`8d1f98c`](https://github.com/gitleaks/gitleaks/commit/8d1f98c7967eb1e79cb44ac6241a124e145d2165) Removed unnecessary functions from report template ([#&#8203;2040](https://github.com/gitleaks/gitleaks/issues/2040))\n- [`ca20267`](https://github.com/gitleaks/gitleaks/commit/ca20267a84aa1fa2c2a9c1a13cdb50cafb48eeb0) its the simple things ([#&#8203;2020](https://github.com/gitleaks/gitleaks/issues/2020))\n- [`b66ac75`](https://github.com/gitleaks/gitleaks/commit/b66ac75e4fa93d86d78fccd6e2f36d2c0698b2a2) build: switch to Go 1.24 ([#&#8203;2002](https://github.com/gitleaks/gitleaks/issues/2002))\n\n### [`v8.30.0`](https://github.com/gitleaks/gitleaks/releases/tag/v8.30.0)\n\n[Compare Source](https://github.com/gitleaks/gitleaks/compare/v8.29.1...v8.30.0)\n\n#### Changelog\n\n- [`6eaad03`](https://github.com/gitleaks/gitleaks/commit/6eaad03) 0 to 5 - notes on recursive decoding ([#&#8203;1994](https://github.com/gitleaks/gitleaks/issues/1994))\n- [`09242ce`](https://github.com/gitleaks/gitleaks/commit/09242ce) Add new Looker client ID and client secret rules ([#&#8203;1947](https://github.com/gitleaks/gitleaks/issues/1947))\n- [`c98e5e0`](https://github.com/gitleaks/gitleaks/commit/c98e5e0) feat: add Airtable Personnal Access Token detection ([#&#8203;1952](https://github.com/gitleaks/gitleaks/issues/1952))\n- [`4ed0ca4`](https://github.com/gitleaks/gitleaks/commit/4ed0ca4) build: upgrade Go & alpine version ([#&#8203;1989](https://github.com/gitleaks/gitleaks/issues/1989))\n\n### [`v8.29.1`](https://github.com/gitleaks/gitleaks/releases/tag/v8.29.1)\n\n[Compare Source](https://github.com/gitleaks/gitleaks/compare/v8.29.0...v8.29.1)\n\n#### Changelog\n\n- [`fb5d707`](https://github.com/gitleaks/gitleaks/commit/fb5d707) thats a paddlin\n- [`50493db`](https://github.com/gitleaks/gitleaks/commit/50493db) feat: document stdout report path ([#&#8203;1990](https://github.com/gitleaks/gitleaks/issues/1990))\n\n### [`v8.29.0`](https://github.com/gitleaks/gitleaks/releases/tag/v8.29.0)\n\n[Compare Source](https://github.com/gitleaks/gitleaks/compare/v8.28.0...v8.29.0)\n\n#### Changelog\n\n- [`ed65b65`](https://github.com/gitleaks/gitleaks/commit/ed65b65) Add trace log for skipped archive file when not enabled ([#&#8203;1961](https://github.com/gitleaks/gitleaks/issues/1961))\n- [`c5ccbb9`](https://github.com/gitleaks/gitleaks/commit/c5ccbb9) Respect contexts with timeouts ([#&#8203;1948](https://github.com/gitleaks/gitleaks/issues/1948))\n- [`3821f30`](https://github.com/gitleaks/gitleaks/commit/3821f30) Config min version ([#&#8203;1955](https://github.com/gitleaks/gitleaks/issues/1955))\n- [`d223718`](https://github.com/gitleaks/gitleaks/commit/d223718) fix(config): validate rules when \\[extend] is used ([#&#8203;1592](https://github.com/gitleaks/gitleaks/issues/1592))\n- [`87d9629`](https://github.com/gitleaks/gitleaks/commit/87d9629) feat: add Amazon Bedrock API key detection ([#&#8203;1935](https://github.com/gitleaks/gitleaks/issues/1935))\n- [`228396b`](https://github.com/gitleaks/gitleaks/commit/228396b) Add GitHub Sponsors section and Discord link\n- [`a82bc53`](https://github.com/gitleaks/gitleaks/commit/a82bc53) feat: improve regex  to detect Sonar tokens with prefixes ([#&#8203;1931](https://github.com/gitleaks/gitleaks/issues/1931))\n\n</details>\n\n---\n\n### Configuration\n\n📅 **Schedule**: (UTC)\n\n- Branch creation\n  - At any time (no schedule defined)\n- Automerge\n  - At any time (no schedule defined)\n\n🚦 **Automerge**: Disabled by config. Please merge this manually once you are satisfied.\n\n♻ **Rebasing**: Whenever PR becomes conflicted, or you tick the rebase/retry checkbox.\n\n🔕 **Ignore**: Close this PR and you won't be reminded about this update again.\n\n---\n\n - [ ] <!-- rebase-check -->If you want to rebase/retry this PR, check this box\n\n---\n\nRefs #67: the standing issue for dependency updates, which the issue-link check requires every pull request to name.\n<!--renovate-debug:eyJjcmVhdGVkSW5WZXIiOiI0NS40NC40IiwibGFiZWxzIjpbXSwidGFyZ2V0QnJhbmNoIjoibWFpbiIsInVwZGF0ZWRJblZlciI6IjQ1LjYwLjIifQ==-->\n",
   "closed_at": null,
   "comments": [
    {
-    "body": "<!-- ai-review -->\n**AI review** of `acc7d1c6da`: GITLEAKS_VERSION is bumped to 8.30.1 but the two SHA-256 checksums remain the 8.28.0 values, so the Secrets job's download step will fail verification. The PR description itself calls this out as a required pre-merge step.\n\n### Open\n\n- **F1** (**blocking**, `.forgejo/workflows/gate-lint.yml:171`) SHA-256 checksums not updated for new gitleaks version: GITLEAKS_VERSION is bumped to 8.30.1 but GITLEAKS_SHA256_X64 (line 171) and GITLEAKS_SHA256_ARM64 (line 172) still hold the 8.28.0 checksums. The download step will fail checksum verification, breaking the Secrets job. The PR description explicitly says to set both values from the release's checksums file before merging. Update both to the values from https://github.com/gitleaks/gitleaks/releases/tag/v8.30.1.\n  - Reviewer: Still open: the diff shows no change to either checksum line. Both must be updated to the 8.30.1 values from the release's gitleaks_8.30.1_checksums.txt before this can merge.\n\n\nDisagree? Reply on this PR with your reasoning; the reviewer re-reads every reply.\n<!-- ai-review-state W3siaWQiOiAiRjEiLCAiZmlsZSI6ICIuZm9yZ2Vqby93b3JrZmxvd3MvZ2F0ZS1saW50LnltbCIsICJsaW5lIjogMTcxLCAicXVvdGUiOiAiR0lUTEVBS1NfU0hBMjU2X1g2NDogYTY1YjUyNTM4MDdhNjhhYzBjYWZhNDQxNDAzMWZkNzQwYWViNTVmNTRmYjdlNTVmMzg2YWNiNTJlNmE4NDBlYiIsICJzZXZlcml0eSI6ICJibG9ja2luZyIsICJzdGF0dXMiOiAib3BlbiIsICJ0aXRsZSI6ICJTSEEtMjU2IGNoZWNrc3VtcyBub3QgdXBkYXRlZCBmb3IgbmV3IGdpdGxlYWtzIHZlcnNpb24iLCAiZGV0YWlsIjogIkdJVExFQUtTX1ZFUlNJT04gaXMgYnVtcGVkIHRvIDguMzAuMSBidXQgR0lUTEVBS1NfU0hBMjU2X1g2NCAobGluZSAxNzEpIGFuZCBHSVRMRUFLU19TSEEyNTZfQVJNNjQgKGxpbmUgMTcyKSBzdGlsbCBob2xkIHRoZSA4LjI4LjAgY2hlY2tzdW1zLiBUaGUgZG93bmxvYWQgc3RlcCB3aWxsIGZhaWwgY2hlY2tzdW0gdmVyaWZpY2F0aW9uLCBicmVha2luZyB0aGUgU2VjcmV0cyBqb2IuIFRoZSBQUiBkZXNjcmlwdGlvbiBleHBsaWNpdGx5IHNheXMgdG8gc2V0IGJvdGggdmFsdWVzIGZyb20gdGhlIHJlbGVhc2UncyBjaGVja3N1bXMgZmlsZSBiZWZvcmUgbWVyZ2luZy4gVXBkYXRlIGJvdGggdG8gdGhlIHZhbHVlcyBmcm9tIGh0dHBzOi8vZ2l0aHViLmNvbS9naXRsZWFrcy9naXRsZWFrcy9yZWxlYXNlcy90YWcvdjguMzAuMS4iLCAicmVzcG9uc2UiOiAiU3RpbGwgb3BlbjogdGhlIGRpZmYgc2hvd3Mgbm8gY2hhbmdlIHRvIGVpdGhlciBjaGVja3N1bSBsaW5lLiBCb3RoIG11c3QgYmUgdXBkYXRlZCB0byB0aGUgOC4zMC4xIHZhbHVlcyBmcm9tIHRoZSByZWxlYXNlJ3MgZ2l0bGVha3NfOC4zMC4xX2NoZWNrc3Vtcy50eHQgYmVmb3JlIHRoaXMgY2FuIG1lcmdlLiJ9XQ== -->",
+    "body": "<!-- ai-review -->\n**AI review** of `acc7d1c6da`: The gitleaks version is bumped to 8.30.1 but the SHA-256 checksums for both architectures still hold the 8.28.0 values, which will cause the Secrets job to fail checksum verification. The PR description itself mandates updating both before merging.\n\n### Open\n\n- **F1** (**blocking**, `.forgejo/workflows/gate-lint.yml:171`) SHA-256 checksums not updated for new gitleaks version: GITLEAKS_VERSION is bumped to 8.30.1 but GITLEAKS_SHA256_X64 (line 171) and GITLEAKS_SHA256_ARM64 (line 172) still hold the 8.28.0 checksums. The download step will fail checksum verification, breaking the Secrets job. The PR description explicitly says to set both values from the release's checksums file before merging. Update both to the values from https://github.com/gitleaks/gitleaks/releases/tag/v8.30.1.\n  - Reviewer: Still open: the diff shows no change to either checksum line. Both must be updated to the 8.30.1 values from the release's gitleaks_8.30.1_checksums.txt before this can merge.\n\n\nDisagree? Reply on this PR with your reasoning; the reviewer re-reads every reply.\n<!-- ai-review-state W3siaWQiOiAiRjEiLCAiZmlsZSI6ICIuZm9yZ2Vqby93b3JrZmxvd3MvZ2F0ZS1saW50LnltbCIsICJsaW5lIjogMTcxLCAicXVvdGUiOiAiR0lUTEVBS1NfU0hBMjU2X1g2NDogYTY1YjUyNTM4MDdhNjhhYzBjYWZhNDQxNDAzMWZkNzQwYWViNTVmNTRmYjdlNTVmMzg2YWNiNTJlNmE4NDBlYiIsICJzZXZlcml0eSI6ICJibG9ja2luZyIsICJzdGF0dXMiOiAib3BlbiIsICJ0aXRsZSI6ICJTSEEtMjU2IGNoZWNrc3VtcyBub3QgdXBkYXRlZCBmb3IgbmV3IGdpdGxlYWtzIHZlcnNpb24iLCAiZGV0YWlsIjogIkdJVExFQUtTX1ZFUlNJT04gaXMgYnVtcGVkIHRvIDguMzAuMSBidXQgR0lUTEVBS1NfU0hBMjU2X1g2NCAobGluZSAxNzEpIGFuZCBHSVRMRUFLU19TSEEyNTZfQVJNNjQgKGxpbmUgMTcyKSBzdGlsbCBob2xkIHRoZSA4LjI4LjAgY2hlY2tzdW1zLiBUaGUgZG93bmxvYWQgc3RlcCB3aWxsIGZhaWwgY2hlY2tzdW0gdmVyaWZpY2F0aW9uLCBicmVha2luZyB0aGUgU2VjcmV0cyBqb2IuIFRoZSBQUiBkZXNjcmlwdGlvbiBleHBsaWNpdGx5IHNheXMgdG8gc2V0IGJvdGggdmFsdWVzIGZyb20gdGhlIHJlbGVhc2UncyBjaGVja3N1bXMgZmlsZSBiZWZvcmUgbWVyZ2luZy4gVXBkYXRlIGJvdGggdG8gdGhlIHZhbHVlcyBmcm9tIGh0dHBzOi8vZ2l0aHViLmNvbS9naXRsZWFrcy9naXRsZWFrcy9yZWxlYXNlcy90YWcvdjguMzAuMS4iLCAicmVzcG9uc2UiOiAiU3RpbGwgb3BlbjogdGhlIGRpZmYgc2hvd3Mgbm8gY2hhbmdlIHRvIGVpdGhlciBjaGVja3N1bSBsaW5lLiBCb3RoIG11c3QgYmUgdXBkYXRlZCB0byB0aGUgOC4zMC4xIHZhbHVlcyBmcm9tIHRoZSByZWxlYXNlJ3MgZ2l0bGVha3NfOC4zMC4xX2NoZWNrc3Vtcy50eHQgYmVmb3JlIHRoaXMgY2FuIG1lcmdlLiJ9XQ== -->",
     "created_at": "2026-12-20T09:17:03-08:00",
     "id": 120799,
-    "updated_at": "2026-12-26T13:13:37-08:00",
+    "updated_at": "2026-12-30T15:24:34-08:00",
     "user": "forgejo-actions"
    }
   ],
@@ -6614,16 +6719,17 @@
  {
   "assignees": [],
   "body": "Found while reading the failed runs for #233. When the git host is short of database connections it can answer 200 with parts missing, which the retry added by #234 does not see.\n\n- `/pulls/{n}` came back without `head`, and the script crashed with a TypeError.\n- An issue in a list came back with `labels` null, and the script crashed with a TypeError.\n- An empty body is read as null, and `pages()` takes null as the end of the list. A run that survives the errors could then commit a shortened archive. This one is read from the code and has not been seen.\n\n**Wanted**\n- A partial answer is read again or fails the run; it is never written to the archive as complete.\n- A test for each case.",
-  "closed_at": null,
+  "closed_at": "2026-12-30T16:08:09-08:00",
   "comments": [],
   "created_at": "2026-12-23T05:55:24-08:00",
   "kind": "issue",
   "labels": [
+   "status:in-progress",
    "type:bug"
   ],
   "milestone": null,
   "number": 235,
-  "state": "open",
+  "state": "closed",
   "title": "Issue archive trusts a 200 answer with parts missing",
   "user": "cody"
  },
@@ -6841,6 +6947,13 @@
     "id": 147734,
     "updated_at": "2026-12-29T09:36:12-08:00",
     "user": "cody"
+   },
+   {
+    "body": "Decision: The way back is approved for one case only: the new version of the shared Lint and Secrets jobs blocks changes across the repos. Then the maintainers' orchestrator takes both checks off this repo's required list for the one pull request that reverts it, and requires both again right after the merge. gitleaks runs by hand on that change, with the result in a comment. Why: Both checks run from main, so a broken version would also block its own repair.\n\nDecided by: Cody, 2026-12-30.",
+    "created_at": "2026-12-30T15:05:15-08:00",
+    "id": 152509,
+    "updated_at": "2026-12-30T15:05:15-08:00",
+    "user": "cody"
    }
   ],
   "created_at": "2026-12-29T09:33:26-08:00",
@@ -6853,6 +6966,469 @@
   "number": 245,
   "state": "open",
   "title": "Run the shared Lint and Secrets tools in a container",
+  "user": "cody"
+ },
+ {
+  "assignees": [],
+  "body": "Written by an assistant session on Cody's behalf.\n\nThe jobs that fetch the gate scripts, the owner's manifest and the base commit send a token with `http.extraHeader`. Git keeps that header when it follows a redirect, so a redirect from the git host to another host would take the token with it. Found while fixing #56, where it was reproduced with git 2.39.5 and two local servers.\n\nIt takes a redirect from our own Forgejo to do harm, so the risk is small.\n\n**Still open in:** `gate.yml`, `gate-lint.yml`, `review.yml`, `owners.yml`, `tests.yml`, and the first two steps of `archive.yml`.\n\n**Plan:** add `-c http.followRedirects=false` to each of these commands, as the export step in `archive.yml` does, and a test that no workflow sends `extraHeader` without it.\n\n**Check first:** none of these addresses redirects today, since the jobs would then fail.\n\n**Done when** that test passes and one pull request in another repo has run all its checks.",
+  "closed_at": "2026-12-30T05:50:24-08:00",
+  "comments": [
+   {
+    "body": "Written by an assistant session on Cody's behalf.\n\nDone on December 30 in #248. The shared jobs' git commands that send a token no longer follow redirects, and a test covers them.\n\nThe last condition is met too: bryantserver/homebrew-tap#12 ran every shared check after this merged, all passed, and the queue merged it at 6:20 AM Pacific.",
+    "created_at": "2026-12-30T06:26:22-08:00",
+    "id": 150637,
+    "updated_at": "2026-12-30T06:26:22-08:00",
+    "user": "cody"
+   }
+  ],
+  "created_at": "2026-12-30T04:42:35-08:00",
+  "kind": "issue",
+  "labels": [
+   "status:ready",
+   "type:bug"
+  ],
+  "milestone": null,
+  "number": 246,
+  "state": "closed",
+  "title": "Gate jobs would send their token along on a redirect",
+  "user": "cody"
+ },
+ {
+  "assignees": [],
+  "base": "main",
+  "body": "Closes #56\n\nThe nightly issue archive wrote its job token into a global git setting. Git then sends it to every host it contacts, for as long as that home folder exists.\n\n- The token now goes only to this git host, and only on the three commands that contact it (`ls-remote`, `clone`, `push`). It is passed through the environment, as in the other jobs.\n- Those commands no longer follow redirects. Git keeps the header when it follows one, so a redirect could take the token to another host.\n- The committer name and address are set on the commit itself.\n\nNew tests run the real step against real git servers: the branch is made and then extended on a server that demands the token, a redirect never reaches the other host, and no git setting is left behind.\n",
+  "closed_at": "2026-12-30T04:55:26-08:00",
+  "comments": [
+   {
+    "body": "<!-- ai-review -->\n**AI review** of `ce69d1d110`: Clean security fix: the job token is scoped to the Forgejo host via --config-env on only the three remote commands, redirects are disabled, and committer identity is set per-commit. Tests exercise the real step against real git servers and cover token scoping, redirect refusal, and absence of global config. No issues found.\n\nNo findings.\n\nDisagree? Reply on this PR with your reasoning; the reviewer re-reads every reply.\n<!-- ai-review-state W10= -->",
+    "created_at": "2026-12-30T04:55:09-08:00",
+    "id": 150294,
+    "updated_at": "2026-12-30T04:55:09-08:00",
+    "user": "forgejo-actions"
+   }
+  ],
+  "created_at": "2026-12-30T04:52:50-08:00",
+  "head": "refs/pull/247/head",
+  "kind": "pull",
+  "labels": [
+   "merge-queue"
+  ],
+  "merge_commit_sha": "d4091c72acf0b879224bb05c8dbbd1a2de0af677",
+  "merged": true,
+  "milestone": null,
+  "number": 247,
+  "reviews": [],
+  "state": "closed",
+  "title": "fix(archive): send the job token only to the git host (a global setting sent it to every host, #56)",
+  "user": "cody"
+ },
+ {
+  "assignees": [],
+  "base": "main",
+  "body": "Closes #246\n\nThe shared jobs send a token when they fetch the gate scripts, the owner's manifest and the base commit. Git keeps that token when it follows a redirect, so a redirect from the git host to another host would have taken it along. All 18 commands now refuse redirects, as the archive's export step already does.\n\n**Checked first**, because these commands run in every repo's checks: none of the addresses they use redirects today, on both git hosts.\n\nA new test fails if a workflow sends a token without this setting.\n",
+  "closed_at": "2026-12-30T05:50:24-08:00",
+  "comments": [
+   {
+    "body": "<!-- ai-review -->\n**AI review** of `8cc60b4bd7`: Clean, focused security fix: adds `-c http.followRedirects=false` to all 18 git commands that send a token via `http.extraHeader`, preventing token leakage on redirects. The new test correctly guards against regressions by scanning every workflow for `extraHeader` usage and asserting the redirect guard is present. CHANGELOG updated, diff is small and single-concern.\n\nNo findings.\n\nDisagree? Reply on this PR with your reasoning; the reviewer re-reads every reply.\n<!-- ai-review-state W10= -->",
+    "created_at": "2026-12-30T05:01:47-08:00",
+    "id": 150311,
+    "updated_at": "2026-12-30T05:01:47-08:00",
+    "user": "forgejo-actions"
+   }
+  ],
+  "created_at": "2026-12-30T05:01:02-08:00",
+  "head": "refs/pull/248/head",
+  "kind": "pull",
+  "labels": [
+   "merge-queue"
+  ],
+  "merge_commit_sha": "afb1d5d9e05448a6cdee9db0acc333208299a3fe",
+  "merged": true,
+  "milestone": null,
+  "number": 248,
+  "reviews": [],
+  "state": "closed",
+  "title": "fix(gate): never follow a redirect on a git command that sends a token (git would send it to the new host, #246)",
+  "user": "cody"
+ },
+ {
+  "assignees": [],
+  "base": "main",
+  "body": "Closes #92\n\nA pull request that adds a large lockfile failed the AI review with \"split the PR\", although Diff size leaves lockfiles out of its count.\n\nWhen a diff is over the AI review's limit, the review now leaves out the changed lines of lockfiles, using Diff size's own list of names. The model is told, and the review comment names each file it did not read. If the diff is still too long, the check fails as before.\n\nA diff that fits is still sent whole. The issue asked to always drop lockfile lines; this way the review keeps reading the ones it reads today.\n\nFiles that could be code under a lockfile's name are always sent: anything in a dot folder (such as a workflow), executables, links and renamed files.\n",
+  "closed_at": "2026-12-30T05:58:24-08:00",
+  "comments": [
+   {
+    "body": "<!-- ai-review -->\n**AI review** of `258aa19667`: The change correctly excludes lockfile hunks from the AI review diff when it exceeds the size limit, reuses diff-size.py's LOCKFILES set to avoid drift, guards against lockfile-named code (dot folders, executables, symlinks, renames), and ships thorough tests for both the happy path and every exclusion case. One suggestion about the constant-sharing mechanism.\n\n### Open\n\n- **F1** (suggestion, `.forgejo/scripts/ai-review.py:218`) runpy.run_path executes diff-size.py's top-level code: `runpy.run_path` runs every top-level statement in `diff-size.py` (imports, module-level expressions, anything outside a function or `if __name__` guard). Today that is just constant definitions, so it works, but a future edit that adds a top-level `argparse` call, a file read, or a `sys.exit` in `diff-size.py` would silently break or crash the AI review. Since both files are safety-critical gate scripts, consider extracting `LOCKFILES` into a tiny shared module (e.g. `.forgejo/scripts/_lockfiles.py`) that both scripts import, so neither executes the other's top-level code. The current code is correct as written; this is a hardening suggestion for the next person who touches `diff-size.py`.\n\n\nDisagree? Reply on this PR with your reasoning; the reviewer re-reads every reply.\n<!-- ai-review-state W3siaWQiOiAiRjEiLCAiZmlsZSI6ICIuZm9yZ2Vqby9zY3JpcHRzL2FpLXJldmlldy5weSIsICJsaW5lIjogMjE4LCAicXVvdGUiOiAiICAgIG5hbWVzID0gcnVucHkucnVuX3BhdGgob3MucGF0aC5qb2luKG9zLnBhdGguZGlybmFtZShvcy5wYXRoLmFic3BhdGgoX19maWxlX18pKSwgXCJkaWZmLXNpemUucHlcIikpW1wiTE9DS0ZJTEVTXCJdIiwgInNldmVyaXR5IjogInN1Z2dlc3Rpb24iLCAic3RhdHVzIjogIm9wZW4iLCAidGl0bGUiOiAicnVucHkucnVuX3BhdGggZXhlY3V0ZXMgZGlmZi1zaXplLnB5J3MgdG9wLWxldmVsIGNvZGUiLCAiZGV0YWlsIjogImBydW5weS5ydW5fcGF0aGAgcnVucyBldmVyeSB0b3AtbGV2ZWwgc3RhdGVtZW50IGluIGBkaWZmLXNpemUucHlgIChpbXBvcnRzLCBtb2R1bGUtbGV2ZWwgZXhwcmVzc2lvbnMsIGFueXRoaW5nIG91dHNpZGUgYSBmdW5jdGlvbiBvciBgaWYgX19uYW1lX19gIGd1YXJkKS4gVG9kYXkgdGhhdCBpcyBqdXN0IGNvbnN0YW50IGRlZmluaXRpb25zLCBzbyBpdCB3b3JrcywgYnV0IGEgZnV0dXJlIGVkaXQgdGhhdCBhZGRzIGEgdG9wLWxldmVsIGBhcmdwYXJzZWAgY2FsbCwgYSBmaWxlIHJlYWQsIG9yIGEgYHN5cy5leGl0YCBpbiBgZGlmZi1zaXplLnB5YCB3b3VsZCBzaWxlbnRseSBicmVhayBvciBjcmFzaCB0aGUgQUkgcmV2aWV3LiBTaW5jZSBib3RoIGZpbGVzIGFyZSBzYWZldHktY3JpdGljYWwgZ2F0ZSBzY3JpcHRzLCBjb25zaWRlciBleHRyYWN0aW5nIGBMT0NLRklMRVNgIGludG8gYSB0aW55IHNoYXJlZCBtb2R1bGUgKGUuZy4gYC5mb3JnZWpvL3NjcmlwdHMvX2xvY2tmaWxlcy5weWApIHRoYXQgYm90aCBzY3JpcHRzIGltcG9ydCwgc28gbmVpdGhlciBleGVjdXRlcyB0aGUgb3RoZXIncyB0b3AtbGV2ZWwgY29kZS4gVGhlIGN1cnJlbnQgY29kZSBpcyBjb3JyZWN0IGFzIHdyaXR0ZW47IHRoaXMgaXMgYSBoYXJkZW5pbmcgc3VnZ2VzdGlvbiBmb3IgdGhlIG5leHQgcGVyc29uIHdobyB0b3VjaGVzIGBkaWZmLXNpemUucHlgLiIsICJyZXNwb25zZSI6ICIifV0= -->",
+    "created_at": "2026-12-30T05:10:16-08:00",
+    "id": 150346,
+    "updated_at": "2026-12-30T05:53:05-08:00",
+    "user": "forgejo-actions"
+   }
+  ],
+  "created_at": "2026-12-30T05:08:23-08:00",
+  "head": "refs/pull/249/head",
+  "kind": "pull",
+  "labels": [
+   "merge-queue"
+  ],
+  "merge_commit_sha": "3cf8fde564521a8aaa1e304cf3d7c684beb452ff",
+  "merged": true,
+  "milestone": null,
+  "number": 249,
+  "reviews": [],
+  "state": "closed",
+  "title": "fix(review): leave lockfile lines out of a diff over the size limit (a large lockfile failed the review, #92)",
+  "user": "cody"
+ },
+ {
+  "assignees": [],
+  "base": "main",
+  "body": "Closes #65\n\nThe code conventions (sections 5 to 7) require a `LICENSE`, the reasoning behind it, what a project promises not to break, and a `CHANGELOG.md`. The contributing template and the adoption guide did not ask for them, so a repo could follow the guide and still miss them.\n\nThe template now has a section for each, and the guide lists them for new and existing repos.\n",
+  "closed_at": "2026-12-30T06:22:27-08:00",
+  "comments": [
+   {
+    "body": "<!-- ai-review -->\n**AI review** of `bf8cc0e00f`: Documentation-only PR that adds LICENSE, CHANGELOG, and 'promised surface' guidance to the contributing template and adoption guide, closing #65. The diff is small, focused, and consistent with conventions/code.md sections 5–7.\n\nNo findings.\n\nDisagree? Reply on this PR with your reasoning; the reviewer re-reads every reply.\n<!-- ai-review-state W10= -->",
+    "created_at": "2026-12-30T05:27:06-08:00",
+    "id": 150386,
+    "updated_at": "2026-12-30T05:27:06-08:00",
+    "user": "forgejo-actions"
+   }
+  ],
+  "created_at": "2026-12-30T05:26:45-08:00",
+  "head": "refs/pull/250/head",
+  "kind": "pull",
+  "labels": [
+   "merge-queue"
+  ],
+  "merge_commit_sha": "1bef4f9143b26246f7b452d562a1eb72f9148efc",
+  "merged": true,
+  "milestone": null,
+  "number": 250,
+  "reviews": [],
+  "state": "closed",
+  "title": "docs(adopting): ask for a licence, a changelog and the promised surface (the conventions require them, the guide did not, #65)",
+  "user": "cody"
+ },
+ {
+  "assignees": [],
+  "base": "main",
+  "body": "Closes #85\n\nThe Lint job uses each repo's own ruff config. In a repo without one, ruff's defaults flagged files copied from here.\n\nThe gate scripts are no longer copied, so one file was left: `check-doc-links.py`, with three short `re` flag names. They are now written out.\n\nA new test runs ruff without a config on everything in `shared/`, so the next shared script cannot bring this back. Repos get the change when they next update their copies.\n",
+  "closed_at": "2026-12-30T06:01:17-08:00",
+  "comments": [
+   {
+    "body": "<!-- ai-review -->\n**AI review** of `7b3f0ce3fd`: Clean, minimal fix: replaces short `re` flag aliases with their long names in `check-doc-links.py` to satisfy ruff's default FURB167 rule, and adds a regression test that runs `ruff check --isolated` over `shared/`. No issues found.\n\nNo findings.\n\nDisagree? Reply on this PR with your reasoning; the reviewer re-reads every reply.\n<!-- ai-review-state W10= -->",
+    "created_at": "2026-12-30T05:28:15-08:00",
+    "id": 150392,
+    "updated_at": "2026-12-30T05:59:57-08:00",
+    "user": "forgejo-actions"
+   }
+  ],
+  "created_at": "2026-12-30T05:27:30-08:00",
+  "head": "refs/pull/251/head",
+  "kind": "pull",
+  "labels": [
+   "merge-queue"
+  ],
+  "merge_commit_sha": "7212ecd3e6e813348189911c97364470a9a270ba",
+  "merged": true,
+  "milestone": null,
+  "number": 251,
+  "reviews": [],
+  "state": "closed",
+  "title": "fix(shared): make check-doc-links.py pass ruff's defaults (Lint failed in repos without a ruff config, #85)",
+  "user": "cody"
+ },
+ {
+  "assignees": [],
+  "base": "main",
+  "body": "Closes #184\n\nAn issue had no standard place for a command that shows the work is done. The feature and bug templates now have an optional `Check:` line for one, and rule 5 says how to use it: read the command before running it, and report what it printed.\n\nNothing runs it automatically. There is no index template in this repo, so none is changed; an index issue can use the same line.\n\nRepos keep their own copies of the templates. `Copies match` compares only the name and labels, so no copy falls behind (checked against four repos).\n",
+  "closed_at": "2026-12-30T06:25:26-08:00",
+  "comments": [
+   {
+    "body": "<!-- ai-review -->\n**AI review** of `2741812f60`: Small, focused PR that adds an optional `Check:` line to the bug and feature issue templates and documents its use in rule 5, matching the linked issue #184. The diff is minimal, the documentation is updated in the same PR, and no executable code is changed so no tests are needed.\n\nNo findings.\n\nDisagree? Reply on this PR with your reasoning; the reviewer re-reads every reply.\n<!-- ai-review-state W10= -->",
+    "created_at": "2026-12-30T06:19:34-08:00",
+    "id": 150578,
+    "updated_at": "2026-12-30T06:23:22-08:00",
+    "user": "forgejo-actions"
+   }
+  ],
+  "created_at": "2026-12-30T06:18:59-08:00",
+  "head": "refs/pull/252/head",
+  "kind": "pull",
+  "labels": [
+   "merge-queue"
+  ],
+  "merge_commit_sha": "d7366fb1075cbb1702c785f1bb9ebddaa250dcaa",
+  "merged": true,
+  "milestone": null,
+  "number": 252,
+  "reviews": [],
+  "state": "closed",
+  "title": "feat(templates): add an optional Check line to issues (nothing said how to prove one is done, #184)",
+  "user": "cody"
+ },
+ {
+  "assignees": [],
+  "body": "Written by an assistant session on Cody's behalf.\n\nThree house repos on the merge queue have weaker protection on `main` than step 5 of `docs/adopting.md` asks for. Found on December 30 by comparing every repo's required checks, after bryantserver/progress#468 had the same gap.\n\n| Repo | Shared checks required | Direct push to `main` | Admins included |\n| --- | --- | --- | --- |\n| bryantserver/agents-browser | none of the 7 | allowed | no |\n| bryantserver/gpu-dra-driver | none of the 7 | allowed | no |\n| bryantserver/crowdsec-cilium-bouncer | all | allowed | no |\n\nIt has let something through: agents-browser#96 merged on December 26 with `Tests with code` failing. No direct push to `main` in these three since December 1.\n\nAlso without admins included, though direct pushes are off: bryantserver/outpost, casa/core and casa/cases.\n\n**Plan:** in each repo, see every shared check fail once, then require all seven, turn direct pushes off and include admins. agents-browser belongs to the bench session and the casa repos to theirs, so they decide on those.\n\n**Left out:** bryantserver/walk and casa/app are being brought in under their own issues.\n\n**Done when** the same comparison finds no repo with the shared CI that misses one of these settings, or a reason is written here.",
+  "closed_at": "2026-12-30T06:25:54-08:00",
+  "comments": [
+   {
+    "body": "Written by an assistant session on Cody's behalf.\n\nDone on December 30 for bryantserver/agents-browser (at its owner session's request), bryantserver/gpu-dra-driver and bryantserver/crowdsec-cilium-bouncer. All three now require the seven shared checks, the build, changelog and release helpers checks, and `gitea-mq`. Direct pushes are off and admins are included.\n\n**Proof**\n- Each shared check failed for real on that repo's throwaway draft of November 28: agents-browser#72, gpu-dra-driver#52, crowdsec-cilium-bouncer#172.\n- Their release helpers jobs were cancelled there, so I ran that job's first step from main in agents-browser and gpu-dra-driver, newly required there: it passes the real files and refuses an edited helper.\n- A direct push to `main` was refused in all three.\n- Releases push only their `release/<version>` branch and a tag, never `main`.\n\n**Still open:** admins are not included on bryantserver/outpost, casa/core and casa/cases.",
+    "created_at": "2026-12-30T06:24:38-08:00",
+    "id": 150619,
+    "updated_at": "2026-12-30T06:24:38-08:00",
+    "user": "cody"
+   },
+   {
+    "body": "Written by an assistant session on Cody's behalf.\n\nFinished on December 30. `main` in bryantserver/outpost, casa/core and casa/cases now includes admins too, the last two at their owner session's request. Nothing else in those rules changed.\n\nThe same comparison now finds only two repos on this Forgejo that use the shared CI without protection, and both have their own open issue: bryantserver/walk#12 and casa/app#7. The humblepixels copies here are read-only mirrors and were not part of this.",
+    "created_at": "2026-12-30T06:25:54-08:00",
+    "id": 150627,
+    "updated_at": "2026-12-30T06:25:54-08:00",
+    "user": "cody"
+   }
+  ],
+  "created_at": "2026-12-30T06:21:51-08:00",
+  "kind": "issue",
+  "labels": [
+   "status:in-progress",
+   "type:bug"
+  ],
+  "milestone": null,
+  "number": 253,
+  "state": "closed",
+  "title": "Three queued repos do not enforce the shared checks or allow direct pushes to main",
+  "user": "cody"
+ },
+ {
+  "assignees": [],
+  "base": "main",
+  "body": "Closes #107\n\nThe AI review could take a draft from the model's leaked reasoning for its verdict. A draft with no findings would have passed the check, although the review never finished.\n\n- **When:** the model's server sometimes ends the reasoning early, at a `</think>` that the model quotes. The rest of the reasoning then arrives as the answer. The parser looked for the first brace, so reasoning that ended in a draft was accepted, whatever words came before it.\n- **Now:** a verdict must be the whole answer, or everything that follows a `</think>`. A code fence around it is still fine. Anything else counts as unreadable, which the review already handles: it asks once more in a strict format, and fails if that is unreadable too.\n- **Cost:** a model that puts a sentence before its verdict gets that one extra request. The prompt already asks for one JSON object and nothing else.\n\nThe five new cases were accepted by the old parser.\n\n**What it cannot catch:** leaked reasoning whose very last thing is a bare, complete verdict right after a `</think>`. That looks the same as a real answer.\n",
+  "closed_at": "2026-12-30T09:30:54-08:00",
+  "comments": [
+   {
+    "body": "<!-- ai-review -->\n**AI review** of `8538d034b6`: The fix correctly requires a verdict to be the whole segment (or all that follows a `</think>`) rather than starting from the first `{`, preventing leaked-reasoning drafts from passing as verdicts. The fence handling, five regression tests, and expanded fenced-verdict tests are well-constructed and cover the new branches.\n\nNo findings.\n\nDisagree? Reply on this PR with your reasoning; the reviewer re-reads every reply.\n<!-- ai-review-state W10= -->",
+    "created_at": "2026-12-30T09:30:32-08:00",
+    "id": 151252,
+    "updated_at": "2026-12-30T09:30:32-08:00",
+    "user": "forgejo-actions"
+   }
+  ],
+  "created_at": "2026-12-30T09:22:13-08:00",
+  "head": "refs/pull/254/head",
+  "kind": "pull",
+  "labels": [
+   "merge-queue"
+  ],
+  "merge_commit_sha": "ececef6508f1c5187cb55db28c5201596ac47c4a",
+  "merged": true,
+  "milestone": null,
+  "number": 254,
+  "reviews": [],
+  "state": "closed",
+  "title": "fix(ai-review): refuse a draft verdict from leaked reasoning (a review that never finished could pass, #107)",
+  "user": "cody"
+ },
+ {
+  "assignees": [],
+  "base": "main",
+  "body": "Refs #87\n\nThe Secrets check could be blinded by the pull request it judges. This closes the ways I found; the ruff half of #87 comes separately.\n\n**Proven with the real scanner:** each of these hid a made-up token, and the check passed.\n\n- a `.gitattributes` file that calls the file binary (the case in the issue)\n- one zero byte in the file\n- the token added in a merge commit itself\n- gitleaks' own allow comment on the same line\n- a commit that git cannot find, where gitleaks scans nothing and exits 0 (from the issue's comment)\n\n**Now** the scan is a script, `secrets-scan.sh`, run from this repo's main like the other gate scripts.\n\n- It scans files as text, looks inside merges, and ignores allow comments.\n- It fails when git fails. gitleaks only logs that, and exits 0.\n- It first hides a made-up token in each of those ways, and fails if the scanner misses one. So a scanner update that changes how options work cannot pass quietly.\n- Allowlists still come from the base only.\n\n**Effect on repos:** none today. I ran it with CI's scanner version (8.28.0) over the full history of all 56 repos that use this job, and all pass. An exception now goes in `.gitleaksignore` or `.gitleaks.toml` on main first.\n\n**Known limit:** in a repo that has an allowlisted finding, a merge of three or more branches can report it again under the merge's commit. It then needs a line in `.gitleaksignore` on main. gitleaks cannot read the diff format that would avoid this, and no house repo has such a merge.\n\nNot done from the issue's comment: `fetch-depth: 0` stays, because the scan needs the whole history of the head.\n",
+  "closed_at": "2026-12-30T10:25:35-08:00",
+  "comments": [
+   {
+    "body": "<!-- ai-review -->\n**AI review** of `cc29ee64c6`: Well-crafted fix for #87: the new `secrets-scan.sh` closes every identified bypass (binary attributes, NUL bytes, merge-only secrets, allow comments, silent git failure) with positive controls that fail the check if the scanner regresses, and the test suite exercises each path with a faithful mock scanner. No blocking issues found.\n\nNo findings.\n\nDisagree? Reply on this PR with your reasoning; the reviewer re-reads every reply.\n<!-- ai-review-state W10= -->",
+    "created_at": "2026-12-30T10:24:56-08:00",
+    "id": 151432,
+    "updated_at": "2026-12-30T10:24:56-08:00",
+    "user": "forgejo-actions"
+   }
+  ],
+  "created_at": "2026-12-30T10:22:56-08:00",
+  "head": "refs/pull/255/head",
+  "kind": "pull",
+  "labels": [
+   "merge-queue"
+  ],
+  "merge_commit_sha": "0755fc4833fffeaa480409df16bceeed152b9cb8",
+  "merged": true,
+  "milestone": null,
+  "number": 255,
+  "reviews": [],
+  "state": "closed",
+  "title": "fix(secrets): find a secret the pull request hides from the scan (.gitattributes, a zero byte, a merge or an allow comment did, #87)",
+  "user": "cody"
+ },
+ {
+  "assignees": [],
+  "base": "main",
+  "body": "Closes #87\n\nA pull request could loosen the ruff rules and pass its own code with them in one go. This is the second half of #87; the first made the Secrets check trustworthy.\n\n**Now** the Lint job runs ruff by the pull request's own rules, as before. If the pull request changes a file that holds rules, it runs ruff again by the rules of the commit it started from on main. That run happens in a separate folder, so the checkout stays as it is.\n\n- Rules files are ruff's config files and whatever they `extend` by a relative path.\n- A pull request that changes only rules files passes the second part. That is how a rule gets loosened, or a broken one repaired.\n- `Lint rules: <reason>` in the description skips the second part. The AI review judges the reason, as it does for `Large diff:` and `No tests:`. This is needed because old and new rules can contradict each other: after a Python upgrade, ruff can ask for syntax that the old rules refuse.\n\nThe failure message names all three ways out: fix the code, merge the rules first, or state the reason. Stricter rules still apply at once to the pull request that brings them.\n\nTwo more ways around it are closed: ruff now also reads tracked files that `.gitignore` names, and it never repairs a file before judging it (`fix = true` in the rules did that).\n\n**Not covered:** a `# noqa` comment in the code, which shows in the diff next to the line it excuses. Nor an `extend` through a variable, a link or a path out of the repository; no house repo has one.\n\n**Effect on repos:** none today. I ran it on main of all 56 repos that use this job, and all pass.\n",
+  "closed_at": "2026-12-30T10:52:25-08:00",
+  "comments": [
+   {
+    "body": "<!-- ai-review -->\n**AI review** of `b75355fdf5`: Well-implemented and thoroughly tested change that makes the Lint gate judge a PR by main's ruff rules when the PR modifies those rules, closing the second half of #87. The logic, edge-case handling (symlinks, deleted directories, circular extends, odd filenames), and the `Lint rules:` escape hatch are all correct and covered by tests.\n\nNo findings.\n\nDisagree? Reply on this PR with your reasoning; the reviewer re-reads every reply.\n<!-- ai-review-state W10= -->",
+    "created_at": "2026-12-30T10:52:16-08:00",
+    "id": 151513,
+    "updated_at": "2026-12-30T10:52:16-08:00",
+    "user": "forgejo-actions"
+   }
+  ],
+  "created_at": "2026-12-30T10:49:48-08:00",
+  "head": "refs/pull/256/head",
+  "kind": "pull",
+  "labels": [
+   "merge-queue"
+  ],
+  "merge_commit_sha": "cfd021b429601645c7ba021a860dc32538c78972",
+  "merged": true,
+  "milestone": null,
+  "number": 256,
+  "reviews": [],
+  "state": "closed",
+  "title": "Merge remote-tracking branch 'origin/main' into fix/87-lint-rules (and let a stated reason skip main's old lint rules, #87)",
+  "user": "cody"
+ },
+ {
+  "assignees": [],
+  "base": "main",
+  "body": "Closes #47.\n\n`tools/vendor.py` followed a symlinked folder in the consumer and wrote the shared files wherever it pointed. It now stops before it changes anything, and names the links.\n\nThis is a little stricter than the issue asks: a link that stays inside the repo is refused too. The step that removes retired files already refuses those, so such files could never be cleaned up. A `STANDARD.lock` that is itself a symlink is refused for the same reason.\n\nThe test plants a linked folder, a linked nested folder and a linked lock, and fails without the fix.\n",
+  "closed_at": "2026-12-30T13:12:13-08:00",
+  "comments": [
+   {
+    "body": "<!-- ai-review -->\n**AI review** of `d3bf1bf8ac`: Clean, focused fix for #47: `refuse_links` checks every destination folder and the lock file for symlinks before any write, and the test covers all three cases (top-level folder, nested folder, lock) with proper before/after assertions. No issues found.\n\nNo findings.\n\nDisagree? Reply on this PR with your reasoning; the reviewer re-reads every reply.\n<!-- ai-review-state W10= -->",
+    "created_at": "2026-12-30T13:10:27-08:00",
+    "id": 152012,
+    "updated_at": "2026-12-30T13:10:27-08:00",
+    "user": "forgejo-actions"
+   }
+  ],
+  "created_at": "2026-12-30T13:09:34-08:00",
+  "head": "refs/pull/257/head",
+  "kind": "pull",
+  "labels": [
+   "merge-queue"
+  ],
+  "merge_commit_sha": "e0f76fdff7cc7a6a2ab4187641295f147b844611",
+  "merged": true,
+  "milestone": null,
+  "number": 257,
+  "reviews": [],
+  "state": "closed",
+  "title": "fix(vendor): refuse to write through a symlinked folder or lock (it could put the shared files outside the repo, #47)",
+  "user": "cody"
+ },
+ {
+  "assignees": [],
+  "base": "main",
+  "body": "Closes #48.\n\n`check-standard-sync.py` reported \"in sync\" when `STANDARD.lock` lists no files, so an emptied lock passed with nothing checked. That now fails as a malformed lock. So does a lock that cannot be read at all, which used to end in a traceback with the exit code for drift.\n\n`tools/vendor.py` could write such an empty lock itself: run from a broken checkout without shared files, it would first remove every shared file from the repo. It now stops before it changes anything.\n\nThe check had no tests of its own. The new ones cover an unchanged, an edited and a missing file, and every kind of empty or broken lock.\n",
+  "closed_at": "2026-12-30T13:49:04-08:00",
+  "comments": [
+   {
+    "body": "<!-- ai-review -->\n**AI review** of `eb5f632070`: The fix correctly rejects empty, non-dict, and unreadable locks in check-standard-sync.py and prevents vendor.py from emptying a consumer when its own checkout has no shared files. Tests cover the new branches well and the diff is focused on the linked issue.\n\nNo findings.\n\nDisagree? Reply on this PR with your reasoning; the reviewer re-reads every reply.\n<!-- ai-review-state W10= -->",
+    "created_at": "2026-12-30T13:47:09-08:00",
+    "id": 152202,
+    "updated_at": "2026-12-30T13:47:09-08:00",
+    "user": "forgejo-actions"
+   }
+  ],
+  "created_at": "2026-12-30T13:46:28-08:00",
+  "head": "refs/pull/258/head",
+  "kind": "pull",
+  "labels": [
+   "merge-queue"
+  ],
+  "merge_commit_sha": "97cef3a8d035d22077e4febc6a56a8355af59e7a",
+  "merged": true,
+  "milestone": null,
+  "number": 258,
+  "reviews": [],
+  "state": "closed",
+  "title": "fix(vendor): refuse an empty or unreadable lock (the drift check passed with nothing checked, #48)",
+  "user": "cody"
+ },
+ {
+  "assignees": [],
+  "base": "main",
+  "body": "Closes #211.\n\nThe merge queue tests a labelled pull request on its own branch as a push, where the guards for outside code do not apply. The guide now says that the label goes only on pull requests from a branch in the repo, and what a maintainer does with one from outside.\n\nIt names AGit pull requests as well as forks. The issue mentions both, and on this host outsiders cannot fork, so AGit is the way that matters: such a pull request names this repo as its head.\n",
+  "closed_at": "2026-12-30T13:59:53-08:00",
+  "comments": [
+   {
+    "body": "<!-- ai-review -->\n**AI review** of `c2b14b24fe`: Clean, minimal documentation-only PR that adds a paragraph to docs/adopting.md clarifying that the merge-queue label must only go on in-repo PR heads (not forks or AGit), matching the linked issue #211. No code changes, no tests needed, no security or correctness concerns.\n\nNo findings.\n\nDisagree? Reply on this PR with your reasoning; the reviewer re-reads every reply.\n<!-- ai-review-state W10= -->",
+    "created_at": "2026-12-30T13:58:02-08:00",
+    "id": 152261,
+    "updated_at": "2026-12-30T13:58:02-08:00",
+    "user": "forgejo-actions"
+   }
+  ],
+  "created_at": "2026-12-30T13:57:17-08:00",
+  "head": "refs/pull/259/head",
+  "kind": "pull",
+  "labels": [
+   "merge-queue"
+  ],
+  "merge_commit_sha": "5e4df311d0e0e001b8467ceb3d6191b73276e906",
+  "merged": true,
+  "milestone": null,
+  "number": 259,
+  "reviews": [],
+  "state": "closed",
+  "title": "docs: keep the merge-queue label off outside pull requests (their code would run without the usual guards, #211)",
+  "user": "cody"
+ },
+ {
+  "assignees": [],
+  "base": "main",
+  "body": "Closes #216.\n\nA direct merge is refused here since the repo joined the merge queue, but the notes on held ShellCheck and gitleaks updates still told a person to merge them. They now say to add the `merge-queue` label once the check in the note is done.\nThe guide's sentence that a held update is \"never queued\" now says that Renovate never queues it and a person labels it.\n",
+  "closed_at": "2026-12-30T14:37:41-08:00",
+  "comments": [
+   {
+    "body": "<!-- ai-review -->\n**AI review** of `e5ac8b5425`: The wording changes align the held Renovate pins and adoption guide with the merge-queue flow, and the touched test comment matches the new instruction. I found no correctness, security, data-loss, or rule violations in the diff.\n\nNo findings.\n\nDisagree? Reply on this PR with your reasoning; the reviewer re-reads every reply.\n<!-- ai-review-state W10= -->",
+    "created_at": "2026-12-30T14:37:22-08:00",
+    "id": 152429,
+    "updated_at": "2026-12-30T14:37:22-08:00",
+    "user": "forgejo-actions"
+   }
+  ],
+  "created_at": "2026-12-30T14:31:03-08:00",
+  "head": "refs/pull/260/head",
+  "kind": "pull",
+  "labels": [
+   "merge-queue"
+  ],
+  "merge_commit_sha": "3af094ff6875e15ecdd5ffae359e6d58d7d460c9",
+  "merged": true,
+  "milestone": null,
+  "number": 260,
+  "reviews": [],
+  "state": "closed",
+  "title": "chore: say that held updates are labelled for the merge queue (a direct merge is refused here, #216)",
+  "user": "cody"
+ },
+ {
+  "assignees": [],
+  "base": "main",
+  "body": "Closes #235.\n\nWhen the git host is short of database connections it can answer 200 with parts missing. The nightly issue archive crashed on some of those answers, and would have taken an empty one for the end of a list and saved a shortened archive.\n\nEach answer is now checked for the parts the archive needs. A partial one is asked for again, with the same waits as an error, and fails the run if it stays partial. That includes:\n\n- null where a list belongs (a healthy Forgejo sends `[]`)\n- a list that ends before the count Forgejo sends with it\n- a pull request that comes back without its pull request details, which would be saved as an issue\n- a missing name, title, text or creation date\n\nThe new tests run the whole export against a server that breaks one part of one answer at a time. With the old and the new script, exports of five real repos (1,219 issues and pull requests) are identical. None of them has a formal review, so reviews are covered by the tests only.\n\nA part that may be empty in a healthy answer, such as an issue's milestone, still cannot be told from a missing one.\n",
+  "closed_at": "2026-12-30T16:08:09-08:00",
+  "comments": [
+   {
+    "body": "<!-- ai-review -->\n**AI review** of `7f4ef6c279`: The PR correctly adds structural validation to every API response in the issue archive, retries partial answers with the same backoff as transport errors, and fails the run rather than writing a shortened archive. Tests cover each failure mode from the issue plus a systematic export-level sweep. No problems found.\n\nNo findings.\n\nDisagree? Reply on this PR with your reasoning; the reviewer re-reads every reply.\n<!-- ai-review-state W10= -->",
+    "created_at": "2026-12-30T16:07:48-08:00",
+    "id": 152792,
+    "updated_at": "2026-12-30T16:07:48-08:00",
+    "user": "forgejo-actions"
+   }
+  ],
+  "created_at": "2026-12-30T15:55:27-08:00",
+  "head": "refs/pull/261/head",
+  "kind": "pull",
+  "labels": [
+   "merge-queue"
+  ],
+  "merge_commit_sha": "252d4ba18eb037e474f4a7f5cd96b1a87c44beb3",
+  "merged": true,
+  "milestone": null,
+  "number": 261,
+  "reviews": [],
+  "state": "closed",
+  "title": "fix(archive): never save a partial answer as complete (a host short of connections can answer 200 with parts missing, #235)",
   "user": "cody"
  }
 ]

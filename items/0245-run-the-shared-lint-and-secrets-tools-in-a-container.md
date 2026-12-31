@@ -30,3 +30,9 @@ The shared Lint and Secrets jobs run ruff, yamllint, `py_compile` and gitleaks t
 No other repo's protection changes; its open pull requests only need a new run.
 
 No revert is needed when a runner has no Docker (set `BOX_RUNNER` to a label that has it), or when the image can't be fetched (the jobs work again once its registry answers).
+
+## cody, 2026-12-30T15:05:15-08:00
+
+Decision: The way back is approved for one case only: the new version of the shared Lint and Secrets jobs blocks changes across the repos. Then the maintainers' orchestrator takes both checks off this repo's required list for the one pull request that reverts it, and requires both again right after the merge. gitleaks runs by hand on that change, with the result in a comment. Why: Both checks run from main, so a broken version would also block its own repair.
+
+Decided by: Cody, 2026-12-30.

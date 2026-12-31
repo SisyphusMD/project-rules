@@ -1,7 +1,7 @@
 # #235 Issue archive trusts a 200 answer with parts missing
 
-- Kind: issue, state: open, by cody, created 2026-12-23T05:55:24-08:00
-- Labels: type:bug; milestone: none
+- Kind: issue, state: closed, by cody, created 2026-12-23T05:55:24-08:00
+- Labels: status:in-progress, type:bug; milestone: none
 
 Found while reading the failed runs for #233. When the git host is short of database connections it can answer 200 with parts missing, which the retry added by #234 does not see.
 

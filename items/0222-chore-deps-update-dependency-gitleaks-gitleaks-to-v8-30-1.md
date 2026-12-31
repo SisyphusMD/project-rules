@@ -10,7 +10,7 @@ This PR contains the following updates:
 |---|---|---|
 | [gitleaks/gitleaks](https://github.com/gitleaks/gitleaks) | minor | `8.28.0` → `8.30.1` |
 
-Set `GITLEAKS_SHA256_X64` and `GITLEAKS_SHA256_ARM64` in `.forgejo/workflows/gate-lint.yml` to the checksums of `gitleaks_<version>_linux_x64.tar.gz` and `gitleaks_<version>_linux_arm64.tar.gz` from the release's checksums file before merging; the Secrets job proves only the runner architecture it ran on, so check both against the checksums file.
+Set `GITLEAKS_SHA256_X64` and `GITLEAKS_SHA256_ARM64` in `.forgejo/workflows/gate-lint.yml` to the checksums of `gitleaks_<version>_linux_x64.tar.gz` and `gitleaks_<version>_linux_arm64.tar.gz` from the release's checksums file before you add the `merge-queue` label; the Secrets job proves only the runner architecture it ran on, so check both against the checksums file.
 
 ---
 
@@ -90,13 +90,13 @@ Set `GITLEAKS_SHA256_X64` and `GITLEAKS_SHA256_ARM64` in `.forgejo/workflows/gat
 ---
 
 Refs #67: the standing issue for dependency updates, which the issue-link check requires every pull request to name.
-<!--renovate-debug:eyJjcmVhdGVkSW5WZXIiOiI0NS40NC40IiwibGFiZWxzIjpbXSwidGFyZ2V0QnJhbmNoIjoibWFpbiIsInVwZGF0ZWRJblZlciI6IjQ1LjQ4LjUifQ==-->
+<!--renovate-debug:eyJjcmVhdGVkSW5WZXIiOiI0NS40NC40IiwibGFiZWxzIjpbXSwidGFyZ2V0QnJhbmNoIjoibWFpbiIsInVwZGF0ZWRJblZlciI6IjQ1LjYwLjIifQ==-->
 
 
 ## forgejo-actions, 2026-12-20T09:17:03-08:00
 
 <!-- ai-review -->
-**AI review** of `acc7d1c6da`: GITLEAKS_VERSION is bumped to 8.30.1 but the two SHA-256 checksums remain the 8.28.0 values, so the Secrets job's download step will fail verification. The PR description itself calls this out as a required pre-merge step.
+**AI review** of `acc7d1c6da`: The gitleaks version is bumped to 8.30.1 but the SHA-256 checksums for both architectures still hold the 8.28.0 values, which will cause the Secrets job to fail checksum verification. The PR description itself mandates updating both before merging.
 
 ### Open
 
