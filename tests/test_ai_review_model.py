@@ -495,7 +495,7 @@ def answer(*findings):
 class MainReasks(unittest.TestCase):
     """A malformed answer is put back to the model once; a second one fails the check but is shown."""
 
-    def run_main(self, answers, prior=None, comments=None, diff="diff --git a/x b/x\n", sources=None):
+    def run_main(self, answers, prior=None, comments=None, diff="diff --git a/x b/x\n", sources=None, rules=""):
         posted, statuses, asked = [], [], []
         self.reads = []
         self.schemas = []
@@ -534,7 +534,7 @@ class MainReasks(unittest.TestCase):
         with (mock.patch.dict(os.environ, {**ENV, "PR": "7"}),
               mock.patch.object(ai_review, "api", api),
               mock.patch.object(ai_review, "pages", lambda path: iter(comments)),
-              mock.patch.object(ai_review, "repo_rules", lambda: ""),
+              mock.patch.object(ai_review, "repo_rules", lambda: rules),
               mock.patch.object(ai_review, "set_status", lambda *a: statuses.append(a)),
               mock.patch.object(ai_review, "ask_model", ask),
               contextlib.redirect_stdout(out)):
@@ -741,6 +741,147 @@ class MainReasks(unittest.TestCase):
             except SystemExit as e:
                 code = e.code
         return code, statuses, posted, None
+
+
+OLD, NEW = "a" * 40, "b" * 40
+DIFF = """diff --git a/x.py b/x.py
+index 1111111111..2222222222 100644
+--- a/x.py
++++ b/x.py
+@@ -3,2 +3,2 @@ def f():
+ same
+-old
++new
+"""
+
+
+class UnchangedInput(unittest.TestCase):
+    """A branch updated from main shows the model nothing new, so its last passing review stands."""
+
+    run_main = MainReasks.run_main
+
+    def review(self, sha, answers=(), body=None, *, pr=None, replies=(), env=None, rules="", diff=DIFF):
+        """One run on head `sha`, with the marker comment `body` an earlier run left."""
+        pr = {**PR, "head": {"sha": sha}, **(pr or {})}
+        comments = [*([{"id": 1, "user": {"login": ai_review.BOT}, "body": body}] if body else []),
+                    *({"id": 2, "user": {"login": "cody"}, "created_at": "now", "body": r} for r in replies)]
+        with mock.patch.dict(globals(), PR=pr, ENV={**ENV, "MODEL": "m", **(env or {})}), \
+                mock.patch.object(ai_review, "MAX_DIFF", 5000):
+            return self.run_main(answers, comments=comments, diff=diff, rules=rules)
+
+    def passed(self, *findings, **changed):
+        code, statuses, posted, _ = self.review(OLD, [answer(*findings)], **changed)
+        self.assertEqual((code, statuses[-1][1]), (0, "success"))
+        return posted[0]
+
+    def assert_read_again(self, body, **changed):
+        _, statuses, posted, asked = self.review(NEW, [answer()], body=body, **changed)
+        self.assertEqual(len(asked), 1)
+        self.assertTrue(posted[0].startswith(f"{ai_review.MARKER}\n**AI review** of `{NEW[:10]}`: s"))
+        self.assertNotIn("nothing it reads has changed", statuses[-1][2])
+
+    def test_a_branch_updated_from_main_keeps_its_passing_review(self):
+        body = self.passed(GOOD)
+        moved = DIFF.replace("1111111111..2222222222", "3333333333..4444444444")
+        code, statuses, posted, asked = self.review(NEW, body=body, diff=moved)
+        self.assertEqual((code, asked), (0, []))
+        self.assertEqual(statuses[-1], (NEW, "success", "No blocking findings (1 total); nothing it reads has changed since aaaaaaaaaa"))
+        # The comment names the new head and keeps every finding and its state.
+        self.assertEqual(posted[0], body.replace("`aaaaaaaaaa`", "`bbbbbbbbbb` (read at `aaaaaaaaaa`; nothing it reads has changed since)", 1))
+        # The next update still names the commit that was read.
+        _, statuses, again, asked = self.review("c" * 40, body=posted[0])
+        self.assertEqual(asked, [])
+        self.assertIn("of `cccccccccc` (read at `aaaaaaaaaa`;", again[0])
+        self.assertIn("since aaaaaaaaaa", statuses[-1][2])
+
+    def test_anything_the_model_reads_brings_a_new_review(self):
+        body = self.passed(GOOD)
+        for what, changed in {
+            "a changed line": {"diff": DIFF.replace("+new", "+newer")},
+            "a changed line around it": {"diff": DIFF.replace(" same", " other")},
+            "a moved hunk": {"diff": DIFF.replace("@@ -3,2 +3,2", "@@ -9,2 +9,2")},
+            "a new mode": {"diff": DIFF.replace("index 1", "old mode 100644\nnew mode 100755\nindex 1")},
+            "another file": {"diff": DIFF + DIFF.replace("x.py", "y.py")},
+            "the title": {"pr": {"title": "another"}},
+            "the description": {"pr": {"body": "No tests: because"}},
+            "a reply": {"replies": ["F1 is wrong"]},
+            "the rules": {"rules": "a new rule"},
+            "the model": {"env": {"MODEL": "other"}},
+        }.items():
+            with self.subTest(what):
+                self.assert_read_again(body, **changed)
+        with mock.patch.object(ai_review, "linked_issues", lambda text: "#1 a new decision"), self.subTest("a linked issue"):
+            self.assert_read_again(body)
+        with mock.patch.object(ai_review, "SYSTEM", "review harder"), self.subTest("the instructions"):
+            self.assert_read_again(body)
+
+    def test_a_risk_label_added_since_brings_a_review_on_the_strong_route(self):
+        env = {"LLM_URL_STRONG": "http://strong", "MODEL_STRONG": "strong"}
+        risky = {"labels": [{"name": "risk:backup"}]}
+        body = self.passed(env=env)
+        with mock.patch.object(ai_review, "risk_labels", lambda: {"risk:backup"}), \
+                mock.patch.dict(ai_review.ROUTE):
+            self.assert_read_again(body, env=env, pr=risky)
+            self.assertTrue(ai_review.ROUTE["strong"])
+
+    def test_the_status_names_the_route_that_read_it(self):
+        env = {"LLM_URL_STRONG": "http://strong", "MODEL_STRONG": "strong"}
+        for strong in (True, False):
+            with self.subTest(strong=strong), mock.patch.dict(ai_review.ROUTE, strong=False):
+                def ask(*a, strong=strong, **kw):
+                    ai_review.ROUTE["strong"] = strong  # The primary did not start answering in time.
+                    return answer()
+                with mock.patch.object(ai_review, "get_result", ask):
+                    body = self.passed(env=env)
+                self.assertEqual(" strong -->" in body, strong)
+                ai_review.ROUTE["strong"] = False
+                _, _, again, asked = self.review(NEW, body=body, env=env)
+                self.assertEqual((asked, ai_review.ROUTE["strong"]), ([], strong))
+                self.assertEqual(" strong -->" in again[0], strong)
+
+    def test_a_binary_file_is_told_apart_by_its_blob(self):
+        binary = "diff --git a/i.png b/i.png\nindex 1111111..2222222 100644\nBinary files a/i.png and b/i.png differ\n"
+        body = self.passed(diff=binary)
+        self.assertEqual(self.review(NEW, body=body, diff=binary)[3], [])
+        self.assert_read_again(body, diff=binary.replace("2222222", "3333333"))
+
+    def test_a_change_the_model_is_not_shown_still_brings_a_new_review(self):
+        gone = "diff --git a/z b/z\ndeleted file mode 100644\nindex 1111111..0000000\n--- a/z\n+++ /dev/null\n@@ -1,1 +0,0 @@\n-"
+        self.assert_read_again(self.passed(diff=gone + "one\n"), diff=gone + "two\n")
+        lock = "diff --git a/uv.lock b/uv.lock\nindex 1..2\n--- a/uv.lock\n+++ b/uv.lock\n@@ -0,0 +1,1 @@\n+"
+        self.assert_read_again(self.passed(diff=lock + "a" * 6000 + "\n"), diff=lock + "b" * 6000 + "\n")
+
+    def test_a_review_that_did_not_pass_is_never_reused(self):
+        blocker = {**GOOD, "severity": "blocking", "file": "x.py", "line": 3, "quote": "new"}
+        for answers in ([answer(blocker)], [answer(BAD), answer(BAD)]):
+            code, statuses, posted, _ = self.review(OLD, answers)
+            self.assertEqual((code, statuses[-1][1]), (1, "failure"))
+            self.assertIn("\n<!-- ai-review-input none -->\n", posted[0])
+            self.assert_read_again(posted[0])
+
+    def test_an_open_blocker_in_the_state_is_never_reused(self):
+        body = self.passed(GOOD)
+        state = base64.b64encode(json.dumps([{**GOOD, "severity": "blocking", "line": 1}]).encode()).decode()
+        body = re.sub(r"ai-review-state \S+", f"ai-review-state {state}", body)
+        _, _, _, asked = self.review(NEW, [answer(), answer()], body=body)
+        self.assertEqual(len(asked), 1)
+
+    def test_a_marker_quoted_in_the_text_is_not_the_last_review(self):
+        good = self.passed()
+        line = re.search(r"<!-- ai-review-input \w{64}(?: strong)? -->", good)[0]
+        # A comment from before this marker existed, and one whose review did not pass.
+        self.assert_read_again(good.replace(line + "\n", "").replace("`: s", f"`: s\n{line}\n<!-- ai-review-state W10= -->", 1))
+        self.assert_read_again(good.replace(line, "<!-- ai-review-input none -->").replace("`: s", f"`: s {line}", 1))
+
+    def test_a_comment_with_another_heading_is_read_again(self):
+        self.assert_read_again(self.passed().replace("**AI review** of", "**Review** of"))
+
+    def test_only_the_reviewers_own_comment_counts(self):
+        body = self.passed()
+        with mock.patch.object(ai_review, "BOT", "someone-else"):
+            _, _, _, asked = self.review(NEW, [answer()])
+        self.assertEqual(len(asked), 1)
+        self.assert_read_again(None, replies=[body])
 
 
 class QuotedFindings(unittest.TestCase):

@@ -110,7 +110,8 @@ and nowhere else. How code, tests and docs are written is in [conventions/][conv
     Fix what is real and push. When a finding is wrong, reply on the PR
     with the reason (the code is correct, the case cannot occur, a decision requires it, or
     the cost outweighs the risk); it re-reviews. Taste and "temporary" are not reasons. A
-    blocking finding it keeps goes to the maintainer; never route around it.
+    blocking finding it keeps goes to the maintainer; never route around it. A push that
+    changes nothing the reviewer reads, such as an update from `main`, keeps a passing review.
 17. **Read the whole review** (every comment, finding and check) before reporting its outcome.
 18. **Merge one PR at a time**, then clean up once `main` provably contains the PR's head. On a
     repo that merges through the merge queue, merging is a maintainer adding the `merge-queue`

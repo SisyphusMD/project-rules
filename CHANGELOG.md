@@ -6,6 +6,9 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+- The AI review does not read a pull request again when nothing it reads has changed since it last passed, as when a
+  branch is only updated from `main`. One in five reviews in six busy repositories was such a repeat. It also no longer
+  reads the Dependency Dashboard's text, which changes with nearly every merge (#180).
 - `packaging/push-tag.sh` no longer puts a token on the command line of git or curl, where any process on the machine
   could read it. Pass `-` as the token and set `TOKEN` in the environment to keep it off the script's own command line
   too. A token as the argument still works (#195).
