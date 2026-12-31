@@ -1,8 +1,11 @@
 #!/usr/bin/env bash
 # Push an annotated release tag atomically with its commit's branch, then best-effort nudge the
 # push-mirrors to propagate it immediately.
-#   push-tag.sh <tag> <token> <branch-ref>
-#   push-tag.sh <tag> <token> --merged-commit <verified-merge-sha>
+#   TOKEN=<token> push-tag.sh <tag> - <branch-ref>
+#   TOKEN=<token> push-tag.sh <tag> - --merged-commit <verified-merge-sha>
+#
+# Any process on the machine can read a command line, so the token comes from the environment and
+# goes to git and curl without appearing in their arguments. A token in place of the `-` still works.
 #
 # Used by release.yml's tag job only. prerelease.yml is dispatchable from any branch, so its own
 # push step is kept inline rather than handing the repo-write PAT to a script whose content would
@@ -13,9 +16,10 @@
 # later force-push retarget the version silently. Mirror-sync is warn-only: a scope refusal or
 # hiccup there must never fail a release whose refs already fanned out via sync_on_commit.
 set -euo pipefail
-tag="${1:?usage: push-tag.sh <tag> <token> <branch-ref> | --merged-commit <sha>}"
-token="${2:?usage: push-tag.sh <tag> <token> <branch-ref> | --merged-commit <sha>}"
-branch_ref="${3:?usage: push-tag.sh <tag> <token> <branch-ref> | --merged-commit <sha>}"
+tag="${1:?usage: TOKEN=<token> push-tag.sh <tag> - <branch-ref> | --merged-commit <sha>}"
+token="${2:?usage: TOKEN=<token> push-tag.sh <tag> - <branch-ref> | --merged-commit <sha>}"
+[ "$token" != - ] || token="${TOKEN:?a - for the token reads it from TOKEN}"
+branch_ref="${3:?usage: TOKEN=<token> push-tag.sh <tag> - <branch-ref> | --merged-commit <sha>}"
 target="$(git rev-parse HEAD)"
 if [ "$branch_ref" = --merged-commit ]; then
   target="${4:?--merged-commit needs the verified merge SHA}"
@@ -47,20 +51,26 @@ fi
 test -z "$(git status --porcelain)"
 
 AUTH_B64=$(printf 'x-access-token:%s' "$token" | base64 | tr -d '\n')
-auth="http.extraheader=Authorization: Basic ${AUTH_B64}"
+# As `git -c`, on top of any settings already passed this way.
+git_auth() (
+  n="${GIT_CONFIG_COUNT:-0}"
+  export GIT_CONFIG_COUNT="$((n + 1))" "GIT_CONFIG_KEY_$n=http.extraheader" \
+    "GIT_CONFIG_VALUE_$n=Authorization: Basic ${AUTH_B64}"
+  git "$@"
+)
 if [ "$branch_ref" = --merged-commit ]; then
   tag_ref="refs/tags/$tag"
   # A retry may have a different annotation object. A non-forced push cannot replace
   # the authoritative tag. Read its peeled commit to distinguish a replay from a conflict.
-  git -c "$auth" push origin "$tag_ref:$tag_ref" \
+  git_auth push origin "$tag_ref:$tag_ref" \
     || echo "::warning::Tag push did not report success. Checking the primary's tag."
-  advertised=$(git -c "$auth" ls-remote origin "$tag_ref" "$tag_ref^{}")
+  advertised=$(git_auth ls-remote origin "$tag_ref" "$tag_ref^{}")
   peeled=$(awk -v ref="$tag_ref^{}" '$2 == ref {print $1}' <<< "$advertised")
   [ "$peeled" = "$target" ] || { echo "::error::Remote tag does not identify the verified release"; exit 1; }
   pushed_tag_object=$(awk -v ref="$tag_ref" '$2 == ref {print $1}' <<< "$advertised")
   [[ "$pushed_tag_object" =~ ^[0-9a-f]{40}$ ]]
 else
-  git -c "$auth" push --atomic origin "HEAD:${branch_ref}" "$tag"
+  git_auth push --atomic origin "HEAD:${branch_ref}" "$tag"
 fi
 
 # Fire the sync, then verify the OUTCOME on the mirror itself.
@@ -85,7 +95,7 @@ want_obj="${pushed_tag_object:-$(git rev-parse "refs/tags/${tag}")}"
 mirror_has_tag() {
   [ -n "${PROJECT_REPO_SLUG:-}" ] || return 2   # nothing to check against
   code=$(curl -sS -o "$mirror_ref_json" -w '%{http_code}' --max-time 30 \
-    -H "Authorization: Bearer ${GH_REPO_READ_PAT}" \
+    -H @<(printf 'Authorization: Bearer %s' "$GH_REPO_READ_PAT") \
     "https://api.github.com/repos/${PROJECT_REPO_SLUG}/git/ref/tags/${tag}" 2>/dev/null) || return 2
   case "$code" in
     200) : ;;
@@ -103,7 +113,7 @@ mirror_has_tag() {
 # One mutating request, then read-only polling. Repeating the POST would re-trigger a sync that
 # may already be in flight, and a timed-out request can still have been applied; the retry that
 # is safe to repeat is the GET.
-curl -fsS --max-time 30 -X POST -H "Authorization: token ${token}" \
+curl -fsS --max-time 30 -X POST -H @<(printf 'Authorization: token %s' "$token") \
   "${GITHUB_SERVER_URL}/api/v1/repos/${GITHUB_REPOSITORY}/push_mirrors-sync" >/dev/null 2>&1 \
   || echo "::warning::push_mirrors-sync refused (PAT scope); relying on sync_on_commit"
 

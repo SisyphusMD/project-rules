@@ -6,6 +6,9 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+- `packaging/push-tag.sh` no longer puts a token on the command line of git or curl, where any process on the machine
+  could read it. Pass `-` as the token and set `TOKEN` in the environment to keep it off the script's own command line
+  too. A token as the argument still works (#195).
 - `conventions/shell-and-workflows.md` said a skipped required check blocks a merge. Forgejo counts it as passed, so a
   required job behind a path gate is now written to run when the gate fails (#188).
 - The AI review no longer takes an answer as a verdict when the model server ended it for an unusual reason, such as a

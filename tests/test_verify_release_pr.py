@@ -1,4 +1,6 @@
+import base64
 import json
+import shutil
 import subprocess
 import sys
 from pathlib import Path
@@ -126,6 +128,61 @@ def test_refuses_late_release_that_would_go_backwards(release):
     git("push", "origin", "v1.2.4")
     git("tag", "-d", "v1.2.4")
     assert "newer" in run().stderr
+
+
+@pytest.mark.parametrize("ref", ["--merged-commit", "refs/heads/main"])
+@pytest.mark.parametrize("argument", ["-", "s3cret"])
+def test_push_keeps_the_token_off_every_command_line(release, tmp_path, monkeypatch, ref, argument):
+    pr, git, _ = release
+    # With a branch the script pushes HEAD, so that is what the tag has to name.
+    target = pr["merge_commit_sha"] if ref.startswith("--") else git("rev-parse", "HEAD")
+    git("tag", "-a", "-m", "release", "v1.2.3", target)
+    fake_bin = tmp_path / ".git" / "test-bin"
+    fake_bin.mkdir()
+    log = fake_bin / "log"
+    # Each notes its arguments, and what it was handed out of their sight.
+    for name, body in {
+        "git": f'echo "$1 $GIT_CONFIG_COUNT $GIT_CONFIG_KEY_0 $GIT_CONFIG_KEY_1 $GIT_CONFIG_VALUE_1" >> "{log}.git"; exec {shutil.which("git")} "$@"',
+        "curl": f'for a in "$@"; do [ "$last" != -H ] || header=$(cat "${{a#@}}"); last=$a; done; echo "$last $header" >> "{log}.curl"; exit 1',
+        "sleep": "exit 0",
+    }.items():
+        (fake_bin / name).write_text(f'#!/bin/bash\necho "$0 $*" >> "{log}"\n{body}\n')
+        (fake_bin / name).chmod(0o700)
+    # The mirror probe needs project.env, so the script runs from a copy that has one.
+    script = fake_bin / "push-tag.sh"
+    shutil.copy(VERIFY.with_name("push-tag.sh"), script)
+    (fake_bin / "project.env").write_text("PROJECT_REPO_SLUG=owner/mirror\n")
+    for key, value in {"PATH": f"{fake_bin}:/usr/bin:/bin", "GITHUB_REPOSITORY": REPO,
+                       "TOKEN": "s3cret" if argument == "-" else "not-this-one",
+                       "GITHUB_SERVER_URL": "https://forge.example.test", "GH_REPO_READ_PAT": "r3adonly",
+                       "GIT_CONFIG_COUNT": "1", "GIT_CONFIG_KEY_0": "core.quotepath",
+                       "GIT_CONFIG_VALUE_0": "off"}.items():
+        monkeypatch.setenv(key, value)
+
+    result = subprocess.run(["bash", script, "v1.2.3", argument, ref, *([target] if ref.startswith("--") else [])],
+                            cwd=tmp_path, capture_output=True, text=True, check=False)
+    assert result.returncode == 0, result.stderr
+    basic = base64.b64encode(b"x-access-token:s3cret").decode()
+    arguments = log.read_text()
+    assert " push " in arguments and "push_mirrors-sync" in arguments and "api.github.com" in arguments
+    for secret in ("s3cret", basic, "r3adonly"):
+        assert secret not in arguments + result.stdout + result.stderr
+    remote = [line.split(" ", 1) for line in (fake_bin / "log.git").read_text().splitlines()
+              if line.startswith(("push ", "ls-remote "))]
+    assert [command for command, _ in remote] == (["push", "ls-remote"] if ref.startswith("--") else ["push"])
+    assert {settings for _, settings in remote} == {
+        f"2 core.quotepath http.extraheader Authorization: Basic {basic}"}
+    assert set((fake_bin / "log.curl").read_text().splitlines()) == {
+        f"https://forge.example.test/api/v1/repos/{REPO}/push_mirrors-sync Authorization: token s3cret",
+        "https://api.github.com/repos/owner/mirror/git/ref/tags/v1.2.3 Authorization: Bearer r3adonly"}
+
+
+def test_push_refuses_a_missing_token(release, monkeypatch):
+    monkeypatch.delenv("TOKEN", raising=False)
+    result = subprocess.run(["bash", VERIFY.with_name("push-tag.sh"), "v1.2.3", "-", "refs/heads/main"],
+                            capture_output=True, text=True, check=False)
+    assert result.returncode != 0
+    assert "TOKEN" in result.stderr
 
 
 def test_push_protects_main_and_existing_tags(release, tmp_path, monkeypatch):

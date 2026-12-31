@@ -44,9 +44,9 @@ Projects that prepare on a licensed local toolchain or on a maintenance channel
 may supply equivalent exact-candidate evidence in their publish verifier.
 
 Create an annotated tag at the returned commit. Push it with
-`packaging/push-tag.sh <tag> <token> --merged-commit <sha>` or the repository's
-equivalent tag-only publisher. The push must never update `main` or replace an
-existing tag. A retry with an existing annotated tag on the same commit can
+`packaging/push-tag.sh <tag> - --merged-commit <sha>`, with the token in the environment as
+`TOKEN`, or the repository's equivalent tag-only publisher. The push must never update `main` or
+replace an existing tag. A retry with an existing annotated tag on the same commit can
 continue using that tag after checking its exact ref and target. Serialize stable
 release publishes within each repository. Keep write credentials scoped to it and present
 only in the trusted publish job.
