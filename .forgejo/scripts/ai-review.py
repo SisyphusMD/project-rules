@@ -27,6 +27,7 @@ import codecs
 import errno
 import functools
 import http.client
+import io
 import itertools
 import json
 import os
@@ -782,9 +783,15 @@ def restate(messages, note, allow_plain=True):
     except urllib.error.HTTPError as e:
         # 400 is also how a server says the prompt is too long; only a refusal of the format itself
         # is worth asking again without it.
-        detail = e.read().decode("utf-8", "replace") if e.code in (400, 422) else ""
-        if not allow_plain or not re.search(r"response_format|json_schema|schema|grammar", detail, re.I):
+        if e.code not in (400, 422):
             raise
+        try:
+            body = e.read()
+        except TimeoutError as stall:
+            raise ModelStalled(f"HTTP {e.code} without its reason for {MODEL_STALL}s") from stall
+        if not allow_plain or not re.search(rb"response_format|json_schema|schema|grammar", body, re.I):
+            # A body reads only once, and main() puts it in the status.
+            raise urllib.error.HTTPError(e.url, e.code, e.msg, e.headers, io.BytesIO(body)) from None
         print(f"the model server refused a json_schema answer (HTTP {e.code}); asking without one")
         return ask_model(retry)
 

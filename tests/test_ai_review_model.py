@@ -404,10 +404,16 @@ class MainFailsClosed(unittest.TestCase):
     def test_a_forgejo_timeout_is_not_called_a_model_stall(self):
         # A timeout outside the model call, such as fetching the diff, keeps its own diagnosis.
         for error in (TimeoutError("timed out"), ai_review.urllib.error.URLError(TimeoutError("timed out"))):
-            statuses = []
-            self.run_main(lambda *a, out=statuses: out.append(a), ask_model=mock.Mock(side_effect=error))
+            def api(method, path, data=None, raw=False, error=error):
+                if raw:
+                    raise error
+                return PR if method == "GET" else {}
+
+            statuses, model = [], mock.Mock()
+            self.run_main(lambda *a, out=statuses: out.append(a), api=api, ask_model=model)
             self.assertEqual(statuses[-1][1], "error")
             self.assertTrue(statuses[-1][2].startswith("Review could not run:"), statuses[-1][2])
+            model.assert_not_called()
 
     def test_the_job_limit_leaves_the_script_time_to_post(self):
         wf = yaml.safe_load((SCRIPT.parents[2] / ".forgejo/workflows/review.yml").read_text())
@@ -1090,8 +1096,21 @@ class Restate(unittest.TestCase):
             self.assertEqual((result, calls), (answer(GOOD), [ai_review.ANSWER_SCHEMA, None]))
 
     def test_a_400_for_another_reason_is_not_retried_without_the_schema(self):
-        with self.assertRaises(ai_review.urllib.error.HTTPError):
-            self.refused(400, b'{"error": "prompt is longer than the context window"}')
+        body = b'{"error": "prompt is longer than the context window"}'
+        with self.assertRaises(ai_review.urllib.error.HTTPError) as raised:
+            self.refused(400, body)
+        # main() reads the body again for the status.
+        self.assertEqual((raised.exception.code, raised.exception.read()), (400, body))
+
+    def test_a_refused_retry_that_stalls_in_its_body_is_a_model_stall(self):
+        for code in (400, 422):
+            body = mock.Mock()
+            body.read.side_effect = TimeoutError("timed out")
+            ask = mock.Mock(side_effect=ai_review.urllib.error.HTTPError("u", code, "refused", {}, body))
+            with (mock.patch.object(ai_review, "ask_model", ask),
+                  self.assertRaisesRegex(ai_review.ModelStalled, f"HTTP {code}")):
+                ai_review.restate([], "note")
+            ask.assert_called_once()
 
     def test_other_http_errors_on_the_retry_still_fail_closed(self):
         def ask(messages, schema=None):
