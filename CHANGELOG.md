@@ -6,6 +6,8 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+- The AI review is told today's date. It took the date of a release made on January 1 for a future placeholder and
+  blocked the release (#270).
 - The AI review does not read a pull request again when nothing it reads has changed since it last passed, as when a
   branch is only updated from `main`. One in five reviews in six busy repositories was such a repeat. It also no longer
   reads the Dependency Dashboard's text, which changes with nearly every merge (#180).
