@@ -71,8 +71,8 @@ jobs:
         env:
           RELEASE_TAG: ${{ startsWith(github.ref, 'refs/tags/v') && github.ref_name || '' }}
         run: coverage run -m pytest -q tests/
-      - name: The gate scripts are fully tested
-        # A line no test runs could let a pull request past a rule in every repo (#9).
+      - name: The safety-critical code is fully tested
+        # A line no test runs could let a pull request past a rule in every repo, or a copy drift (#9, #273).
         run: |
           set -euo pipefail
           coverage combine -q
