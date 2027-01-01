@@ -51,10 +51,8 @@ def changes(base, head):
     out = subprocess.check_output(
         ["git", "diff", "--raw", "-z", "-M", "--diff-filter=ACMRT", f"{base}...{head}"])
     # -z: ":oldmode newmode oldsha newsha STATUS\0path\0", or for a rename or copy old\0new\0.
-    fields = iter(os.fsdecode(out).split("\0"))
+    fields = iter(os.fsdecode(out).split("\0")[:-1])
     for meta in fields:
-        if not meta:
-            break
         old, new, _, _, status = meta.lstrip(":").split(" ")
         path = next(fields)
         if status[0] in "RC":
