@@ -52,3 +52,6 @@ htmlcov/
 /package-smoke-*/
 /homebrew-smoke-result/
 /notes.md
+
+# One file per measured process, until `coverage combine` joins them.
+.coverage.*
