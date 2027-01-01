@@ -36,3 +36,11 @@ No revert is needed when a runner has no Docker (set `BOX_RUNNER` to a label tha
 Decision: The way back is approved for one case only: the new version of the shared Lint and Secrets jobs blocks changes across the repos. Then the maintainers' orchestrator takes both checks off this repo's required list for the one pull request that reverts it, and requires both again right after the merge. gitleaks runs by hand on that change, with the result in a comment. Why: Both checks run from main, so a broken version would also block its own repair.
 
 Decided by: Cody, 2026-12-30.
+
+## cody, 2026-12-31T13:27:01-08:00
+
+Status, December 31: the change and its way back are finished and tested on the current `main`, and wait for clearance. Nothing is pushed yet.
+
+## cody, 2026-12-31T14:28:16-08:00
+
+Status, December 31: the final version also ran on the second server's runners, green on a clean commit and red on planted faults for the right reasons. The image step took under a second each time and downloaded no layers. The merge is planned for January 2.

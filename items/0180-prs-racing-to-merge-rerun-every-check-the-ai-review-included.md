@@ -1,7 +1,7 @@
 # #180 PRs racing to merge rerun every check, the AI review included, each time main moves
 
-- Kind: issue, state: open, by cody, created 2026-11-28T19:57:49-08:00
-- Labels: status:ready, type:feature; milestone: none
+- Kind: issue, state: closed, by cody, created 2026-11-28T19:57:49-08:00
+- Labels: status:in-progress, type:feature; milestone: none
 
 ## Problem
 
@@ -29,3 +29,21 @@ Observed 2026-11-28 evening:
 Related: #162 (cap concurrent AI reviews), #164 (costly jobs only when a PR changes what they test), #169 (Codex route for the AI review), #178 (temporary exemption while the Studio is saturated).
 
 Cody (2026-11-28, about 20:00 PT): "I want you to create the correct issue in the correct repo to say we need to fix this whole rerun racing situation". Earlier: "we also built a system already so prs racing to merge don't have to re-review over and over, seems we're still re-reviewing over and over?"
+
+## cody, 2026-12-31T05:58:18-08:00
+
+December 31, 6:00 AM PT. The last part is merged in PR 267 and live in every repo, since they all run the review from here.
+
+- **Racing merges:** settled by the merge queue, which 41 of the 42 protected repos use (all but bryantserver/hours-tool).
+- **Repeated reviews:** a review that passed now stands while nothing the model reads has changed. In six busy repos, 199 of about 1,050 recent reviews had an identical diff. How many are saved depends on the rest too: a new comment on a linked issue still brings a new review.
+- **Cancelling stale runs:** not done, on purpose. Runs are queued instead, because Forgejo can post a cancelled run's failure over a newer pass (#183).
+
+I am watching the first live reviews and will add the first reuse here.
+
+Written by an assistant session on Cody's behalf.
+
+## cody, 2026-12-31T06:15:48-08:00
+
+December 31, 6:20 AM PT. First live reuse: bryantserver/outpost PR 7 was reviewed twice at 6:09 AM. The second run passed with "No blocking findings (1 total); nothing it reads has changed since dbdb512943" and did not ask the model. The first new reviews there and in SisyphusMD/whiskerless PR 318 passed too, and no review has failed since the merge.
+
+Written by an assistant session on Cody's behalf.

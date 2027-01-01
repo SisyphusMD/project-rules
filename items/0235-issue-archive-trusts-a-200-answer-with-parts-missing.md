@@ -22,3 +22,9 @@ A run started by hand on this repo with the new script saved all 261 issues and 
 Not seen yet: a real partial answer met by the new script. No repo checked has a formal review, so that part is covered by tests only. If a healthy archive run fails with "the answer has no usable ...", reopen this issue.
 
 Written by an assistant session on Cody's behalf.
+
+## cody, 2026-12-31T02:46:48-08:00
+
+December 31, 2:50 AM PT. First nightly run with the new script: green in all 43 repos that have the workflow. In the runs I read, the export was complete: bryantserver/nas 278 issues and PRs with #278 the newest, and this repo 265 with #265 the newest.
+
+Written by an assistant session on Cody's behalf.
