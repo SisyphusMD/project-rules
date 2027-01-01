@@ -102,9 +102,11 @@ jobs:
       - name: Every gate script is there and parses
         run: |
           set -euo pipefail
-          for name in ai-review copies-match diff-size issue-archive issue-link manifest tests-with-code; do
-            python3 -I -m py_compile "/tmp/gate/.forgejo/scripts/$name.py"
+          for name in ai-review copies-match diff-size issue-archive issue-link lint-python manifest tests-with-code; do
+            test -f "/tmp/gate/.forgejo/scripts/$name.py"
           done
+          # All of them, so a new script cannot be missed here.
+          python3 -I -m py_compile /tmp/gate/.forgejo/scripts/*.py
 
   hygiene:
     name: Shell scripts

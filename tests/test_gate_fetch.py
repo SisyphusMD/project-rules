@@ -25,6 +25,8 @@ GATE_JOBS = {
     ("gate.yml", "copies-match"): "copies-match",
     ("review.yml", "review"): "ai-review",
 }
+# A second script in the same job, so that a repo needs no new required check for it.
+ALSO = {("gate.yml", "issue-link"): ["no-ai-credit"]}
 
 
 def steps(workflow: str, job: str) -> list[dict]:
@@ -44,10 +46,11 @@ def test_gate_job_runs_only_the_fetched_script(where: tuple[str, str], script: s
     # The manifest step's reader is the fetched copy too; test_owner_manifest.py covers it.
     runs = "\n".join(step.get("run", "") for step in found if step.get("name") != MANIFEST)
     used = re.findall(r"(\S*\.forgejo/scripts/\S+)", runs)
-    assert used == [f"/tmp/gate/.forgejo/scripts/{script}.py"]
+    assert used == [f"/tmp/gate/.forgejo/scripts/{name}.py" for name in [script, *ALSO.get(where, [])]]
 
 
-@pytest.mark.parametrize(("where", "script"), GATE_JOBS.items())
+@pytest.mark.parametrize(
+    ("where", "script"), [*GATE_JOBS.items(), *((where, name) for where, names in ALSO.items() for name in names)])
 def test_the_job_fails_when_its_fetched_script_does(
     where: tuple[str, str], script: str, tmp_path: Path
 ) -> None:
@@ -58,7 +61,7 @@ def test_the_job_fails_when_its_fetched_script_does(
     identity = ["-c", "user.name=t", "-c", "user.email=t@example.invalid"]
     subprocess.run(["git", "-C", tmp_path, *identity, "commit", "-q", "--allow-empty", "-m", "c"],
                    check=True)
-    step = steps(*where)[-1]
+    step = next(s for s in steps(*where) if f"/scripts/{script}.py" in s.get("run", ""))
     env = {**os.environ, "BASE_SHA": "HEAD", "HEAD_SHA": "HEAD", "TOKEN": "x"}
     run = step["run"].replace("/tmp/gate", str(tmp_path / "gate"))
     result = subprocess.run(["bash", "-e", "-c", run], cwd=tmp_path, env=env,
