@@ -851,6 +851,15 @@ class UnchangedInput(unittest.TestCase):
         lock = "diff --git a/uv.lock b/uv.lock\nindex 1..2\n--- a/uv.lock\n+++ b/uv.lock\n@@ -0,0 +1,1 @@\n+"
         self.assert_read_again(self.passed(diff=lock + "a" * 6000 + "\n"), diff=lock + "b" * 6000 + "\n")
 
+    def test_the_model_is_told_the_date_and_a_new_day_alone_brings_no_new_review(self):
+        with mock.patch.object(ai_review, "today", lambda: "2027-01-01"):
+            _, _, posted, asked = self.review(OLD, [answer()])
+        self.assertTrue(asked[0][1]["content"].startswith("Today is 2027-01-01 (UTC)."))
+        with mock.patch.object(ai_review, "today", lambda: "2027-01-02"):
+            self.assertEqual(self.review(NEW, body=posted[0])[3], [])
+        with mock.patch.object(ai_review.time, "gmtime", lambda: time.struct_time((2027, 1, 2, 3, 0, 0, 5, 2, 0))):
+            self.assertEqual(ai_review.today(), "2027-01-02")
+
     def test_a_review_that_did_not_pass_is_never_reused(self):
         blocker = {**GOOD, "severity": "blocking", "file": "x.py", "line": 3, "quote": "new"}
         for answers in ([answer(blocker)], [answer(BAD), answer(BAD)]):

@@ -255,7 +255,8 @@ RISK_KINDS = os.path.join(os.path.dirname(PROJECT_RULES), "risk-kinds.json")
 def input_digest(diff, *parts):
     """What the model is about to read, so that a later run can tell that nothing changed. The diff is
     the whole one, before any part of it is left out. The blob ids in it name whole files, and those
-    change with main; they stay only where no lines are shown, as for a binary file."""
+    change with main; they stay only where no lines are shown, as for a binary file. Today's date is left
+    out on purpose: with it, every open pull request would be read again each day."""
     patches = []
     for patch in re.split(r"(?=^diff --git )", diff, flags=re.M):
         header, hunk, lines = patch.partition("\n@@ ")
@@ -263,6 +264,10 @@ def input_digest(diff, *parts):
             header = re.sub(r"^index [0-9a-f]+\.\.[0-9a-f]+", "index", header, flags=re.M)
         patches.append(header + hunk + lines)
     return hashlib.sha256(json.dumps([*parts, "".join(patches)]).encode()).hexdigest()
+
+
+def today():
+    return time.strftime("%Y-%m-%d", time.gmtime())
 
 
 def risk_labels():
@@ -1079,6 +1084,8 @@ def main():
                         + marker["body"][head.end():])
             else:
                 user = "\n\n".join([
+                    # The model goes by its training otherwise, and called a release's date a placeholder.
+                    f"Today is {today()} (UTC). A date on or before it is a real date, not a future placeholder.",
                     *about,
                     "Earlier findings:\n" + (json.dumps(prior, indent=1) if prior else "none"),
                     said,
