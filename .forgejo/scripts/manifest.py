@@ -35,12 +35,12 @@ ISSUE = re.compile(r"(?!\.{1,2}/)[\w.-]+/(?!\.{1,2}#)[\w.-]+#[1-9][0-9]*")
 # A model name as a chat-completions endpoint takes it, such as `codex/sol`.
 MODEL = re.compile(r"[A-Za-z0-9][A-Za-z0-9._:/-]{0,99}")
 VISIBILITY = ("public", "private")
-# key: (env name or None, pattern, required when AI review is exempt)
+# key: (env name or None, pattern)
 KEYS = {
-    "visibility": ("VISIBILITY", None, True),
-    "mirrors": (None, None, True),
-    "decided_by": (None, NAMES, True),
-    "bot_email": ("BOT_EMAIL", EMAIL, True),
+    "visibility": ("VISIBILITY", None),
+    "mirrors": (None, None),
+    "decided_by": (None, NAMES),
+    "bot_email": ("BOT_EMAIL", EMAIL),
 }
 # Owner-level Actions variables, read from HOST_<name>: name -> required when AI review is exempt.
 HOST_VARS = {"LLM_URL": False, "PACKAGE_INDEX": True, "RELEASE_MIRROR": True}
@@ -74,10 +74,9 @@ def validate(data):
                                      and isinstance(review["exempt"], str)
                                      and ISSUE.fullmatch(review["exempt"])):
         problems.append('ai_review must be "required" or {"exempt": "owner/repo#n"} citing an open issue')
-    for key, (_, pattern, always) in KEYS.items():
+    for key, (_, pattern) in KEYS.items():
         if key not in data:
-            if always or not exempt:
-                problems.append(f"missing key {key!r}")
+            problems.append(f"missing key {key!r}")
         elif found := problem(key, data[key], pattern):
             problems.append(found)
     return problems
@@ -136,7 +135,7 @@ def env_lines(data, environ):
     review = data["ai_review"]
     lines = [f"AI_REVIEW={'required' if review == 'required' else 'exempt'}",
              f"AI_REVIEW_EXEMPT={'' if review == 'required' else review['exempt']}"]
-    lines += [f"{name}={data[key]}" for key, (name, _, _) in KEYS.items() if name and key in data]
+    lines += [f"{name}={data[key]}" for key, (name, _) in KEYS.items() if name and key in data]
     lines += [f"{name}={environ[f'HOST_{name}']}" for name in [*HOST_VARS, *STRONG_VARS]
               if environ.get(f"HOST_{name}")]
     return lines

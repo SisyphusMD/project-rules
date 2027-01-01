@@ -45,3 +45,16 @@ select = [
 # files, so they keep plain os/open rather than take on the pathlib rewrite the union set asks for.
 ".forgejo/scripts/*.py" = ["PTH", "TRY004"]
 "tests/test_diff_size.py" = ["PTH"]
+
+# The gate scripts only: they are the code every repo's pull requests depend on. Some tests run
+# them as a program, so those processes are measured too.
+[tool.coverage.run]
+branch = true
+parallel = true
+patch = ["subprocess"]
+source = [".forgejo/scripts"]
+
+[tool.coverage.report]
+fail_under = 100
+show_missing = true
+skip_covered = true
