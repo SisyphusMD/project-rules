@@ -6,8 +6,8 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
-- The `Tests` workflow fails when a line or branch of a gate script is not tested, and the last untested ones now are
-  (#9).
+- The `Tests` workflow fails when a line or branch of a gate script, `tools/vendor.py` or `tools/check.py` is not
+  tested, and the last untested ones now are (#9, #273).
 - The AI review is told today's date. It took the date of a release made on January 1 for a future placeholder and
   blocked the release (#270).
 - The AI review does not read a pull request again when nothing it reads has changed since it last passed, as when a

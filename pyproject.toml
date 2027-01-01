@@ -46,13 +46,15 @@ select = [
 ".forgejo/scripts/*.py" = ["PTH", "TRY004"]
 "tests/test_diff_size.py" = ["PTH"]
 
-# The gate scripts only: they are the code every repo's pull requests depend on. Some tests run
-# them as a program, so those processes are measured too.
+# What CONTRIBUTING.md calls safety-critical: the gate scripts, and the tools that copy the shared
+# files and check the copies. Some tests run them as a program, so those processes are measured too.
 [tool.coverage.run]
 branch = true
 parallel = true
 patch = ["subprocess"]
-source = [".forgejo/scripts"]
+source = [".forgejo/scripts", "tools"]
+# Run by hand to compare repos; no CI job or vendored copy uses them.
+omit = ["*/tools/asymmetry-sweep.py", "*/tools/capability-diff.py"]
 
 [tool.coverage.report]
 fail_under = 100
