@@ -104,9 +104,10 @@ The following updates have all been created. To force a retry/rebase of any, cli
 
 </details>
 
-<details><summary>.forgejo/requirements/tests.in (6)</summary>
+<details><summary>.forgejo/requirements/tests.in (7)</summary>
 
  - `pytest ==9.2.0`
+ - `coverage ==7.18.1`
  - `colorama ==0.4.6`
  - `iniconfig ==2.3.1`
  - `packaging ==26.4`

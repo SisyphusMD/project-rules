@@ -11,8 +11,8 @@ Generated nightly from the primary Forgejo; do not edit. `json/` holds the full 
 | 5 | issue | open | [Adopt the rules in a private repo](items/0005-adopt-the-rules-in-a-private-repo.md) |
 | 6 | issue | open | [Adopt the rules in a private repo](items/0006-adopt-the-rules-in-a-private-repo.md) |
 | 7 | issue | open | [Point a private repo at this repo](items/0007-point-a-private-repo-at-this-repo.md) |
-| 8 | issue | open | [Lint uses main's config, not the PR's](items/0008-lint-uses-main-s-config-not-the-pr-s.md) |
-| 9 | issue | open | [Tests for the gate scripts, 100% coverage](items/0009-tests-for-the-gate-scripts-100-coverage.md) |
+| 8 | issue | closed | [Lint uses main's config, not the PR's](items/0008-lint-uses-main-s-config-not-the-pr-s.md) |
+| 9 | issue | closed | [Tests for the gate scripts, 100% coverage](items/0009-tests-for-the-gate-scripts-100-coverage.md) |
 | 10 | issue | closed | [ci: move the CI, AI review and issue-archive workflows here](items/0010-ci-move-the-ci-ai-review-and-issue-archive-workflows-here.md) |
 | 11 | issue | closed | [ci: drop the bootstrap pull_request trigger](items/0011-ci-drop-the-bootstrap-pull-request-trigger.md) |
 | 12 | issue | closed | [Rule: clean up after every merge](items/0012-rule-clean-up-after-every-merge.md) |
@@ -84,7 +84,7 @@ Generated nightly from the primary Forgejo; do not edit. `json/` holds the full 
 | 78 | issue | open | [Copied gate files are outside the drift lock](items/0078-copied-gate-files-are-outside-the-drift-lock.md) |
 | 79 | issue | open | [A guard on main does not keep PR code off the runners](items/0079-a-guard-on-main-does-not-keep-pr-code-off-the-runners.md) |
 | 80 | issue | closed | [No AI attribution in commits, pull requests or comments](items/0080-no-ai-attribution-in-commits-pull-requests-or-comments.md) |
-| 81 | issue | open | [Fail CI on AI attribution in commits and PR bodies](items/0081-fail-ci-on-ai-attribution-in-commits-and-pr-bodies.md) |
+| 81 | issue | closed | [Fail CI on AI attribution in commits and PR bodies](items/0081-fail-ci-on-ai-attribution-in-commits-and-pr-bodies.md) |
 | 82 | pull | closed | [docs: make RULES.md links absolute](items/0082-docs-make-rules-md-links-absolute.md) |
 | 83 | pull | closed | [docs: add a security policy every repo carries](items/0083-docs-add-a-security-policy-every-repo-carries.md) |
 | 84 | pull | closed | [docs: ban AI attribution in commits, PRs and comments](items/0084-docs-ban-ai-attribution-in-commits-prs-and-comments.md) |
@@ -273,3 +273,10 @@ Generated nightly from the primary Forgejo; do not edit. `json/` holds the full 
 | 267 | pull | closed | [feat(ai-review): keep a passing review when nothing the model reads has changed (one review in five read the same diff again, #180)](items/0267-feat-ai-review-keep-a-passing-review-when-nothing-the-model-.md) |
 | 268 | issue | open | [Let an owner fetch the job image through a registry mirror](items/0268-let-an-owner-fetch-the-job-image-through-a-registry-mirror.md) |
 | 269 | issue | open | [Lint compiles every project with the runner's Python, so newer syntax fails](items/0269-lint-compiles-every-project-with-the-runner-s-python-so-newe.md) |
+| 270 | issue | closed | [AI review takes today's date for a future one and blocks release PRs](items/0270-ai-review-takes-today-s-date-for-a-future-one-and-blocks-rel.md) |
+| 271 | pull | closed | [fix(ai-review): tell the model today's date (it blocked a release made on January 1 as dated in the future, #270)](items/0271-fix-ai-review-tell-the-model-today-s-date-it-blocked-a-relea.md) |
+| 272 | pull | closed | [feat(gate): fail a pull request that credits an AI tool in its title, description or commits (nothing checked rule 9, #81)](items/0272-feat-gate-fail-a-pull-request-that-credits-an-ai-tool-in-its.md) |
+| 273 | issue | closed | [Tests for tools/vendor.py and tools/check.py, 100% coverage](items/0273-tests-for-tools-vendor-py-and-tools-check-py-100-coverage.md) |
+| 274 | pull | closed | [test: hold the gate scripts at full coverage (a bug there lets a pull request past a rule in every repo, #9)](items/0274-test-hold-the-gate-scripts-at-full-coverage-a-bug-there-lets.md) |
+| 275 | pull | closed | [test: hold the vendoring tools at full coverage (a bug there lets a copy drift unnoticed, #273)](items/0275-test-hold-the-vendoring-tools-at-full-coverage-a-bug-there-l.md) |
+| 276 | pull | closed | [docs: wrap two overlong lines and add a missing space (also the live proof of the AI-credit check, #81)](items/0276-docs-wrap-two-overlong-lines-and-add-a-missing-space-also-th.md) |

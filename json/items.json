@@ -219,8 +219,16 @@
  {
   "assignees": [],
   "body": "_Recreated from bryantserver/project-rules#8 (issue, opened by cody on 2026-11-16)._\n\nSecond-model review of the CI move: Lint runs ruff and yamllint in the PR checkout, so a PR can add a ruff.toml (lint.ignore = [\"ALL\"]) or .yamllint and pass its own lint. Rule 15 says a PR cannot weaken the check that judges it. Fix: restore linter config from the base commit before linting, as Secrets does for gitleaks allowlists. Same gap in a private repo's copy.",
-  "closed_at": null,
-  "comments": [],
+  "closed_at": "2027-01-01T12:25:10-08:00",
+  "comments": [
+   {
+    "body": "Done already, checked on main (59a6187) on January 1:\n\n- **ruff:** pull request 256 (#87) judges a pull request that changes the lint rules by main's rules as well. `Lint rules: <reason>` in the description is the one way past it, and the AI review judges the reason.\n- **yamllint:** the job passes its rules on the command line (`-d`), so a repository's own `.yamllint` is never read.\n- **The linters themselves** come from this repository's hash-locked list, not the pull request's.\n\nA private repository's copy no longer exists: every repository calls these jobs from here (#78).\n\nWritten by an assistant session on Cody's behalf.",
+    "created_at": "2027-01-01T12:25:10-08:00",
+    "id": 159387,
+    "updated_at": "2027-01-01T12:25:10-08:00",
+    "user": "cody"
+   }
+  ],
   "created_at": "2026-11-16T14:07:22-08:00",
   "kind": "issue",
   "labels": [
@@ -229,24 +237,24 @@
   ],
   "milestone": null,
   "number": 8,
-  "state": "open",
+  "state": "closed",
   "title": "Lint uses main's config, not the PR's",
   "user": "cody"
  },
  {
   "assignees": [],
   "body": "_Recreated from bryantserver/project-rules#9 (issue, opened by cody on 2026-11-16)._\n\nCONTRIBUTING.md names .forgejo/scripts as safety-critical (a bug there lets a PR past a rule in every repo), so they need tests at 100% branch coverage and a coverage job in CI. They arrived from a private repo without tests.",
-  "closed_at": null,
+  "closed_at": "2027-01-01T12:58:41-08:00",
   "comments": [],
   "created_at": "2026-11-16T14:07:22-08:00",
   "kind": "issue",
   "labels": [
-   "status:ready",
+   "status:in-progress",
    "type:chore"
   ],
   "milestone": null,
   "number": 9,
-  "state": "open",
+  "state": "closed",
   "title": "Tests for the gate scripts, 100% coverage",
   "user": "cody"
  },
@@ -2230,7 +2238,7 @@
  {
   "assignees": [],
   "body": "Rule 9 (#80) bans AI attribution in commit messages, PR titles and descriptions. Nothing enforces it: the AI review can only block on a file and line in the diff, and commit messages and the PR body are not in the diff, so an attribution line can only ever be a suggestion.\n\nA `ci.yml` job next to `issue-link` should fail a PR whose title, body or commit messages (base..head) carry a `Co-Authored-By` naming an assistant, a \"Generated with\" line naming an AI tool, or 🤖. With tests, and proven on a throwaway PR (one pass, one deliberate failure) before it is required, as in `docs/adopting.md`.\n\nDepends on #80.",
-  "closed_at": null,
+  "closed_at": "2027-01-01T22:09:24-08:00",
   "comments": [
    {
     "body": "Also: the AI review never sees commit messages at all (no commits call in ai-review.py), so a Co-Authored-By trailer is invisible to it, not merely non-blocking. The new job should read `git log base..head` and the PR title and body, shaped like issue-link.py (base commit's copy, fails closed).",
@@ -2238,17 +2246,31 @@
     "id": 35989,
     "updated_at": "2026-11-17T09:22:33-08:00",
     "user": "cody"
+   },
+   {
+    "body": "Ready in a pull request, and **held on purpose**: the auto fixer's commits often carry a Claude co-author line, and the check would block its pull requests. The fixer's session is switching that off and says it goes live with the fixer release after 0.17.54. Merge after that.\n\nIt is a step in the `Issue link` job, not a job of its own, because every repository already requires that one.\n\nTried read-only on about 1,150 recent pull requests: 15 have a real credit, 14 of them the fixer's, and there was no false alarm.\n\nWritten by an assistant session on Cody's behalf.",
+    "created_at": "2027-01-01T12:38:52-08:00",
+    "id": 159453,
+    "updated_at": "2027-01-01T12:38:52-08:00",
+    "user": "cody"
+   },
+   {
+    "body": "Live in every repository that uses the shared gate since PR 272 merged (January 1, 10:10 PM Pacific), as a second step of the `Issue link` job.\n\nProven on a real pull request, 276: with a robot emoji put in its description on purpose the check failed and named that line; with the emoji taken out the same commit passed and merged. Only the description path was proven live; titles and commits are covered by the tests and by the earlier read-only run over about 1,150 pull requests.\n\nThe auto fixer stopped adding the co-author line with its release 0.17.56. Three pull requests open tonight still carry an old commit with one and need it reworded before they can merge: bryantserver/k8s 5086, cody/fixer-scratch 1 and SisyphusMD/whiskerless 188.\n\nWritten by an assistant session on Cody's behalf.",
+    "created_at": "2027-01-01T22:52:14-08:00",
+    "id": 162103,
+    "updated_at": "2027-01-01T22:52:14-08:00",
+    "user": "cody"
    }
   ],
   "created_at": "2026-11-17T09:12:18-08:00",
   "kind": "issue",
   "labels": [
-   "status:ready",
+   "status:blocked",
    "type:feature"
   ],
   "milestone": null,
   "number": 81,
-  "state": "open",
+  "state": "closed",
   "title": "Fail CI on AI attribution in commits and PR bodies",
   "user": "cody"
  },
@@ -6516,7 +6538,7 @@
  },
  {
   "assignees": [],
-  "body": "This issue lists Renovate updates and detected dependencies. Read the [Dependency Dashboard](https://docs.renovatebot.com/key-concepts/dashboard/) docs to learn more.\n\n## Config Migration Needed\n\n - [ ] <!-- create-config-migration-pr --> Select this checkbox to let Renovate create an automated Config Migration PR.\n\n## Open\n\nThe following updates have all been created. To force a retry/rebase of any, click on a checkbox below.\n\n - [ ] <!-- rebase-branch=renovate/gitleaks-gitleaks-8.x -->[chore(deps): update dependency gitleaks/gitleaks to v8.30.1](pulls/222)\n\n## Detected Dependencies\n\n<details><summary>github-actions (9)</summary>\n<blockquote>\n\n<details><summary>.forgejo/workflows/ai-review.yml (1)</summary>\n\n - `SisyphusMD/project-rules main`\n\n</details>\n\n<details><summary>.forgejo/workflows/ci.yml (2)</summary>\n\n - `SisyphusMD/project-rules main`\n - `SisyphusMD/project-rules main`\n\n</details>\n\n<details><summary>.forgejo/workflows/gate-lint.yml (2)</summary>\n\n - `actions/checkout v7.0.1@3d3c42e5aac5ba805825da76410c181273ba90b1`\n - `actions/checkout v7.0.1@3d3c42e5aac5ba805825da76410c181273ba90b1`\n\n</details>\n\n<details><summary>.forgejo/workflows/gate.yml (3)</summary>\n\n - `actions/checkout v7.0.1@3d3c42e5aac5ba805825da76410c181273ba90b1`\n - `actions/checkout v7.0.1@3d3c42e5aac5ba805825da76410c181273ba90b1`\n - `actions/checkout v7.0.1@3d3c42e5aac5ba805825da76410c181273ba90b1`\n\n</details>\n\n<details><summary>.forgejo/workflows/issue-archive.yml (1)</summary>\n\n - `SisyphusMD/project-rules main`\n\n</details>\n\n<details><summary>.forgejo/workflows/owners.yml (2)</summary>\n\n - `actions/checkout v7.0.1@3d3c42e5aac5ba805825da76410c181273ba90b1`\n - `actions/checkout v7.0.1@3d3c42e5aac5ba805825da76410c181273ba90b1`\n\n</details>\n\n<details><summary>.forgejo/workflows/review.yml (1)</summary>\n\n - `actions/checkout v7.0.1@3d3c42e5aac5ba805825da76410c181273ba90b1`\n\n</details>\n\n<details><summary>.forgejo/workflows/tests.yml (11)</summary>\n\n - `actions/checkout v7.0.1@3d3c42e5aac5ba805825da76410c181273ba90b1`\n - `actions/setup-python v7.1.0@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0`\n - `actions/setup-python v7.1.0@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0`\n - `actions/checkout v7.0.1@3d3c42e5aac5ba805825da76410c181273ba90b1`\n - `actions/checkout v7.0.1@3d3c42e5aac5ba805825da76410c181273ba90b1`\n - `actions/setup-python v7.1.0@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0`\n - `actions/setup-python v7.1.0@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0`\n - `python 3.15.3`\n - `python 3.15.3`\n - `python 3.15.3`\n - `python 3.15.3`\n\n</details>\n\n<details><summary>.github/workflows/mirror-lockdown.yml (1)</summary>\n\n - `dessant/repo-lockdown v5.0.2@17c2cc64a91eff426f242b05dd523c6f098889b6`\n\n</details>\n\n</blockquote>\n</details>\n\n<details><summary>pip-compile (2)</summary>\n<blockquote>\n\n<details><summary>.forgejo/requirements/lint.in (4)</summary>\n\n - `ruff ==0.17.8`\n - `yamllint ==1.38.0`\n - `pathspec ==1.1.1`\n - `PyYAML ==6.0.5`\n\n</details>\n\n<details><summary>.forgejo/requirements/tests.in (6)</summary>\n\n - `pytest ==9.2.0`\n - `colorama ==0.4.6`\n - `iniconfig ==2.3.1`\n - `packaging ==26.4`\n - `pluggy ==1.7.0`\n - `pygments ==2.21.1`\n\n</details>\n\n</blockquote>\n</details>\n\n<details><summary>regex (2)</summary>\n<blockquote>\n\n<details><summary>.forgejo/workflows/gate-lint.yml (1)</summary>\n\n - `gitleaks/gitleaks 8.28.0` → [Updates: `8.30.1`]\n\n</details>\n\n<details><summary>shared/packaging/shellcheck-all.sh (1)</summary>\n\n - `koalaman/shellcheck v0.12.0@sha256:58f379f5dc85dd049c9795f66706745f7cf9c8638f5149f4a5b87c0d42de4149`\n\n</details>\n\n</blockquote>\n</details>\n\n",
+  "body": "This issue lists Renovate updates and detected dependencies. Read the [Dependency Dashboard](https://docs.renovatebot.com/key-concepts/dashboard/) docs to learn more.\n\n## Config Migration Needed\n\n - [ ] <!-- create-config-migration-pr --> Select this checkbox to let Renovate create an automated Config Migration PR.\n\n## Open\n\nThe following updates have all been created. To force a retry/rebase of any, click on a checkbox below.\n\n - [ ] <!-- rebase-branch=renovate/gitleaks-gitleaks-8.x -->[chore(deps): update dependency gitleaks/gitleaks to v8.30.1](pulls/222)\n\n## Detected Dependencies\n\n<details><summary>github-actions (9)</summary>\n<blockquote>\n\n<details><summary>.forgejo/workflows/ai-review.yml (1)</summary>\n\n - `SisyphusMD/project-rules main`\n\n</details>\n\n<details><summary>.forgejo/workflows/ci.yml (2)</summary>\n\n - `SisyphusMD/project-rules main`\n - `SisyphusMD/project-rules main`\n\n</details>\n\n<details><summary>.forgejo/workflows/gate-lint.yml (2)</summary>\n\n - `actions/checkout v7.0.1@3d3c42e5aac5ba805825da76410c181273ba90b1`\n - `actions/checkout v7.0.1@3d3c42e5aac5ba805825da76410c181273ba90b1`\n\n</details>\n\n<details><summary>.forgejo/workflows/gate.yml (3)</summary>\n\n - `actions/checkout v7.0.1@3d3c42e5aac5ba805825da76410c181273ba90b1`\n - `actions/checkout v7.0.1@3d3c42e5aac5ba805825da76410c181273ba90b1`\n - `actions/checkout v7.0.1@3d3c42e5aac5ba805825da76410c181273ba90b1`\n\n</details>\n\n<details><summary>.forgejo/workflows/issue-archive.yml (1)</summary>\n\n - `SisyphusMD/project-rules main`\n\n</details>\n\n<details><summary>.forgejo/workflows/owners.yml (2)</summary>\n\n - `actions/checkout v7.0.1@3d3c42e5aac5ba805825da76410c181273ba90b1`\n - `actions/checkout v7.0.1@3d3c42e5aac5ba805825da76410c181273ba90b1`\n\n</details>\n\n<details><summary>.forgejo/workflows/review.yml (1)</summary>\n\n - `actions/checkout v7.0.1@3d3c42e5aac5ba805825da76410c181273ba90b1`\n\n</details>\n\n<details><summary>.forgejo/workflows/tests.yml (11)</summary>\n\n - `actions/checkout v7.0.1@3d3c42e5aac5ba805825da76410c181273ba90b1`\n - `actions/setup-python v7.1.0@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0`\n - `actions/setup-python v7.1.0@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0`\n - `actions/checkout v7.0.1@3d3c42e5aac5ba805825da76410c181273ba90b1`\n - `actions/checkout v7.0.1@3d3c42e5aac5ba805825da76410c181273ba90b1`\n - `actions/setup-python v7.1.0@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0`\n - `actions/setup-python v7.1.0@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0`\n - `python 3.15.3`\n - `python 3.15.3`\n - `python 3.15.3`\n - `python 3.15.3`\n\n</details>\n\n<details><summary>.github/workflows/mirror-lockdown.yml (1)</summary>\n\n - `dessant/repo-lockdown v5.0.2@17c2cc64a91eff426f242b05dd523c6f098889b6`\n\n</details>\n\n</blockquote>\n</details>\n\n<details><summary>pip-compile (2)</summary>\n<blockquote>\n\n<details><summary>.forgejo/requirements/lint.in (4)</summary>\n\n - `ruff ==0.17.8`\n - `yamllint ==1.38.0`\n - `pathspec ==1.1.1`\n - `PyYAML ==6.0.5`\n\n</details>\n\n<details><summary>.forgejo/requirements/tests.in (7)</summary>\n\n - `pytest ==9.2.0`\n - `coverage ==7.18.1`\n - `colorama ==0.4.6`\n - `iniconfig ==2.3.1`\n - `packaging ==26.4`\n - `pluggy ==1.7.0`\n - `pygments ==2.21.1`\n\n</details>\n\n</blockquote>\n</details>\n\n<details><summary>regex (2)</summary>\n<blockquote>\n\n<details><summary>.forgejo/workflows/gate-lint.yml (1)</summary>\n\n - `gitleaks/gitleaks 8.28.0` → [Updates: `8.30.1`]\n\n</details>\n\n<details><summary>shared/packaging/shellcheck-all.sh (1)</summary>\n\n - `koalaman/shellcheck v0.12.0@sha256:58f379f5dc85dd049c9795f66706745f7cf9c8638f5149f4a5b87c0d42de4149`\n\n</details>\n\n</blockquote>\n</details>\n\n",
   "closed_at": null,
   "comments": [],
   "created_at": "2026-12-20T09:16:26-08:00",
@@ -7720,6 +7742,193 @@
   "number": 269,
   "state": "open",
   "title": "Lint compiles every project with the runner's Python, so newer syntax fails",
+  "user": "cody"
+ },
+ {
+  "assignees": [],
+  "body": "The AI review blocked the release PR bryantserver/amnezia-runtime#32 on January 1, 2027: \"Changelog release date is a future placeholder (2027-01-01)\". That was the day's date. The model is never told what day it is, so it judges dates by its training, and any release PR can hit this.\n\n**Fix:** put today's date in what the model reads. Keep it out of the digest that lets an unchanged pull request skip a second review (#180), or every pull request would be read again each day.\n\nWritten by an assistant session on Cody's behalf.",
+  "closed_at": "2027-01-01T10:22:18-08:00",
+  "comments": [
+   {
+    "body": "Merged in PR 271. Every repo's review runs from this repo's main, so each one reads today's date from now on.\n\nWritten by an assistant session on Cody's behalf.",
+    "created_at": "2027-01-01T10:23:13-08:00",
+    "id": 158938,
+    "updated_at": "2027-01-01T10:23:13-08:00",
+    "user": "cody"
+   }
+  ],
+  "created_at": "2027-01-01T10:04:53-08:00",
+  "kind": "issue",
+  "labels": [
+   "status:in-progress",
+   "type:bug"
+  ],
+  "milestone": null,
+  "number": 270,
+  "state": "closed",
+  "title": "AI review takes today's date for a future one and blocks release PRs",
+  "user": "cody"
+ },
+ {
+  "assignees": [],
+  "base": "main",
+  "body": "The AI review blocked a release PR on January 1, 2027, because it took that day's date in the changelog for a future placeholder. The model is never told what day it is.\n\nIt now reads today's date (UTC) with the pull request. The date is not part of the digest that lets an unchanged pull request skip a second review, so a new day alone brings no new review.\n\n**Checked:** a test shows that the date reaches the model and that the next day's run still reuses the passed review. The full test suite passes.\n\nCloses #270\n",
+  "closed_at": "2027-01-01T10:22:18-08:00",
+  "comments": [
+   {
+    "body": "<!-- ai-review -->\n**AI review** of `35bb3145b0`: Small, focused fix that injects today's UTC date into the model prompt while keeping it out of the input digest, with a test covering both the injection and the digest-stability guarantee. No issues found.\n\nNo findings.\n\nDisagree? Reply on this PR with your reasoning; the reviewer re-reads every reply.\n<!-- ai-review-input 4dfba12ae4adbcf119633b24d5eea527db9666c5ce91882ed09e7fee9ef8d7d8 -->\n<!-- ai-review-state W10= -->",
+    "created_at": "2027-01-01T10:21:00-08:00",
+    "id": 158924,
+    "updated_at": "2027-01-01T10:21:00-08:00",
+    "user": "forgejo-actions"
+   }
+  ],
+  "created_at": "2027-01-01T10:19:42-08:00",
+  "head": "refs/pull/271/head",
+  "kind": "pull",
+  "labels": [
+   "merge-queue"
+  ],
+  "merge_commit_sha": "59a618730a9f5d06ef29444d332e30b8c18cad01",
+  "merged": true,
+  "milestone": null,
+  "number": 271,
+  "reviews": [],
+  "state": "closed",
+  "title": "fix(ai-review): tell the model today's date (it blocked a release made on January 1 as dated in the future, #270)",
+  "user": "cody"
+ },
+ {
+  "assignees": [],
+  "base": "main",
+  "body": "Closes #81\n\nRule 9 forbids crediting an AI tool in commits, PR titles and descriptions. Nothing checked it: the AI review reads the diff, which holds neither a commit message nor the description.\n\nThe `Issue link` job now has a second step that fails a PR when its title, its description or one of its commits has\n\n- a `Co-Authored-By` (or similar) trailer for an AI tool,\n- a line that says one made the change (\"Generated with …\", \"This PR was written by …\"),\n- the robot emoji, or\n- an AI tool as a commit's author or committer.\n\nNaming a tool is fine (\"add a Claude fallback\", \"the review is generated by Codex\"). Text in backticks or a code block is a quotation. Renovate's descriptions are not read, because they quote other projects' release notes; its commits are.\n\nIt is a step in an existing job, not a job of its own as the issue proposed, because every repository already requires `Issue link`. A new check name would need each repository's protection changed first.\n\n**Tried on real PRs, read-only, before any PR can be blocked:** about 1,150 recent PRs in the house repositories. 15 have a real credit in a commit, 14 of them from the auto fixer, and there was no false alarm.\n\n**The auto fixer no longer adds that trailer** since its release 0.17.56, which is running. Of the PRs open now on both house servers, the check would stop three, each with an old commit: a fixer test, k8s PR 5086 (also the fixer's) and the whiskerless EVO contribution, which is to be split anyway. Each needs its commit reworded before it can merge.\n\nThe step that checks the gate scripts now compiles all of them. It named them one by one and had missed `lint-python.py`.\n",
+  "closed_at": "2027-01-01T22:09:24-08:00",
+  "comments": [
+   {
+    "body": "<!-- ai-review -->\n**AI review** of `ac535c6435` (read at `ac535c6435`; nothing it reads has changed since): Well-implemented gate script that enforces rule 9 by checking PR titles, descriptions, and commits for AI attribution. The code is correct, the tests are thorough (including the previously-missing null-user branch), and the workflow integration is sound. No new issues found.\n\n### Resolved\n\n- **F1** (suggestion, `.forgejo/scripts/no-ai-credit.py:79`) Untested branch: missing or null PR user: The `or {}` fallback for a falsy `pull.get(\"user\")` is never exercised by the tests (every test supplies a user dict). Since gate scripts require 100% branch coverage, add a test in `PullTest` that passes `user=None` (or omits the key) and asserts the description is still checked. The behaviour is trivially correct, but the branch is unmeasured.\n  - Reviewer: Resolved: `test_a_pull_request_without_a_user_is_read_like_any_other` now exercises both `user=None` and `user={}`, covering the `or {}` fallback branch.\n\n\nDisagree? Reply on this PR with your reasoning; the reviewer re-reads every reply.\n<!-- ai-review-input 8677eb74151f257a5b1144d8f9e2d186cbf2cffe6fec5b86ac05de2ad308d572 -->\n<!-- ai-review-state W3siaWQiOiAiRjEiLCAiZmlsZSI6ICIuZm9yZ2Vqby9zY3JpcHRzL25vLWFpLWNyZWRpdC5weSIsICJsaW5lIjogNzksICJxdW90ZSI6ICIgICAgaWYgKHB1bGwuZ2V0KFwidXNlclwiKSBvciB7fSkuZ2V0KFwibG9naW5cIikgbm90IGluIFJFTk9WQVRFOiIsICJzZXZlcml0eSI6ICJzdWdnZXN0aW9uIiwgInN0YXR1cyI6ICJyZXNvbHZlZCIsICJ0aXRsZSI6ICJVbnRlc3RlZCBicmFuY2g6IG1pc3Npbmcgb3IgbnVsbCBQUiB1c2VyIiwgImRldGFpbCI6ICJUaGUgYG9yIHt9YCBmYWxsYmFjayBmb3IgYSBmYWxzeSBgcHVsbC5nZXQoXCJ1c2VyXCIpYCBpcyBuZXZlciBleGVyY2lzZWQgYnkgdGhlIHRlc3RzIChldmVyeSB0ZXN0IHN1cHBsaWVzIGEgdXNlciBkaWN0KS4gU2luY2UgZ2F0ZSBzY3JpcHRzIHJlcXVpcmUgMTAwJSBicmFuY2ggY292ZXJhZ2UsIGFkZCBhIHRlc3QgaW4gYFB1bGxUZXN0YCB0aGF0IHBhc3NlcyBgdXNlcj1Ob25lYCAob3Igb21pdHMgdGhlIGtleSkgYW5kIGFzc2VydHMgdGhlIGRlc2NyaXB0aW9uIGlzIHN0aWxsIGNoZWNrZWQuIFRoZSBiZWhhdmlvdXIgaXMgdHJpdmlhbGx5IGNvcnJlY3QsIGJ1dCB0aGUgYnJhbmNoIGlzIHVubWVhc3VyZWQuIiwgInJlc3BvbnNlIjogIlJlc29sdmVkOiBgdGVzdF9hX3B1bGxfcmVxdWVzdF93aXRob3V0X2FfdXNlcl9pc19yZWFkX2xpa2VfYW55X290aGVyYCBub3cgZXhlcmNpc2VzIGJvdGggYHVzZXI9Tm9uZWAgYW5kIGB1c2VyPXt9YCwgY292ZXJpbmcgdGhlIGBvciB7fWAgZmFsbGJhY2sgYnJhbmNoLiJ9XQ== -->",
+    "created_at": "2027-01-01T12:40:47-08:00",
+    "id": 159460,
+    "updated_at": "2027-01-01T22:09:07-08:00",
+    "user": "forgejo-actions"
+   }
+  ],
+  "created_at": "2027-01-01T12:38:57-08:00",
+  "head": "refs/pull/272/head",
+  "kind": "pull",
+  "labels": [
+   "merge-queue"
+  ],
+  "merge_commit_sha": "9fbe3213ace2ee00c982e81a5458efd9db0fbebe",
+  "merged": true,
+  "milestone": null,
+  "number": 272,
+  "reviews": [],
+  "state": "closed",
+  "title": "feat(gate): fail a pull request that credits an AI tool in its title, description or commits (nothing checked rule 9, #81)",
+  "user": "cody"
+ },
+ {
+  "assignees": [],
+  "body": "CONTRIBUTING.md calls `tools/vendor.py` and `tools/check.py` safety-critical (100% coverage), because a bug there lets a vendored copy drift unnoticed. Nothing measures them.\n\nMeasured on Jan 1 over the whole Python suite, with branches: `tools/vendor.py` 84%, `tools/check.py` 0% (the `Tests` workflow runs it in the scratch vendor, which coverage does not see).\n\nOnce #9 is in, the gate for this is two more entries in `[tool.coverage.run]`, after the missing tests are written.\n\nDepends on #9.\n\nWritten by an assistant session on Cody's behalf.",
+  "closed_at": "2027-01-01T14:27:28-08:00",
+  "comments": [],
+  "created_at": "2027-01-01T12:48:19-08:00",
+  "kind": "issue",
+  "labels": [
+   "status:in-progress",
+   "type:chore"
+  ],
+  "milestone": null,
+  "number": 273,
+  "state": "closed",
+  "title": "Tests for tools/vendor.py and tools/check.py, 100% coverage",
+  "user": "cody"
+ },
+ {
+  "assignees": [],
+  "base": "main",
+  "body": "Closes #9\n\nThe gate scripts in `.forgejo/scripts/` decide whether a pull request may merge in every repo. `CONTRIBUTING.md` asks for full test coverage of them, but nothing measured it. They were at 99%.\n\n- New tests cover what was left: each script run as a program, and the rare paths (a server error while reading an issue, an archive of an empty repo, a list that never ends).\n- Two branches that could never run are gone. In `manifest.py` every key was marked as always required, so the flag for the other case did nothing. In `tests-with-code.py` the loop now ends at the end of git's list instead of at the empty piece after it.\n- The `Tests` workflow now measures coverage, branches included, and fails below 100%. Scripts that a test starts as a separate program are measured too.\n\nChecked: the whole suite passes with 100%, and the new step fails when only one script's tests are run. `coverage` is pinned with hashes like the other test tools.\n",
+  "closed_at": "2027-01-01T12:58:41-08:00",
+  "comments": [
+   {
+    "body": "<!-- ai-review -->\n**AI review** of `480d733f0f`: The PR adds coverage measurement for the gate scripts, removes two dead branches, and adds edge-case tests. The logic changes are correct and the new tests cover the stated gaps. One configuration option in pyproject.toml looks invalid for coverage.py.\n\n### Open\n\n- **F1** (suggestion, `pyproject.toml:53`) Unrecognised coverage.py option `patch`: `patch` is not a documented option in `[tool.coverage.run]` for coverage.py (the valid options include `source`, `branch`, `parallel`, `concurrency`, `data_file`, etc.). If coverage.py silently ignores unknown keys in TOML mode, this line is dead config that gives a false impression that subprocess coverage is wired up; if it raises a ConfigError, CI would fail. The tests as written use `runpy.run_path()` (in-process), so subprocess coverage is not actually needed here. Either remove the line, or if you do intend to measure true subprocesses in the future, use the documented mechanism (`COVERAGE_PROCESS_START` + a `.pth` file, or `concurrency`).\n\n\nDisagree? Reply on this PR with your reasoning; the reviewer re-reads every reply.\n<!-- ai-review-input b37bb394334018eed44ee0f6fefd5a7097f2ca32cf81c57b17ad6d23f874d5c2 -->\n<!-- ai-review-state W3siaWQiOiAiRjEiLCAiZmlsZSI6ICJweXByb2plY3QudG9tbCIsICJsaW5lIjogNTMsICJxdW90ZSI6ICJwYXRjaCA9IFtcInN1YnByb2Nlc3NcIl0iLCAic2V2ZXJpdHkiOiAic3VnZ2VzdGlvbiIsICJzdGF0dXMiOiAib3BlbiIsICJ0aXRsZSI6ICJVbnJlY29nbmlzZWQgY292ZXJhZ2UucHkgb3B0aW9uIGBwYXRjaGAiLCAiZGV0YWlsIjogImBwYXRjaGAgaXMgbm90IGEgZG9jdW1lbnRlZCBvcHRpb24gaW4gYFt0b29sLmNvdmVyYWdlLnJ1bl1gIGZvciBjb3ZlcmFnZS5weSAodGhlIHZhbGlkIG9wdGlvbnMgaW5jbHVkZSBgc291cmNlYCwgYGJyYW5jaGAsIGBwYXJhbGxlbGAsIGBjb25jdXJyZW5jeWAsIGBkYXRhX2ZpbGVgLCBldGMuKS4gSWYgY292ZXJhZ2UucHkgc2lsZW50bHkgaWdub3JlcyB1bmtub3duIGtleXMgaW4gVE9NTCBtb2RlLCB0aGlzIGxpbmUgaXMgZGVhZCBjb25maWcgdGhhdCBnaXZlcyBhIGZhbHNlIGltcHJlc3Npb24gdGhhdCBzdWJwcm9jZXNzIGNvdmVyYWdlIGlzIHdpcmVkIHVwOyBpZiBpdCByYWlzZXMgYSBDb25maWdFcnJvciwgQ0kgd291bGQgZmFpbC4gVGhlIHRlc3RzIGFzIHdyaXR0ZW4gdXNlIGBydW5weS5ydW5fcGF0aCgpYCAoaW4tcHJvY2VzcyksIHNvIHN1YnByb2Nlc3MgY292ZXJhZ2UgaXMgbm90IGFjdHVhbGx5IG5lZWRlZCBoZXJlLiBFaXRoZXIgcmVtb3ZlIHRoZSBsaW5lLCBvciBpZiB5b3UgZG8gaW50ZW5kIHRvIG1lYXN1cmUgdHJ1ZSBzdWJwcm9jZXNzZXMgaW4gdGhlIGZ1dHVyZSwgdXNlIHRoZSBkb2N1bWVudGVkIG1lY2hhbmlzbSAoYENPVkVSQUdFX1BST0NFU1NfU1RBUlRgICsgYSBgLnB0aGAgZmlsZSwgb3IgYGNvbmN1cnJlbmN5YCkuIiwgInJlc3BvbnNlIjogIiJ9XQ== -->",
+    "created_at": "2027-01-01T12:57:04-08:00",
+    "id": 159502,
+    "updated_at": "2027-01-01T12:57:04-08:00",
+    "user": "forgejo-actions"
+   }
+  ],
+  "created_at": "2027-01-01T12:56:04-08:00",
+  "head": "refs/pull/274/head",
+  "kind": "pull",
+  "labels": [
+   "merge-queue"
+  ],
+  "merge_commit_sha": "2296c32c5197e603556f4f49f35c81b7a5898d2e",
+  "merged": true,
+  "milestone": null,
+  "number": 274,
+  "reviews": [],
+  "state": "closed",
+  "title": "test: hold the gate scripts at full coverage (a bug there lets a pull request past a rule in every repo, #9)",
+  "user": "cody"
+ },
+ {
+  "assignees": [],
+  "base": "main",
+  "body": "Closes #273\n\n`tools/vendor.py` copies the shared files into each repo, and `tools/check.py` runs the check that the copies still match. `CONTRIBUTING.md` asks for full test coverage of both, but only the gate scripts were measured.\n\n- `vendor.py` was at 84%. Most of what was missing already had a test, but on a copy of the tool in a small made-up standard, which the measurement doesn't see. The new tests run the real file.\n- `check.py` was at 0%, because only a CI step ran it. A test now vendors into an empty folder, checks it, edits a copy and expects the check to fail.\n- The `Tests` workflow's 100% rule now covers both. The two other tools in that folder are run by hand to compare repos and are left out by name.\n\nNo change to the tools themselves. Checked: the whole suite passes at 100%, branches included.\n",
+  "closed_at": "2027-01-01T14:27:28-08:00",
+  "comments": [
+   {
+    "body": "<!-- ai-review -->\n**AI review** of `1f450f70ef`: Clean, well-scoped test PR that brings tools/vendor.py and tools/check.py to 100% branch coverage as required by CONTRIBUTING.md and issue #273. The new tests exercise real edge cases (symlink escape, folder/file conflicts, git-tag detection, race during prune) and an end-to-end vendor→check round-trip. Configuration and documentation changes are minimal and accurate.\n\nNo findings.\n\nDisagree? Reply on this PR with your reasoning; the reviewer re-reads every reply.\n<!-- ai-review-input c0b2d5370df695ccc94e825b0d8fb63ad60556233293fabf6ee8156491eb6d26 -->\n<!-- ai-review-state W10= -->",
+    "created_at": "2027-01-01T14:25:26-08:00",
+    "id": 159930,
+    "updated_at": "2027-01-01T14:25:26-08:00",
+    "user": "forgejo-actions"
+   }
+  ],
+  "created_at": "2027-01-01T14:23:50-08:00",
+  "head": "refs/pull/275/head",
+  "kind": "pull",
+  "labels": [
+   "merge-queue"
+  ],
+  "merge_commit_sha": "26f79df4ae2aeb863be0ab6deea0ea72500c6e46",
+  "merged": true,
+  "milestone": null,
+  "number": 275,
+  "reviews": [],
+  "state": "closed",
+  "title": "test: hold the vendoring tools at full coverage (a bug there lets a copy drift unnoticed, #273)",
+  "user": "cody"
+ },
+ {
+  "assignees": [],
+  "base": "main",
+  "body": "Refs #81\n\nWraps two overlong lines in the contributing guide and adds a missing space in `tools/vendor.py`. Nothing changes in what the code does.\n\nThis PR is also the live proof that #81 asks for, now that its check runs from main: its first description carries a robot emoji on purpose, so the `Issue link` check must fail, and must pass again with this one.\n\nNo tests: one space in `tools/vendor.py`; its existing tests cover that line.\n",
+  "closed_at": "2027-01-01T22:51:11-08:00",
+  "comments": [
+   {
+    "body": "<!-- ai-review -->\n**AI review** of `b5ec2f69ff`: The PR is the throwaway proof that issue #81 explicitly requires (\"proven on a throwaway PR (one pass, one deliberate failure)\"), with trivially small formatting changes as its minimal content. The space fix in vendor.py is cosmetic and covered by existing tests. No correctness, security, or rule issues remain.\n\n### Withdrawn\n\n- **F1** (suggestion, `tools/vendor.py:337`) Unrelated cleanup in a PR that refs #81: Rules 7 and 8 say independently useful cleanups (a missing space, reformatting two doc lines) belong in their own PR and that every hunk must map to the issue. The space fix and the line wraps don't serve #81; they're drive-by formatting. The PR is transparently a test vehicle for the AI-credit check, so this is low-stakes, but next time a one-line comment or a trivial change in a file the issue actually touches would keep the diff fully on-topic.\n  - Reviewer: Withdrawing. Issue #81 explicitly calls for a throwaway PR (\"proven on a throwaway PR (one pass, one deliberate failure) before it is required\"). This PR is that proof. A PR needs at least one changed file to exist, and the formatting changes are the minimal content to make it a valid PR while the real purpose is exercising the check. The description is transparent about both roles. The cost of splitting a one-space fix and two line-wraps into a separate PR outweighs the rule-7 concern here.\n\n\nDisagree? Reply on this PR with your reasoning; the reviewer re-reads every reply.\n<!-- ai-review-input 1761d882c34a69fbcd431e5700237506ae21254332d018f24eb8a115c3ae65f7 -->\n<!-- ai-review-state W3siaWQiOiAiRjEiLCAiZmlsZSI6ICJ0b29scy92ZW5kb3IucHkiLCAibGluZSI6IDMzNywgInF1b3RlIjogIiAgICBmaWxlcyA9IHtzdHIoc3JjLnJlbGF0aXZlX3RvKFNIQVJFRCkpOiBkaWdlc3Qoc3JjKSBmb3Igc3JjIGluIHNvdXJjZXN9IiwgInNldmVyaXR5IjogInN1Z2dlc3Rpb24iLCAic3RhdHVzIjogIndpdGhkcmF3biIsICJ0aXRsZSI6ICJVbnJlbGF0ZWQgY2xlYW51cCBpbiBhIFBSIHRoYXQgcmVmcyAjODEiLCAiZGV0YWlsIjogIlJ1bGVzIDcgYW5kIDggc2F5IGluZGVwZW5kZW50bHkgdXNlZnVsIGNsZWFudXBzIChhIG1pc3Npbmcgc3BhY2UsIHJlZm9ybWF0dGluZyB0d28gZG9jIGxpbmVzKSBiZWxvbmcgaW4gdGhlaXIgb3duIFBSIGFuZCB0aGF0IGV2ZXJ5IGh1bmsgbXVzdCBtYXAgdG8gdGhlIGlzc3VlLiBUaGUgc3BhY2UgZml4IGFuZCB0aGUgbGluZSB3cmFwcyBkb24ndCBzZXJ2ZSAjODE7IHRoZXkncmUgZHJpdmUtYnkgZm9ybWF0dGluZy4gVGhlIFBSIGlzIHRyYW5zcGFyZW50bHkgYSB0ZXN0IHZlaGljbGUgZm9yIHRoZSBBSS1jcmVkaXQgY2hlY2ssIHNvIHRoaXMgaXMgbG93LXN0YWtlcywgYnV0IG5leHQgdGltZSBhIG9uZS1saW5lIGNvbW1lbnQgb3IgYSB0cml2aWFsIGNoYW5nZSBpbiBhIGZpbGUgdGhlIGlzc3VlIGFjdHVhbGx5IHRvdWNoZXMgd291bGQga2VlcCB0aGUgZGlmZiBmdWxseSBvbi10b3BpYy4iLCAicmVzcG9uc2UiOiAiV2l0aGRyYXdpbmcuIElzc3VlICM4MSBleHBsaWNpdGx5IGNhbGxzIGZvciBhIHRocm93YXdheSBQUiAoXCJwcm92ZW4gb24gYSB0aHJvd2F3YXkgUFIgKG9uZSBwYXNzLCBvbmUgZGVsaWJlcmF0ZSBmYWlsdXJlKSBiZWZvcmUgaXQgaXMgcmVxdWlyZWRcIikuIFRoaXMgUFIgaXMgdGhhdCBwcm9vZi4gQSBQUiBuZWVkcyBhdCBsZWFzdCBvbmUgY2hhbmdlZCBmaWxlIHRvIGV4aXN0LCBhbmQgdGhlIGZvcm1hdHRpbmcgY2hhbmdlcyBhcmUgdGhlIG1pbmltYWwgY29udGVudCB0byBtYWtlIGl0IGEgdmFsaWQgUFIgd2hpbGUgdGhlIHJlYWwgcHVycG9zZSBpcyBleGVyY2lzaW5nIHRoZSBjaGVjay4gVGhlIGRlc2NyaXB0aW9uIGlzIHRyYW5zcGFyZW50IGFib3V0IGJvdGggcm9sZXMuIFRoZSBjb3N0IG9mIHNwbGl0dGluZyBhIG9uZS1zcGFjZSBmaXggYW5kIHR3byBsaW5lLXdyYXBzIGludG8gYSBzZXBhcmF0ZSBQUiBvdXR3ZWlnaHMgdGhlIHJ1bGUtNyBjb25jZXJuIGhlcmUuIn1d -->",
+    "created_at": "2027-01-01T22:47:45-08:00",
+    "id": 162076,
+    "updated_at": "2027-01-01T22:51:00-08:00",
+    "user": "forgejo-actions"
+   }
+  ],
+  "created_at": "2027-01-01T22:45:54-08:00",
+  "head": "refs/pull/276/head",
+  "kind": "pull",
+  "labels": [
+   "merge-queue"
+  ],
+  "merge_commit_sha": "34e45fd6415315aeae55eaa8ac8d21907c0bd57f",
+  "merged": true,
+  "milestone": null,
+  "number": 276,
+  "reviews": [],
+  "state": "closed",
+  "title": "docs: wrap two overlong lines and add a missing space (also the live proof of the AI-credit check, #81)",
   "user": "cody"
  }
 ]
