@@ -9,8 +9,8 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - The `Issue link` check also fails a pull request that credits an AI tool (rule 9) in its title, its description or a
   commit: a co-author trailer, a "Generated with" line, the robot emoji, or the tool as a commit's author. Quote an
   example in backticks (#81).
-- The `Tests` workflow fails when a line or branch of a gate script is not tested, and the last untested ones now are
-  (#9).
+- The `Tests` workflow fails when a line or branch of a gate script, `tools/vendor.py` or `tools/check.py` is not
+  tested, and the last untested ones now are (#9, #273).
 - The AI review is told today's date. It took the date of a release made on January 1 for a future placeholder and
   blocked the release (#270).
 - The AI review does not read a pull request again when nothing it reads has changed since it last passed, as when a

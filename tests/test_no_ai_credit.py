@@ -77,6 +77,10 @@ class PullTest(unittest.TestCase):
         self.assertEqual(self.found(body=notes, user=renovate), [])
         self.assertEqual(len(self.found([commit(notes)], body=notes, user=renovate)), 1)
 
+    def test_a_pull_request_without_a_user_is_read_like_any_other(self):
+        for user in (None, {}):
+            self.assertEqual(len(self.found(body="Generated with Codex", user=user)), 1)
+
 
 class MainTest(unittest.TestCase):
     def run_main(self, event, pages, total=None):
