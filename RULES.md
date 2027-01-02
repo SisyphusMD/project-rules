@@ -54,7 +54,9 @@ and nowhere else. How code, tests and docs are written is in [conventions/][conv
    or claims like "improves reliability" without the specific behaviour. **No AI attribution**:
    commit messages and trailers, PR titles and descriptions, and issue and PR comments carry no
    `Co-Authored-By` for an assistant, no "Generated with …" line, no 🤖 and no AI tool named as
-   an author. Whoever submits the change is its author and answers for every line. The required
+   an author. Whoever submits the change is its author and answers for every line. The
+   `Issue link` check also fails a PR whose title, description or commits break this; text in
+   backticks is a quotation, and Renovate's descriptions are not read. Nothing checks comments. The required
    AI review's own comments and a rule 2 `Technical call:` label are not attribution.
 10. **Docs change in the same PR** as the behaviour they describe. Comments and docs state only
     what the code guarantees: limits as upper bounds, no timing the code does not enforce.

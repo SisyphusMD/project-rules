@@ -38,6 +38,15 @@ jobs:
           FORGEJO_URL: ${{ github.server_url }}
           REPO: ${{ github.repository }}
         run: python3 -I /tmp/gate/.forgejo/scripts/issue-link.py
+      - name: No AI tool is credited
+        # In this job because every repo already requires it (rules 9 and 15). It runs even when the issue
+        # link is wrong, so one run names both.
+        if: ${{ !cancelled() }}
+        env:
+          TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          FORGEJO_URL: ${{ github.server_url }}
+          REPO: ${{ github.repository }}
+        run: python3 -I /tmp/gate/.forgejo/scripts/no-ai-credit.py
   tests-with-code:
     name: Tests with code
     runs-on: ${{ vars.LIGHT_RUNNER || 'ubuntu-latest' }}

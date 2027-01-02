@@ -80,6 +80,18 @@ def test_diff_size_and_tests_with_code_read_the_two_commits_they_are_given(progr
     assert "No code changed." in capsys.readouterr().out
 
 
+def test_no_ai_credit_reads_the_pull_request_of_its_event(program, monkeypatch, tmp_path, capsys) -> None:
+    # As a program: only this reaches the call under `__main__`.
+    (tmp_path / "event.json").write_text(json.dumps({"pull_request": {
+        "number": 3, "title": "a fix", "body": "Closes #2", "user": {"login": "cody"}}}))
+    person = {"name": "Cody", "email": "cody@example.invalid"}
+    asked = answers(monkeypatch, lambda url: [
+        {"sha": "a" * 40, "commit": {"message": "a fix", "author": person, "committer": person}}])
+    program("no-ai-credit", GITHUB_EVENT_PATH=str(tmp_path / "event.json"))
+    assert "/repos/example/rules/pulls/3/commits?" in asked[-1]
+    assert "No AI credit" in capsys.readouterr().out
+
+
 def test_issue_link_reads_the_issue_the_description_names(program, monkeypatch, capsys) -> None:
     asked = answers(monkeypatch, lambda url: {"private": True, "title": "a bug", "state": "open"})
     program("issue-link", PR_BODY="Closes #2")

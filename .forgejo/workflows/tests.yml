@@ -108,9 +108,11 @@ jobs:
       - name: Every gate script is there and parses
         run: |
           set -euo pipefail
-          for name in ai-review copies-match diff-size issue-archive issue-link manifest tests-with-code; do
-            python3 -I -m py_compile "/tmp/gate/.forgejo/scripts/$name.py"
-          done
+          # The names come from the workflows that run them, so a new script cannot be missed here.
+          grep -rhoE '\.forgejo/scripts/[a-z-]+\.py' /tmp/gate/.forgejo/workflows | sort -u > /tmp/wanted
+          test -s /tmp/wanted
+          while read -r script; do test -f "/tmp/gate/$script"; done < /tmp/wanted
+          python3 -I -m py_compile /tmp/gate/.forgejo/scripts/*.py
 
   hygiene:
     name: Shell scripts
