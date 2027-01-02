@@ -19,11 +19,13 @@ gate when a pull request carries a different workflow.
   `uv pip compile --generate-hashes --universal --python-version=3.11 --exclude-newer=1d lint.in --output-file=lint.txt`
   (or the same with `tests`). The `.in` file names every package with its version, dependencies
   included, because uv would take the newest one of any it doesn't name.
-  When an update brings a new package along, the test fails until you add that line and run the command. `lint.txt` is what the Lint job in every repo installs.
+  When an update brings a new package along, the test fails until you add that line and run the
+  command. `lint.txt` is what the Lint job in every repo installs.
 - **Safety-critical code** (100% coverage): the gate scripts in `.forgejo/scripts/`, because a
   bug there lets a pull request past a rule in every repo, and `tools/vendor.py` and
   `tools/check.py`, because a bug there lets a vendored copy drift unnoticed. The `Tests` workflow
-  fails below 100%, also for a new file in either folder unless `pyproject.toml` leaves it out. To see it here, run `coverage run -m pytest tests/`, `coverage combine` and `coverage report`.
+  fails below 100%, also for a new file in either folder unless `pyproject.toml` leaves it out.
+  To see it here, run `coverage run -m pytest tests/`, `coverage combine` and `coverage report`.
 - `shared/tests/release/` runs inside a consumer (it needs that consumer's `packaging/project.env`),
   not here.
 

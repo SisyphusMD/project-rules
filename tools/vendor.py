@@ -334,7 +334,7 @@ def main() -> int:
     # A path dropped from the selection then retires like one the standard stopped shipping.
     sources = selection(consumer, shared_files())
     refuse_links(consumer, sources)
-    files ={str(src.relative_to(SHARED)): digest(src) for src in sources}
+    files = {str(src.relative_to(SHARED)): digest(src) for src in sources}
 
     # Retirement runs first. A path that turned from a file into a directory upstream still has the
     # old object sitting in the way here, and the copy below would fail on it before anything got
